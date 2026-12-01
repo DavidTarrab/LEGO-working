@@ -1,5 +1,32 @@
 # Diffusion implementation record
 
+### Resumed implementation: controlled pilot and focus-gate correction
+
+At clean source `cde3795`, `backend-comparison-01` completed 24 counterbalanced
+same-residency requests, with identical output IDs across variants/repetitions.
+The eager/candidate means were 2,378.23/1,900.20 ms (4 steps),
+5,021.77/4,246.99 ms (8), and 10,842.37/8,705.46 ms (16). All samples are retained;
+large variation and a reversed 16-step pair prevent a stable-speedup claim.
+The separately instrumented `eager-profile-02` and `routing-profile-01` both
+preserved outputs. Stream synchronizations fell from 1,027 to 35 and
+cudaLaunchKernel calls from 15,386 to 10,234 for one pass. Selected portable JSON
+and standalone SVG/PNG plots are `docs/results/backend_comparison_2026-12-01.*`.
+
+The first native negative test (`focus-package-validation-01`) exposed a real
+schema-2 bug: a minimized game could still be returned as the foreground process
+by UE4's process-only check. The gate incorrectly published a measurement. This
+failed run and its original binary remain preserved. The correction explicitly
+checks Win32 window visibility, minimization and foreground ownership, and bumps
+the measurement schema to 3. Strict clients reject both legacy and schema-2
+packages. A new versioned package and five native execution checks follow this
+source checkpoint; their outcomes will be appended. No frame eligibility is
+claimed from a successful build alone.
+
+External measurement, baseline analysis and capture auditing now record/compare
+the backend variant. The capture batch accepts an explicit variant and refuses
+a dirty or differently selected validation batch. Publisher-eager remains the
+default; semantic quality and renderer-controlled diffusion admission remain open.
+
 ## 1 December 2026: capture audit and backend work
 
 The user-run `frames-20261201-072030` batch completed ETW capture and all offered

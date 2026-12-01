@@ -139,4 +139,9 @@ test('diffusion reports generation and actual output counts without autoregressi
   fs.writeFileSync(path.join(baseline,'config.json'),JSON.stringify({timing_source:'diffusion-host-wall-v1',diffusion_steps:8,model_revision:'b',quantization:'bf16'}));
   const mismatch = analyze({run:root,fps:60,gpuUtcOffset:'-04:00',llmBaseline:baseline});
   assert.ok(mismatch.metrics.warnings.some(w=>w.includes('diffusion_steps')&&w.includes('model_revision')&&w.includes('quantization')));
+  const common={timing_source:'diffusion-host-wall-v1',diffusion_steps:4,model_revision:'a',quantization:'nf4'};
+  fs.writeFileSync(path.join(dir,'config.json'),JSON.stringify({...common,backend_variant:'cpu-route-plan-v1'}));
+  fs.writeFileSync(path.join(baseline,'config.json'),JSON.stringify({...common,backend_variant:'publisher-eager'}));
+  const backendMismatch=analyze({run:root,fps:60,gpuUtcOffset:'-04:00',llmBaseline:baseline});
+  assert.ok(backendMismatch.metrics.warnings.some(w=>w.includes('baseline settings differ: backend_variant')));
 });

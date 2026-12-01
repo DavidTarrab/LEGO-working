@@ -88,10 +88,13 @@ state exactly which stage it supports.
 
 ## Foreground gate and external warmup records
 
-New external captures require render measurement schema 2: the game waits for
+New external captures require render measurement schema 3: the game waits for
 two continuous seconds of foreground observations after scene warmup before
-publishing its QPC origin. A 120-second focus timeout produces no measurement.
+publishing its QPC origin. On Windows the foreground window must belong to the
+game, be visible, and be non-minimized. A 120-second focus timeout produces no measurement.
 The HTTP client rejects older packages when `--require-focus-gate` is supplied.
+Schema 2 is rejected because its process-only foreground check could admit a
+minimized window. Schema 3 records `focus_visibility_checked: true` on Windows.
 The completed game record retains foreground-loss QPC transitions observed at
 game ticks. Audit these through inference drain, excluding only the later unused
 game tail. Continue to require the independent one-Hz foreground/non-minimized

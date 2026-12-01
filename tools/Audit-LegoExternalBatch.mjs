@@ -32,7 +32,7 @@ export function auditWindowFocus(trial, window, game, {requireNativeGate=false}=
   const start=Date.parse(window.start_utc);
   const end=start+Number(BigInt(window.end_qpc_ticks)-BigInt(window.start_qpc_ticks))/window.qpc_frequency*1000;
   const focus=evaluateFocus(parseCsv(fs.readFileSync(path.join(trial,'focus.csv'),'utf8')),start,end);
-  focus.native_gate_satisfied=game.schema_version>=2&&game.focus_gate_satisfied===true&&game.focus_lead_in_seconds>=2;
+  focus.native_gate_satisfied=game.schema_version>=3&&game.focus_visibility_checked===true&&game.focus_gate_satisfied===true&&game.focus_lead_in_seconds>=2;
   focus.native_focus_loss_count=null;
   if(game.schema_version>=2) {
     // Include the short game-to-client start offset; ignore only the later game tail.
@@ -55,7 +55,7 @@ export function auditBatch(root) {
     const game=read(path.join(trial,'render/measurement.json')),frameWindow=read(path.join(trial,'frames.window.json'));
     const focus=auditWindowFocus(trial,window,game,{requireNativeGate:config.require_native_focus_gate===true});
     const baseline=read(path.join(root,item.architecture,'model-only/config.json'));
-    const settings=['prompt','tokens','requested_apm','timing_source','latency_origin','model','model_revision','quantization','diffusion_steps','skip_layers','request','warmup_actions'];
+    const settings=['prompt','tokens','requested_apm','timing_source','latency_origin','model','model_revision','quantization','backend_variant','diffusion_steps','skip_layers','request','warmup_actions'];
     const mismatches=settings.filter(k=>JSON.stringify(config[k])!==JSON.stringify(baseline[k]));
     const stream=metrics.frames?.stream;
     const selectedCoverage=frameWindow.stream_coverage?.find(s=>s.stream===`${stream?.[1]}:${stream?.[2]}`);

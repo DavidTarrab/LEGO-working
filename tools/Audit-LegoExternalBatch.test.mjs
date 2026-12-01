@@ -21,7 +21,7 @@ test('native foreground loss is checked through inference drain, with later tail
  try{
   fs.writeFileSync(path.join(dir,'focus.csv'),'time_utc,game_is_foreground,game_is_minimized\n'+rows().map(r=>Object.values(r).join(',')).join('\n'));
   const window={start_utc:new Date(start).toISOString(),start_qpc_ticks:'1000',end_qpc_ticks:'11000',qpc_frequency:1000};
-  const game={...window,schema_version:2,focus_gate_satisfied:true,focus_lead_in_seconds:2,focus_loss_qpc_ticks:['12000']};
+  const game={...window,schema_version:3,focus_visibility_checked:true,focus_gate_satisfied:true,focus_lead_in_seconds:2,focus_loss_qpc_ticks:['12000']};
   assert.equal(auditWindowFocus(dir,window,game,{requireNativeGate:true}).eligible,true);
   game.focus_loss_qpc_ticks.push('10900');
   assert.equal(auditWindowFocus(dir,window,game,{requireNativeGate:true}).eligible,false);

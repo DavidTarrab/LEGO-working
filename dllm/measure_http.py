@@ -59,7 +59,8 @@ def game_origin(path: Path, clock: QpcClock, timeout=150, require_focus_gate=Fal
     while time.monotonic() < deadline:
         try:
             value = json.loads(path.read_text(encoding="utf-8-sig"))
-            if require_focus_gate and (value.get("schema_version", 0) < 2 or
+            if require_focus_gate and (value.get("schema_version", 0) < 3 or
+                                       value.get("focus_visibility_checked") is not True or
                                        value.get("focus_gate_satisfied") is not True or
                                        value.get("focus_lead_in_seconds", 0) < 2):
                 raise ValueError("Game has not satisfied the required native foreground gate")
@@ -120,6 +121,7 @@ def measure(args):
                   "model": model_info.get("model_id", model),
                   "model_revision": model_info.get("model_revision"),
                   "quantization": model_info.get("quantization"),
+                  "backend_variant": model_info.get("backend_variant"),
                   "diffusion_steps": body.get("steps", health.get("default_steps")),
                   "skip_layers": health.get("default_skip_layers"),
                   "latency_origin": "scheduled-arrival", "requested_apm": args.apm,

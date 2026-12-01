@@ -7,6 +7,10 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "HAL/PlatformApplicationMisc.h"
+#include "HAL/PlatformProcess.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#endif
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/DateTime.h"
@@ -16,6 +20,22 @@
 #include "Misc/Parse.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+bool IsGameForegroundAndVisible()
+{
+#if PLATFORM_WINDOWS
+    const HWND Window = ::GetForegroundWindow();
+    if (!Window || !::IsWindowVisible(Window) || ::IsIconic(Window)) return false;
+    DWORD Process = 0;
+    ::GetWindowThreadProcessId(Window, &Process);
+    return Process == FPlatformProcess::GetCurrentProcessId();
+#else
+    return FPlatformApplicationMisc::IsThisApplicationForeground();
+#endif
+}
+}
 
 ALegoExperimentGameMode::ALegoExperimentGameMode()
 {
@@ -65,7 +85,7 @@ void ALegoExperimentGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if (bRenderWindowRunning)
     {
-        const bool Foreground = FPlatformApplicationMisc::IsThisApplicationForeground();
+        const bool Foreground = IsGameForegroundAndVisible();
         if (!Foreground && bLastForeground) FocusLossQPCs.Add(FPlatformTime::Cycles64());
         bLastForeground = Foreground;
     }
@@ -86,7 +106,7 @@ void ALegoExperimentGameMode::BeginRenderWindow()
             if (bQuitAfterRun) FPlatformMisc::RequestExit(false);
             return;
         }
-        if (!FPlatformApplicationMisc::IsThisApplicationForeground()) FocusedSinceSeconds = -1;
+        if (!IsGameForegroundAndVisible()) FocusedSinceSeconds = -1;
         else if (FocusedSinceSeconds < 0) FocusedSinceSeconds = Now;
         if (FocusedSinceSeconds < 0 || Now - FocusedSinceSeconds < FocusLeadInSeconds)
         {
@@ -96,7 +116,7 @@ void ALegoExperimentGameMode::BeginRenderWindow()
         }
     }
     FocusLossQPCs.Reset();
-    bLastForeground = FPlatformApplicationMisc::IsThisApplicationForeground();
+    bLastForeground = IsGameForegroundAndVisible();
     RenderStartQPC = FPlatformTime::Cycles64();
     if (!bLastForeground) FocusLossQPCs.Add(RenderStartQPC);
     RenderStartUtc = FDateTime::UtcNow().ToIso8601();
@@ -116,7 +136,8 @@ void ALegoExperimentGameMode::EndRenderWindow()
 void ALegoExperimentGameMode::SaveRenderWindow(bool Complete)
 {
     auto Data = MakeShared<FJsonObject>();
-    Data->SetNumberField(TEXT("schema_version"), 2);
+    Data->SetNumberField(TEXT("schema_version"), 3);
+    Data->SetBoolField(TEXT("focus_visibility_checked"), PLATFORM_WINDOWS != 0);
     Data->SetStringField(TEXT("start_utc"), RenderStartUtc);
     Data->SetBoolField(TEXT("focus_gate_satisfied"), bRequireStableFocus && FocusedSinceSeconds >= 0);
     Data->SetNumberField(TEXT("focus_lead_in_seconds"), FocusLeadInSeconds);

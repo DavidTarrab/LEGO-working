@@ -5,7 +5,8 @@ param(
     [ValidateRange(1,5)][int]$Repetitions = 2,
     [string]$OutputDirectory,
     [string]$ValidationDirectory,
-    [string]$GameExe
+    [string]$GameExe,
+    [ValidateSet('publisher-eager','cpu-route-plan-v1')][string]$BackendVariant = 'publisher-eager'
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -22,6 +23,10 @@ if (!$ValidationDirectory) { throw 'Provide the completed clean validation batch
 $validation = Join-Path $ValidationDirectory 'status.json'
 $ready = Get-Content -LiteralPath $validation -Raw | ConvertFrom-Json
 if ($ready.success -ne $true) { throw 'The clean correctness/profile batch is not complete; do not overlap its timings.' }
+$validatedConfig = Get-Content -LiteralPath (Join-Path $ValidationDirectory 'profile\config.json') -Raw | ConvertFrom-Json
+if ($validatedConfig.source.dirty -ne $false) { throw 'Validation must record a clean source revision.' }
+$validatedBackend = if ($validatedConfig.model.backend_variant) { $validatedConfig.model.backend_variant } else { 'publisher-eager' }
+if ($validatedBackend -ne $BackendVariant) { throw 'Selected backend differs from the completed validation batch.' }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path (Split-Path $storage) ('runs\dllm-20261123\frames-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')) }
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Choose a new capture batch directory.' }
 $null = New-Item -ItemType Directory -Path $OutputDirectory
@@ -39,7 +44,7 @@ try {
         $null = New-Item -ItemType Directory -Path $serverDir
         if ($architecture -eq 'diffusion') {
             $executable = $env:LEGO_PYTHON
-            $arguments = @('-u',('"'+(Join-Path $source 'dllm\dllm_server.py')+'"'),'--cache-dir',('"'+(Join-Path $env:HF_HOME 'hub')+'"'),'--local-files-only','--steps','4','--port','8087')
+            $arguments = @('-u',('"'+(Join-Path $source 'dllm\dllm_server.py')+'"'),'--cache-dir',('"'+(Join-Path $env:HF_HOME 'hub')+'"'),'--local-files-only','--steps','4','--port','8087','--backend-variant',$BackendVariant)
         } else {
             $executable = Join-Path $storage 'llama-bin\llama-server.exe'
             $arguments = @('-m',('"'+(Join-Path $storage 'models\model.gguf')+'"'),'-ngl','99','-c','2048','-np','1','--host','127.0.0.1','--port','8087')

@@ -19,6 +19,10 @@ class MeasurementTests(unittest.TestCase):
                 game_origin(path, clock, require_focus_gate=True)
             value.update(schema_version=2, focus_gate_satisfied=True, focus_lead_in_seconds=2)
             path.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, 'foreground gate'):
+                game_origin(path, clock, require_focus_gate=True)
+            value.update(schema_version=3, focus_visibility_checked=True)
+            path.write_text(json.dumps(value))
             self.assertEqual(game_origin(path, clock, require_focus_gate=True), 1000)
             value['complete'] = True
             path.write_text(json.dumps(value))
