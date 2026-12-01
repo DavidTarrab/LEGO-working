@@ -50,7 +50,14 @@ try {
             $arguments = @('-m',('"'+(Join-Path $storage 'models\model.gguf')+'"'),'-ngl','99','-c','2048','-np','1','--host','127.0.0.1','--port','8087')
         }
         if (Get-NetTCPConnection -LocalPort 8087 -State Listen -ErrorAction SilentlyContinue) { throw 'Port 8087 is in use; refusing to reuse an unrelated server.' }
+        # llama-server /health omits model identity. Bind the owned launch to the
+        # actual GGUF bytes before any timed control or game measurement starts.
+        $modelWeightHash = if ($architecture -eq 'autoregressive') {
+            (Get-FileHash -LiteralPath (Join-Path $storage 'models\model.gguf') -Algorithm SHA256).Hash
+        } else { $null }
         @{architecture=$architecture; executable=$executable; executable_sha256=(Get-FileHash -LiteralPath $executable).Hash;
+          model_weight_sha256=$modelWeightHash;
+          backend_variant=$(if ($architecture -eq 'diffusion') {$BackendVariant} else {'llama-server-native'});
           arguments=$arguments; interpretation='preliminary unrestricted system comparison, not an architecture-only or scheduled result'} |
             ConvertTo-Json -Depth 8 | Set-Content (Join-Path $serverDir 'server-launch.json') -Encoding UTF8
         $server = Start-Process -FilePath $executable -WindowStyle Hidden -PassThru -ArgumentList $arguments `

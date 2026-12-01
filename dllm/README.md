@@ -136,6 +136,22 @@ For a preliminary paired AR/diffusion capture batch, use
 package. Its default 20 APM is a feasible smoke demand, not the 200 APM target.
 The helper records short fixed-order repeats and does not declare paper readiness.
 
+The current external client requires a schema-3 game package with explicit
+foreground visibility/minimization checks. Schema-2 packages are rejected because
+their process-only gate could accept a minimized window. Warmup-response evidence
+and backend identity are checked against the standalone control. See the
+[current backend/capture results](../docs/DLLM_BACKEND_AND_CAPTURE_RESULTS_2026-12-01.md)
+for validated package details and preserved failures.
+
+`--backend-variant cpu-route-plan-v1` explicitly selects the optional routing
+backend in the server, profiler and validation batch; the default remains
+`publisher-eager`. `compare_backends.py` runs a same-residency counterbalanced
+pilot and retains every output and request. `summarize_backend_comparison.py`
+exports checked portable data and standalone scientific plots. The current
+four-pair pilot and separate profiler show lower means and fewer synchronizations,
+but substantial variability, malformed low-step output and coarse execution
+boundaries remain. This is not a game-controlled scheduling result.
+
 See [implementation notes](../docs/IMPLEMENTATION_LOG.md) and
 [paper experiment protocol](../docs/EXPERIMENT_PROTOCOL.md) for current evidence,
 limitations, and the next steps.

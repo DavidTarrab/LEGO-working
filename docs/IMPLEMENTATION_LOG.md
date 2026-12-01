@@ -27,6 +27,45 @@ the backend variant. The capture batch accepts an explicit variant and refuses
 a dirty or differently selected validation batch. Publisher-eager remains the
 default; semantic quality and renderer-controlled diffusion admission remain open.
 
+#### Completed visibility and external integration validation
+
+The schema-3 package built successfully with executable SHA-256
+`67044EC7EBC4D9CFF82AE5D7FCB0D15708ADF4D41C377A0BE0FD1429703D5963`.
+Canonical and synchronized game-mode source hashes matched. Three live native
+checks passed in `focus-package-validation-04`: positive foreground measurement,
+injected minimization/focus-loss observation, and minimized-start timeout with no
+measurement. The actual positive and negative observation logs were correctly
+classified by the fixed-window auditor. Strict-client rejection of real retained
+schema-2 and legacy records completed two additional protocol checks, recorded
+in `focus-validation-bundle-01`. These are three live cases and two protocol
+replays, not five newly launched successful native cases.
+
+Failures remain explicit: run 02's negative harness assertion was too strict;
+run 03's foreground activation was blocked by Windows; run 04's later compatibility
+stage encountered a transient file-sharing conflict. User foreground assistance
+enabled the positive native checks. The HTTP client now retries transient sharing
+conflicts within its existing timeout, and a regression check passes. These
+failures do not erase run 01's real minimized-window admission defect.
+
+At clean source `b915af6`, `external-v3-smoke-01` completed real diffusion-candidate
+and AR model-only/concurrent checks, sequentially. Both offered/completed three
+requests without skips or deadline misses. Effective warmups matched at one per
+condition; all compared settings matched. The diffusion interval included
+0.628389 seconds of drain. Both focus audits passed, and game QPC coverage included
+the full inference/drain intervals. Both used SkipPresentMon and remain ineligible
+for FPS/frame comparison. Raw AR health/config model fields are null; the next
+batch now hashes GGUF bytes in its owned server-launch record before timing.
+
+Portable evidence and scientific plots are linked from
+`docs/DLLM_BACKEND_AND_CAPTURE_RESULTS_2026-12-01.md`. The private convenience
+helper now selects the tested schema-3 package and matching clean validation,
+checks the game hash/native evidence, and refuses overlapping work. Both backend
+preflights passed. Fresh Administrator ETW captures remain pending. Source checks
+pass (23 JavaScript, 17 diffusion Python, two trace tests, PowerShell parsing and
+publication/whitespace checks). All owned experiment processes were shut down.
+Next: eligible frame captures, then measured expert/group checkpoint boundaries
+and the renderer admission bridge; quality qualification remains mandatory.
+
 ## 1 December 2026: capture audit and backend work
 
 The user-run `frames-20261201-072030` batch completed ETW capture and all offered
