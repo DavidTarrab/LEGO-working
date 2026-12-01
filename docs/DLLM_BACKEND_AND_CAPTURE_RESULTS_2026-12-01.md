@@ -141,16 +141,84 @@ The local Administrator helper now selects the schema-3 package, checks its hash
 against the successful native record, selects a matching clean CUDA validation
 for the requested backend, and refuses overlapping game/build/server work. Its
 preflight passed for both backends. Default capture remains publisher-eager; the
-optional routing backend is explicitly selectable. Fresh Administrator ETW
-captures remain pending. Keep each game window active through lead-in and
-measurement, and retain any excluded run instead of trimming it.
+optional routing backend is explicitly selectable. The user then completed the
+Administrator ETW pilot below. Its first launch was blocked by PowerShell policy
+before execution; a new process with `-ExecutionPolicy Bypass` ran the helper
+without changing global policy.
+
+## First eligible unrestricted game captures
+
+User-run `frames-20261201-202734`, at clean source `e05cc40`, completed two
+30-second concurrent repeats per system, a 30-second model-only control per
+system, and a 30-second rendering control. All four concurrent trials passed
+the automatic matched-control audit: full selected presentation-stream/QPC
+coverage, valid native and independently sampled foreground, matching effective
+warmups/settings, complete request accounting and an eligible rendering control.
+The exporter additionally checked the render-only selected stream coverage and
+matching scene/camera/graphics metadata. This is the first eligible matched
+capture set in this implementation work. The earlier excluded batch remains
+excluded and preserved.
+
+| Condition | Mean request latency, ms | Present rate, FPS | Presentation interval p99, ms |
+| --- | --- | --- | --- |
+| Render only | — | 60.000 | 17.4772 |
+| Diffusion, repeat 1 | 2,165.69 | 60.001 | 17.4263 |
+| Diffusion, repeat 2 | 2,183.31 | 59.999 | 17.4679 |
+| AR, repeat 1 | 244.43 | 60.001 | 17.3666 |
+| AR, repeat 2 | 240.74 | 60.001 | 17.4857 |
+
+This batch uses `publisher-eager` diffusion at four denoising steps and 16 canvas
+positions. The optional routing-backend pilot above is a separate experiment.
+Each concurrent trial offered/completed 10 requests at 20 APM, with zero skips
+and zero completed-request misses at the 3,000 ms deadline. The corresponding
+model-only means were 1,986.68 ms for diffusion and 209.51 ms for AR. There were
+1,799 valid presentation intervals per concurrent trial and rendering control;
+no observed interval exceeded 25 ms. That short observation supplies no bound
+on rare stalls or proof of GPU render duration.
+
+Observed peak device memory was 7,228–7,232 MiB for diffusion and 7,048–7,063 MiB
+for AR. These are coarse whole-device observations with this light scene, not
+per-model allocations or a general game-memory guarantee. FPS stayed capped near
+60; the overlapping presentation tails supply no demonstrated scheduling benefit.
+These runs use external unrestricted servers, without renderer-controlled
+diffusion admission. The AR executable is llama-server 0.7.0-dev, build 11731,
+commit `42b70032b`; its hash and the GGUF hash were recorded before timing. GGUF
+metadata identifies Meta Llama 3.1 8B Instruct. This external server is distinct
+from the earlier integrated/checkpointed AR backend pinned to `0a1ef309`.
+
+The selected [portable capture record](results/game_capture_validated_2026-12-01.json)
+contains every trial, individual request latencies, frame statistics, eligibility
+reasons, model/control identity and coarse device observations. Reproduce it with
+`dllm/summarize_game_capture.py`; raw CSV/ETL/logs remain local. The fixed model
+order, two short repeats, one light template scene and small request counts keep
+`paper_ready` false. Scene/camera metadata match, but actual input/camera history
+was not independently reconstructed. Longer counterbalanced controlled workloads
+remain necessary.
+
+### Response quality and prompt-format issue
+
+Output inspection found a current application problem in both systems. Diffusion
+returns the malformed `Iodge` response. At the 16-token limit AR emits a Markdown
+assessment that truncates at `The fighter has 60`, before choosing an action.
+HTTP completion and deadline success cannot establish useful NPC-action
+throughput from these outputs.
+
+The actual prompt/output token counts were 63/14 for diffusion and 36/16 for AR.
+Diffusion applies the pinned instruct chat template, while this AR compatibility
+path sends the raw completion prompt. Before quality comparisons, freeze and
+validate each model's prompt template, action-first response format and sufficient
+output budget. Record model-specific token counts rather than treating equal
+requested token limits as equal semantic work. Separate action legality, state
+consistency and task success in the rubric; optimal-action scoring additionally
+needs defined combat dynamics or a fixed evaluator. A parser alone cannot supply
+that semantic score.
 
 ## Remaining work toward the paper
 
-1. Obtain eligible unrestricted ETW game/model/both captures with the corrected
-   package, identical effective warmups, backend identity and full drain coverage.
-   The old excluded captures must stay excluded. Debug runs without PresentMon
-   establish orchestration only and supply no FPS result.
+1. Extend the now-eligible unrestricted pilot with repeated controls, longer
+   counterbalanced runs and a deterministic heavier scene with controlled camera
+   and input. Preserve the older excluded captures. Freeze quality/template/output
+   settings before treating application throughput as useful.
 2. Instrument synchronized expert or expert-group chunks. Validate exact outputs,
    pause/stop/recovery, overhead, retained activations and worst observed chunk
    spans before implementing fine-grained renderer admission.
@@ -165,3 +233,7 @@ measurement, and retain any excluded run instead of trimming it.
    deterministic scenes, offered-load sweeps and sufficient samples for tails.
    Keep AR and diffusion sequential on the same GPU and describe their different
    models/backends/quantization as system-comparison confounders.
+
+The concrete next engineering plan is
+[`DLLM_BOUNDED_CHUNKS_PLAN.md`](DLLM_BOUNDED_CHUNKS_PLAN.md). It is design material;
+expert-group checkpoints and the renderer admission bridge are not implemented.

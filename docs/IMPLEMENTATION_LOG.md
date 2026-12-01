@@ -66,6 +66,33 @@ publication/whitespace checks). All owned experiment processes were shut down.
 Next: eligible frame captures, then measured expert/group checkpoint boundaries
 and the renderer admission bridge; quality qualification remains mandatory.
 
+#### First eligible user-run ETW batch
+
+`frames-20261201-202734`, at clean source `e05cc40`, completed successfully and
+passed **all four** matched-control eligibility checks, including the rendering
+control. Every 30-second concurrent repeat completed all 10 offered arrivals at
+20 APM, with zero skips/deadline misses. Diffusion publisher-eager means were
+2,165.69/2,183.31 ms; AR means were 244.43/240.74 ms. Presentation rates remained
+near 60 FPS, with p99 intervals 17.3666–17.4857 ms versus 17.4772 ms render-only.
+These short capped/light-scene observations establish no scheduling advantage.
+
+The exact AR server reports build 11731, commit `42b70032b`, distinct from the
+integrated/checkpointed AR backend at `0a1ef309`. Its executable and GGUF hashes
+were bound before timing; metadata/version inspection afterward identified Meta
+Llama 3.1 8B Instruct. AR output truncates before selecting an action at 16 tokens;
+diffusion retains the malformed Iodge output. Prompt counts differ (36 raw AR,
+63 chat-formatted diffusion); quality/template/budget controls remain mandatory.
+No useful quality-qualified throughput is established by the successful requests.
+
+The user's first helper launch was blocked by PowerShell policy before execution.
+A new `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...` process ran
+the helper without global configuration changes. All owned capture processes
+finished. Selected portable data and the reproducible exporter are
+`docs/results/game_capture_validated_2026-12-01.json` and
+`dllm/summarize_game_capture.py`; raw data and intermediate export drafts remain
+ignored. The current results report and `docs/DLLM_BOUNDED_CHUNKS_PLAN.md` describe
+the next work. Preserve a clean checkout and the full audit/failure history.
+
 ## 1 December 2026: capture audit and backend work
 
 The user-run `frames-20261201-072030` batch completed ETW capture and all offered
