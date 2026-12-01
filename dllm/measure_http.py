@@ -72,7 +72,8 @@ def game_origin(path: Path, clock: QpcClock, timeout=150, require_focus_gate=Fal
             if not 0 <= (clock.now() - origin) / clock.frequency <= .25:
                 raise ValueError("External client missed the game start by more than 250 ms")
             return origin
-        except (FileNotFoundError, json.JSONDecodeError):
+        except (FileNotFoundError, PermissionError, json.JSONDecodeError):
+            # UE's bounded file write may temporarily deny shared reads on Windows.
             time.sleep(.05)
     raise TimeoutError("Game did not publish a measurement start")
 

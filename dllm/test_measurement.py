@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from types import SimpleNamespace
 
 from measure_http import game_origin, validate_warmup_record
@@ -24,6 +25,9 @@ class MeasurementTests(unittest.TestCase):
             value.update(schema_version=3, focus_visibility_checked=True)
             path.write_text(json.dumps(value))
             self.assertEqual(game_origin(path, clock, require_focus_gate=True), 1000)
+            payload=path.read_text()
+            with patch.object(Path,'read_text',side_effect=[PermissionError('writer holds file'),payload]):
+                self.assertEqual(game_origin(path, clock, require_focus_gate=True),1000)
             value['complete'] = True
             path.write_text(json.dumps(value))
             with self.assertRaisesRegex(ValueError, 'already complete'):
