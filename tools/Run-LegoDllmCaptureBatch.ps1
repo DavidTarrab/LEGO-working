@@ -1,14 +1,14 @@
 [CmdletBinding()]
 param(
-    [ValidateRange(10,600)][int]$Seconds = 120,
-    [ValidateRange(1,6000)][int]$APM = 3,
+    [ValidateRange(10,600)][int]$Seconds = 360,
+    [ValidateRange(1,6000)][int]$APM = 1,
     [ValidateRange(1,5)][int]$Repetitions = 2,
     [string]$OutputDirectory,
     [string]$ValidationDirectory,
     [string]$GameExe,
     [ValidateSet('publisher-eager','cpu-route-plan-v1')][string]$BackendVariant = 'publisher-eager',
     [ValidateRange(1,2048)][int]$Tokens = 64,
-    [ValidateRange(1,2048)][int]$DiffusionSteps = 16,
+    [ValidateRange(1,2048)][int]$DiffusionSteps = 64,
     [string]$WorkloadFile,
     [switch]$LegacyCompatibility,
     [string]$Map = '/Game/Maps/Landscape_Map',

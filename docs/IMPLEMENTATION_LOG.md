@@ -1,5 +1,40 @@
 # Diffusion implementation record
 
+### Complete-response calibration and packaged survival scene
+
+The survival sample now builds/cooks successfully, including the world capture
+subsystem, while preserving its native GameMode. The latest local package is
+`packaged-survival-20261201-v2`, executable SHA-256
+`598AA8DCDBF28235374BC3AE09ADB470F5D9FDC936E2D37982EDA737562C64AE`.
+No game/runtime frame or load result is inferred from packaging. The user has
+been asked for foreground assistance for four isolated game-only checks; model
+checks and game characterization must run sequentially.
+
+`full-response-cuda-01` passed three publisher-canvas comparisons and manual
+pause/stop/recovery checks at 64 positions/16 steps, followed by three profile
+samples. The original v1 3-APM response pilot failed quality qualification despite
+successful HTTP collection. Native chat/rendered completion/CPU AR diagnostics
+retained the same low-health policy error. V2 prompts clarify health units and
+ordered conditions; an unpaced screen at clean `c3bf1ed` tested all six cases
+for AR and diffusion at 32/64 steps. Every 64-step reply ended naturally and reads
+as finished, but diffusion still chose two incorrect actions and AR one.
+
+Whitespace/casing and requested word count had been conflated with completion.
+Evaluator 3.0 (`eb370df`) separates structural completion, requested word style and
+policy correctness. **It was revised after inspecting calibration outputs.**
+The [selected evidence](results/response_calibration_2026-12-01.json) retains all
+18 texts, original scores and explicit derived rescoring: 6/6 complete per group,
+5/6 AR policy-correct and 4/6 diffusion for both budgets. This is calibration,
+not held-out quality. A structural pass does not certify grammar/explanation
+truth; 32-step garbling and 64-step false comparisons remain visible.
+
+The next candidate is 64 positions/64 steps at 1 APM, with a 60-second deadline
+against roughly 33-second screened diffusion generation. The new full CUDA gate
+and a fresh six-case paced baseline must finish before any new contention claim.
+`full-response-cuda-64-01` failed before comparison because the normal Windows
+profile lacked per-process Git trust; its logs are preserved. Retry 02 supplies
+process-local trust, with no global configuration change.
+
 ### Larger-game and complete-response implementation
 
 The user prioritized a more demanding UE game and fully formed responses over
