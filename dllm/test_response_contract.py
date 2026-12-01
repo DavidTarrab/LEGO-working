@@ -69,3 +69,12 @@ class ResponseContractTests(unittest.TestCase):
         self.assertEqual(expected_action({'health':26,'distance_m':3}),'attack')
         self.assertEqual(expected_action({'health':26,'distance_m':3.1}),'dodge')
         self.assertIsNone(evaluate_response({'content':'attack','stop_type':'eos'})['valid'])
+
+    def test_v2_normalizes_line_whitespace_without_hiding_policy_errors(self):
+        response={'content':'ACTION: retreat  \nREASON: Health is low.  ','stop_type':'eos'}
+        self.assertTrue(evaluate_response(response,'retreat')['valid'])
+        self.assertFalse(evaluate_response(response,'attack')['valid'])
+        response['content']='ACTION: retreat\nREASON: unfinished'
+        result=evaluate_response(response,'retreat')
+        self.assertTrue(result['policy_correct'])
+        self.assertFalse(result['format_valid'])

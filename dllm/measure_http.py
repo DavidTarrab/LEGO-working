@@ -214,7 +214,7 @@ def measure(args):
                     break
                 response = http_json(args.server.rstrip("/") + "/completion", case['request'])
                 received=clock.now()
-                check=evaluate_response(response,case['expected_action'])
+                check=evaluate_response(response,case['expected_action'],plan['workload_contract'])
                 last_complete = clock.now()
                 latency = 1000 * (last_complete - scheduled) / clock.frequency
                 deadline = 60000 / args.apm

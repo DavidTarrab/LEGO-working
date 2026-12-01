@@ -32,7 +32,7 @@ $env:GIT_CONFIG_KEY_0 = 'safe.directory'
 $env:GIT_CONFIG_VALUE_0 = $source.Replace('\','/')
 $sourceDirty=& git -C $source status --porcelain
 if ($LASTEXITCODE -or $sourceDirty) {throw 'Commit/review the maintained source before collecting frame comparisons.'}
-if (!$LegacyCompatibility -and !$WorkloadFile) {$WorkloadFile=Join-Path $source 'dllm\workloads\fighter_action_reason_v1.json'}
+if (!$LegacyCompatibility -and !$WorkloadFile) {$WorkloadFile=Join-Path $source 'dllm\workloads\fighter_action_reason_v2.json'}
 $promptFormat=if ($LegacyCompatibility) {'legacy-compat'} else {'model-chat'}
 if ($WorkloadFile) {
     $WorkloadFile=[IO.Path]::GetFullPath($WorkloadFile)

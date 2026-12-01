@@ -3,10 +3,12 @@ import hashlib
 import json
 import re
 
-CONTRACT = 'fighter-action-reason-v1'
+CONTRACT = 'fighter-action-reason-v2'
+LEGACY_CONTRACT = 'fighter-action-reason-v1'
 SYSTEM = 'You are a helpful AI assistant.'
 RULE = ('Benchmark policy: if health is at most 25, choose retreat. Otherwise, '
         'if enemy distance is at most 3 meters, choose attack. Otherwise choose dodge.')
+RULE_V2 = 'If health_points <= 25 choose retreat; else if enemy_distance_m <= 3 choose attack; else choose dodge.'
 
 
 def expected_action(state):
@@ -15,7 +17,7 @@ def expected_action(state):
     return 'attack' if state['distance_m'] <= 3 else 'dodge'
 
 
-def action_prompt(state):
+def action_prompt_v1(state):
     return (f'You control a fighter. Health: {state["health"]}/100. '
             f'Enemy health: {state["enemy_health"]}/100. Enemy distance: {state["distance_m"]} meters.\n'
             f'{RULE}\n'
@@ -25,10 +27,22 @@ def action_prompt(state):
             'State the action first. The explanation must agree with the benchmark policy.')
 
 
+def action_prompt(state):
+    values={'health_points':state['health'],'enemy_health_points':state['enemy_health'],'enemy_distance_m':state['distance_m']}
+    return ('Choose an action by applying this policy in order. Health is measured in points from 0 to 100.\n'
+            '1. When health_points is 25 or less, choose retreat, regardless of distance.\n'
+            '2. Otherwise, when enemy_distance_m is 3 or less, choose attack.\n'
+            '3. Otherwise choose dodge.\n'
+            'Write exactly two lines. First line: ACTION: followed by your chosen action in lowercase.\n'
+            'Second line: REASON: followed by one complete explanatory sentence of 3 to 40 words ending with a period.\n'
+            'Do not use Markdown or add any other text. Apply the policy to this input state:\n'+json.dumps(values))
+
+
 def load_workload(path):
     raw=path.read_bytes()
     value=json.loads(raw.decode('utf-8-sig'))
-    if value.get('contract')!=CONTRACT or value.get('policy')!=RULE:
+    contract=value.get('contract')
+    if contract not in (CONTRACT,LEGACY_CONTRACT) or value.get('policy')!=(RULE_V2 if contract==CONTRACT else RULE):
         raise ValueError('Unknown response contract or policy')
     cases=value.get('cases')
     if not isinstance(cases,list) or not cases or len({r['id'] for r in cases})!=len(cases):
@@ -43,11 +57,11 @@ def load_workload(path):
             raise ValueError('State outside frozen benchmark range')
         if case.get('expected_action')!=expected_action(state):
             raise ValueError('Fixture oracle differs from declared policy')
-        case['prompt']=action_prompt(state)
+        case['prompt']=(action_prompt if contract==CONTRACT else action_prompt_v1)(state)
     return value,hashlib.sha256(raw).hexdigest()
 
 
-def evaluate_response(response, expected=None):
+def evaluate_response(response, expected=None, contract=CONTRACT):
     diffusion=response.get('diffusion',{})
     if diffusion:
         eos=diffusion.get('stop_reason')=='eos' and diffusion.get('unresolved_masks')==0
@@ -59,10 +73,13 @@ def evaluate_response(response, expected=None):
         return {'terminated_by_eos':eos,'length_limited':limited,'valid':None,
                 'scope':'completion-metadata-only; no declared response contract'}
     content=response.get('content','').strip()
+    if contract==CONTRACT:
+        content='\n'.join(line.strip() for line in content.splitlines())
     match=re.fullmatch(r'ACTION: (dodge|attack|retreat)\r?\nREASON: ([^\r\n]+\.)',content)
     words=re.findall(r"\b[\w'-]+\b",match.group(2)) if match else []
     format_valid=bool(match and 3<=len(words)<=40)
-    action=match.group(1) if match else None
+    header=re.match(r'ACTION: (dodge|attack|retreat)(?:\n|$)',content)
+    action=(header.group(1) if header else None) if contract==CONTRACT else (match.group(1) if match else None)
     correct=action==expected
     reasons=[]
     if not eos or limited:
@@ -71,7 +88,7 @@ def evaluate_response(response, expected=None):
         reasons.append('incomplete or invalid action-and-sentence format')
     if not correct:
         reasons.append('action violates declared benchmark policy')
-    return {'contract':CONTRACT,'terminated_by_eos':eos,'length_limited':limited,
+    return {'contract':contract,'terminated_by_eos':eos,'length_limited':limited,
             'format_valid':format_valid,'action':action,'expected_action':expected,
             'policy_correct':correct,'valid':not reasons,'rejection_reasons':reasons,
             'explanation_semantics_scored':False,
