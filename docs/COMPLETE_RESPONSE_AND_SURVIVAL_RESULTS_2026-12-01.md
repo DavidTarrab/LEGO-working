@@ -4,8 +4,9 @@ The larger output configuration now produces finished replies in the tested
 standalone workload. Both models completed every offered request before deadline
 in fresh six-minute baselines. Decision and explanation errors remain. The larger
 survival game builds and loads its Landscape map/native GameMode, but its first
-runtime test exposed a capture-camera crash. A corrected package is being replayed;
-there is **no validated larger-scene frame or contention result yet**.
+runtime test exposed a capture-camera crash. The corrected package passed a
+minimized-start replay; positive foreground/scene checks remain pending. There
+is **no validated larger-scene frame or contention result yet**.
 
 ## 1. What changed
 
@@ -108,11 +109,23 @@ view target once after warmup, preserves FOV, and fails if camera/player ownersh
 is lost. FOV is included in rendering-control matching. A build alone does not
 prove this correction; native replay and foreground checks are required.
 
+Rebuilt v4 subsequently passed `focus-native-negative-02`: the camera was created
+after the configured five-second warmup while minimized, the gate waited for
+foreground, then timed out cleanly without publishing a measurement. Executable
+SHA-256 is `12EB8E77844CE2BAEF5F047A1FB09DB6F4564AA3F54BD5EEE78DF3E682951CDA`.
+The [selected native evidence](results/survival_native_gate_2026-12-01.json)
+records source/package hashes, expected/actual exit and preserved failure history.
+This establishes the tested negative path, not positive focus behavior or a full
+diagnosis of the earlier invalid view target.
+
 Runtime also reported missing cooked navigation collision data for four foliage
 meshes. The cook warns about an unavailable `CoopLandscape_Map` server default;
 the selected standalone Landscape map did load. Investigate/correct cooking and
 navigation before any AI/navigation or co-op claim. Do not suppress these messages
 or describe the sample's feature list as tested functionality.
+Runtime also reports opposite-sign duplicate gamepad-axis mappings. Input is
+locked in this benchmark; repair and test those bindings before a gamepad/gameplay
+claim. These configuration/asset issues remain visible in the retained logs.
 
 Foreground positive/loss checks, actual visual/viewport validation, render load
 at 100/150/200 percent scale, residency with each model, and eligible ETW frames

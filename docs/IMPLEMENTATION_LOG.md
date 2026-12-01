@@ -1,5 +1,18 @@
 # Diffusion implementation record
 
+### Corrected survival package passes minimized-start rejection
+
+`focus-native-negative-02` successfully replayed the new v4 package at clean
+`cea5c3a`. Camera creation occurred after the requested five-second warmup while
+the owned window remained minimized. The gate waited, exited with code zero
+at its focus timeout and never created a measurement. Executable SHA-256 is
+`12EB8E77844CE2BAEF5F047A1FB09DB6F4564AA3F54BD5EEE78DF3E682951CDA`.
+The original v3 crash remains preserved; the selected negative-path JSON includes
+both outcomes and provenance. Positive foreground, injected focus loss, visual/
+viewport and render-load checks still require foreground assistance. All owned
+model/build/native-test processes finished. No new larger-game frame result is
+claimed. See the current handoff for exact local helpers and resume order.
+
 ### Successful complete-response baseline; native survival crash caught
 
 At clean source `9465df4`, `full-response-cuda-64-03` passed three publisher
