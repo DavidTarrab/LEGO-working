@@ -1,5 +1,24 @@
 # Diffusion implementation record
 
+### Larger-game and complete-response implementation
+
+The user prioritized a more demanding UE game and fully formed responses over
+the earlier low-token APM pilot. Downloaded the author's UE 4.27 survival sample
+at `3532ed5dd0720d8c9f0f7751b0f5cd4d81e4ecd6` into ignored storage, preserved the
+upstream checkout, and prepared a separate offline working project. The initial
+build compiles the new game target/engine dependencies and cooks its Landscape
+assets. A content-free world capture subsystem preserves its gameplay GameMode
+and records controlled camera/input, actual viewport/render settings and QPC/focus
+evidence. No downloaded content is published.
+
+Implemented six frozen policy-calibration cases, native AR chat-template
+rendering, EOS/format/policy checks, invalid-response ledgers and valid on-time
+APM. The capture runner checks the complete standalone response baseline before
+opening a game capture. Candidate defaults are 64 positions, 16 steps, 3 APM;
+these require new CUDA/response verification. This source checkpoint establishes
+implementation and portable checks, not a measured larger-game or complete-output
+result. See `docs/COMPLETE_RESPONSE_AND_SURVIVAL_WORKLOAD.md` for scope/readiness.
+
 ### Resumed implementation: controlled pilot and focus-gate correction
 
 At clean source `cde3795`, `backend-comparison-01` completed 24 counterbalanced

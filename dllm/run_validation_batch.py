@@ -15,20 +15,20 @@ def main():
     parser.add_argument("--reference-readme", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--backend-variant", choices=BACKENDS, default="publisher-eager")
+    parser.add_argument('--tokens',type=int,default=16)
+    parser.add_argument('--steps',type=int,nargs='+',default=[4,8,16])
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=False)
     source = Path(__file__).resolve().parent
     status = {"success": None, "completed": []}
     try:
-        tasks = [
-            ("correctness-4", ["validate_cuda.py", "--cache-dir", args.cache_dir,
-                               "--reference-readme", args.reference_readme, "--tokens", "16", "--steps", "4"]),
-            ("correctness-8", ["validate_cuda.py", "--cache-dir", args.cache_dir,
-                               "--reference-readme", args.reference_readme, "--tokens", "16", "--steps", "8", "--skip-pause-tests"]),
-            ("correctness-16", ["validate_cuda.py", "--cache-dir", args.cache_dir,
-                                "--reference-readme", args.reference_readme, "--tokens", "16", "--steps", "16", "--skip-pause-tests"]),
-            ("profile", ["profile_dllm.py", "--cache-dir", args.cache_dir,
-                         "--local-files-only", "--steps", "4", "8", "16", "--repetitions", "3"])]
+        if not args.steps or len(set(args.steps))!=len(args.steps) or any(not 1<=s<=args.tokens<=2048 for s in args.steps):
+            raise ValueError('Require unique valid step budgets within canvas length')
+        tasks=[(f'correctness-{steps}',['validate_cuda.py','--cache-dir',args.cache_dir,
+                '--reference-readme',args.reference_readme,'--tokens',str(args.tokens),'--steps',str(steps),
+                *(['--skip-pause-tests'] if index else [])]) for index,steps in enumerate(args.steps)]
+        tasks.append(('profile',['profile_dllm.py','--cache-dir',args.cache_dir,'--local-files-only',
+                '--tokens',str(args.tokens),'--steps',*[str(s) for s in args.steps],'--repetitions','3']))
         for name, options in tasks:
             status["phase"] = name
             atomic_json(args.output_dir / "status.json", status)

@@ -70,9 +70,11 @@ export function loadLlm(dir, warnings) {
   const diffusion = config.timing_source === 'diffusion-host-wall-v1';
   const recorded = readJson(path.join(dir, 'summary.json'), true);
   const raw = readCsv(path.join(dir, 'llm.csv'));
+  const responseFlag = value => /^(true|1)$/i.test(value??'') ? true : /^(false|0)$/i.test(value??'') ? false : null;
   const rows = raw.map(r => ({ utc: Date.parse(r.start_utc), latency: number(r.latency_ms), deadline: number(r.deadline_ms),
     prompt: number(r.prompt_ms), decode: number(r.decode_ms), tokens: number(r.generated_tokens), promptTokens: number(r.prompt_tokens),
-    decodeRate: number(r.decode_tokens_per_second), service: number(r.service_ms), admissionWait: number(r.admission_wait_ms), lateness: number(r.arrival_lateness_ms) }))
+    decodeRate: number(r.decode_tokens_per_second), service: number(r.service_ms), admissionWait: number(r.admission_wait_ms), lateness: number(r.arrival_lateness_ms),
+    responseValid: responseFlag(r.response_valid) }))
     .filter(r => finite(r.utc) && finite(r.latency) && r.latency >= 0).sort((a, b) => a.utc - b.utc);
   if (!rows.length) throw new Error(`No valid inference rows: ${dir}`);
   if (rows.length !== raw.length) warnings.push(`${dir}: rejected ${raw.length - rows.length} rows with invalid timestamps or latency.`);
@@ -84,6 +86,11 @@ export function loadLlm(dir, warnings) {
   if (recorded && !useRecorded) warnings.push(`${dir}: summary count/duration does not match valid CSV rows; throughput derived from first request to last completion.`);
   if (!recorded) warnings.push(`${dir}: summary.json absent; throughput excludes initial/final idle pacing.`);
   const duration = useRecorded ? recordedSeconds : observedSeconds;
+  const contract = config.workload_contract;
+  if (contract && (!useRecorded || rows.some(r=>r.responseValid===null))) throw new Error('Contract-scored run requires complete response flags and matching summary.');
+  const validResponses = contract ? rows.filter(r=>r.responseValid).length : null;
+  const validOnTime = contract ? rows.filter(r=>r.responseValid&&finite(r.deadline)&&r.latency<=r.deadline).length : null;
+  if (contract && (validResponses!==recorded.valid_responses || rows.length-validResponses!==recorded.invalid_responses)) throw new Error('Response validity summary differs from CSV evidence.');
   if (recorded?.success === false) warnings.push(`${dir}: run reports failure/cancellation: ${recorded.error || 'no error text'}. Results are incomplete.`);
   if (integrated) warnings.push('Integrated prompt/decode durations are host wall time including admission waits. They are not pure GPU timings or directly comparable to llama-server timings.');
   if (diffusion) warnings.push('Diffusion timings are tokenization and whole-canvas generation wall time, including cooperative waits. They are not autoregressive prefill/decode or measured GPU times. Actual output counts exclude EOS and special tokens.');
@@ -95,6 +102,11 @@ export function loadLlm(dir, warnings) {
   const metrics = {
     actions: rows.length, elapsed_seconds: duration, throughput_source: useRecorded ? 'summary.json elapsed_seconds' : 'first request to last completion',
     achieved_apm: 60 * rows.length / duration, requested_apm: number(config.requested_apm),
+    workload_contract: contract??null, valid_responses:validResponses,
+    invalid_responses:contract?rows.length-validResponses:null,
+    valid_response_apm:contract?60*validResponses/duration:null,
+    valid_on_time_apm:contract?60*validOnTime/duration:null,
+    valid_on_time_offered_fraction:contract&&recorded.offered_arrivals>0?validOnTime/recorded.offered_arrivals:null,
     skipped_arrivals: useRecorded ? (recorded.skipped_arrivals ?? null) : null,
     deadline_evaluable_actions: deadlineRows.length, deadline_misses: missed,
     deadline_miss_percent: deadlineRows.length ? 100 * missed / deadlineRows.length : null,
@@ -264,7 +276,7 @@ export function analyze(options) {
   if (fs.existsSync(utrace)) warnings.push('game.utrace is inventoried but not decoded. Open it in Unreal Insights for CPU/RHI/GPU event tracks; frame intervals here come from frames.csv.');
   const comparison = [];
   if (baseline) {
-    const mismatches = ['prompt', 'tokens', 'requested_apm', 'cache_prompt', 'parallel_requests', 'timing_source', 'latency_origin', 'upstream_commit', 'checkpoint_nodes', 'warmup_actions', 'context_tokens', 'model', 'model_revision', 'quantization', 'backend_variant', 'diffusion_steps', 'skip_layers', 'request'].filter(k => JSON.stringify(llm.config[k]) !== JSON.stringify(baseline.config[k]));
+    const mismatches = ['prompt', 'prompt_format', 'workload_sha256', 'workload_contract', 'request_plan', 'tokens', 'requested_apm', 'cache_prompt', 'parallel_requests', 'timing_source', 'latency_origin', 'upstream_commit', 'checkpoint_nodes', 'warmup_actions', 'context_tokens', 'model', 'model_revision', 'quantization', 'backend_variant', 'diffusion_steps', 'skip_layers', 'request'].filter(k => JSON.stringify(llm.config[k]) !== JSON.stringify(baseline.config[k]));
     if (mismatches.length) warnings.push(`LLM baseline settings differ: ${mismatches.join(', ')}. Comparisons are not controlled.`);
     warnings.push(experiment ? 'Inspect experiment.json and baseline metadata for matching scene, model, graphics settings and launch conditions. ' + (fs.existsSync(path.join(run, 'focus.csv')) ? 'Foreground samples are recorded; inspect measurement and lead-in eligibility. Sampling does not prove continuous visibility.' : 'Window focus is not monitored.') : 'Model identity, server launch settings, game scene, focus and graphics settings are not recorded by the CSVs; verify they match before interpreting baseline changes.');
     for (const q of ['p50', 'p95', 'p99']) comparison.push(compareMetric(`LLM latency ${q}`, llm.metrics.latency_ms[q], baseline.metrics.latency_ms[q], 'ms'));
@@ -274,6 +286,7 @@ export function analyze(options) {
   if (frames && frameBaseline) for (const q of ['p50', 'p95', 'p99']) comparison.push(compareMetric(`Frame interval ${q}`, frames.metrics.interval_ms[q], frameBaseline.metrics.interval_ms[q], 'ms'));
   const findings = [];
   findings.push(`${llm.metrics.actions} actions completed at ${fmt(llm.metrics.achieved_apm)} APM (requested ${fmt(llm.metrics.requested_apm)}); ${fmt(llm.metrics.skipped_arrivals, 0)} skipped arrivals.`);
+  if(llm.metrics.workload_contract) findings.push(`${llm.metrics.valid_responses}/${llm.metrics.actions} naturally terminated responses meet the declared format/policy contract. Valid on-time rate: ${fmt(llm.metrics.valid_on_time_apm)} APM. Explanation semantics and gameplay optimality are separate evaluations.`);
   findings.push(`LLM end-to-end latency: p50 ${fmt(llm.metrics.latency_ms.p50)} ms, p95 ${fmt(llm.metrics.latency_ms.p95)} ms, p99 ${fmt(llm.metrics.latency_ms.p99)} ms. Deadline misses: ${llm.metrics.deadline_misses}/${llm.metrics.deadline_evaluable_actions} (${fmt(llm.metrics.deadline_miss_percent)}%).`);
   if (llm.integrated) findings.push(`Host service time p95 ${fmt(llm.metrics.service_ms.p95)} ms; admission wait p95 ${fmt(llm.metrics.admission_wait_ms.p95)} ms. Admission waits are included in prompt/decode times.`);
   const chunksFile = path.join(llm.dir,'chunks.csv');
@@ -346,8 +359,9 @@ export function writeReport(data, output) {
   }
   const comparisonRows = m.comparison.map(c => `<tr><td>${escape(c.measurement)}</td><td>${fmt(c.baseline)} ${escape(c.unit)}</td><td>${fmt(c.concurrent)} ${escape(c.unit)}</td><td>${fmt(c.change_percent)}%</td></tr>`).join('');
   const statRow = (name, stat, unit) => `<tr><td>${name}</td>${['mean', 'p50', 'p95', 'p99', 'max'].map(k => `<td>${fmt(stat[k])} ${unit}</td>`).join('')}</tr>`;
-  const cards = [['LLM p99', `${fmt(m.llm.latency_ms.p99)} ms`], ['Achieved APM', fmt(m.llm.achieved_apm)],
+  const cards = [['LLM p99', `${fmt(m.llm.latency_ms.p99)} ms`], [m.llm.workload_contract?'HTTP completion APM':'Achieved APM', fmt(m.llm.achieved_apm)],
     ['Deadline misses', `${fmt(m.llm.deadline_miss_percent)}%`], ...(m.frames ? [['Frame p99', `${fmt(m.frames.interval_ms.p99)} ms`]] : [])];
+  if(m.llm.workload_contract) cards.unshift(['Valid on-time APM',fmt(m.llm.valid_on_time_apm)]);
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Concurrent GPU workload report</title>
 <style>body{font:15px/1.6 system-ui,sans-serif;color:#172033;background:#f1f5f9;margin:0}main{max-width:1120px;margin:auto;padding:32px 22px}h1,h2{line-height:1.25}h1{margin-bottom:8px}a{color:#1d4ed8}section,figure{background:white;padding:22px;border-radius:10px;margin:20px 0;box-shadow:0 1px 5px #0f172a0b}figure{margin-left:0;margin-right:0}figure svg{width:100%;height:auto}figcaption,.muted{color:#526174;font-size:13px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.card{background:white;padding:18px;border-top:4px solid #2563eb;border-radius:8px}.card strong{display:block;font-size:27px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;border-bottom:1px solid #e2e8f0;padding:10px}code{overflow-wrap:anywhere}.scroll{overflow:auto}@media print{body{background:white}section,figure{box-shadow:none;break-inside:avoid}main{padding:0}}</style>
 <main><h1>Concurrent GPU workload report</h1><p class="muted">${escape(m.run_directory)}<br>Generated ${escape(m.generated_utc)} · ${m.llm.actions} requests${m.frames ? ` · ${m.frames.valid_frames} presents` : ''}</p>

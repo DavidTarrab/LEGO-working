@@ -9,7 +9,17 @@ param(
     [ValidateRange(0,2048)][int]$DiffusionSteps = 0,
     [string]$PresentMon,
     [switch]$SkipPresentMon,
-    [string]$Purpose = 'preliminary external contention validation'
+    [string]$Purpose = 'preliminary external contention validation',
+    [string]$Map = '/Game/ThirdPersonBP/Maps/ThirdPersonExampleMap',
+    [ValidateSet('legacy-game-mode','world-subsystem')][string]$CaptureController = 'legacy-game-mode',
+    [ValidateRange(5,120)][int]$SceneWarmup = 20,
+    [ValidateRange(50,200)][int]$ScreenPercentage = 100,
+    [float]$CameraYawRate = 0,
+    [int]$ResX = 1920,
+    [int]$ResY = 1080,
+    [int]$FPS = 60,
+    [string]$WorkloadFile,
+    [ValidateSet('legacy-compat','model-chat')][string]$PromptFormat = 'legacy-compat'
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Enter-LegoDllmEnvironment.ps1')
@@ -27,9 +37,6 @@ if (!$PresentMon) { $PresentMon = Join-Path $legoStorage 'tools\PresentMon-2.6.0
 $ServerUri = $ServerUri.TrimEnd('/')
 $health = Invoke-RestMethod "$ServerUri/health" -TimeoutSec 15
 if ($health.status -ne 'ok') { throw 'Server not ready.' }
-$body = @{prompt='You control a fighter. Health 60, enemy health 40, distance 3 meters. Available actions: dodge, attack, retreat. Choose an action and explain briefly.';
-    n_predict=$Tokens; temperature=0; seed=1; stream=$false; cache_prompt=$false}
-if ($DiffusionSteps) { $body.steps = $DiffusionSteps }
 $null = New-Item -ItemType Directory -Path $root
 $trial = Join-Path $root 'trial'
 $run = Join-Path $trial 'llm\external'
@@ -37,13 +44,20 @@ $gameProcess = $null
 $clientProcess = $null
 try {
     # Retain the actual external warmup; the client counts only this matching record.
-    $warmupResponse = Invoke-RestMethod "$ServerUri/completion" -Method Post -ContentType 'application/json' -Body ($body | ConvertTo-Json) -TimeoutSec 300
     $warmupRecord = Join-Path $root 'warmup.json'
-    @{schema_version=1; server=$ServerUri; request=$body; response=$warmupResponse; completed_utc=[DateTime]::UtcNow.ToString('o')} |
-        ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $warmupRecord -Encoding UTF8
+    $requestOptions=@('--prompt-format',$PromptFormat)
+    if ($WorkloadFile) {$requestOptions+=@('--workload-file',('"'+[IO.Path]::GetFullPath($WorkloadFile)+'"'))}
+    if ($DiffusionSteps) {$requestOptions+=@('--steps',$DiffusionSteps)}
+    $warmupArgs=@(('"'+(Join-Path $legoRoot 'dllm\measure_http.py')+'"'),'--server',$ServerUri,'--tokens',$Tokens,
+        '--output-dir',('"'+(Join-Path $root 'warmup-preparation')+'"'),'--warmup-output',('"'+$warmupRecord+'"'))+$requestOptions
+    $warmupProcess=Start-Process -FilePath $env:LEGO_PYTHON -WindowStyle Hidden -PassThru -ArgumentList $warmupArgs `
+        -RedirectStandardOutput (Join-Path $root 'warmup.stdout.log') -RedirectStandardError (Join-Path $root 'warmup.stderr.log')
+    try {$null=$warmupProcess.Handle; if(!$warmupProcess.WaitForExit(300000)){Stop-Process -Id $warmupProcess.Id;throw 'External warmup timed out.'};$warmupProcess.Refresh();if($warmupProcess.ExitCode -ne 0){throw 'External warmup preparation failed.'}} finally {$warmupProcess.Dispose()}
     $launch = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $PSScriptRoot 'Run-LegoTrial.ps1')+'"'),
         '-OutputDirectory',('"'+$trial+'"'),'-GameExe',('"'+$GameExe+'"'),'-Mode','RenderOnly',
-        '-Seconds',($Seconds+60),'-APM',$APM,'-PresentMon',('"'+$PresentMon+'"'),'-Purpose',('"'+$Purpose+'"'))
+        '-Seconds',($Seconds+60),'-APM',$APM,'-PresentMon',('"'+$PresentMon+'"'),'-Purpose',('"'+$Purpose+'"'),
+        '-Map',$Map,'-CaptureController',$CaptureController,'-SceneWarmup',$SceneWarmup,'-ScreenPercentage',$ScreenPercentage,
+        '-CameraYawRate',$CameraYawRate,'-ResX',$ResX,'-ResY',$ResY,'-FPS',$FPS)
     if ($SkipPresentMon) { $launch += '-SkipPresentMon' }
     else { $launch += @('-PresentMonV2','-WprPresent') }
     $gameProcess = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -WindowStyle Hidden -PassThru -ArgumentList $launch `
@@ -57,8 +71,7 @@ try {
     $clientArgs = @(('"'+(Join-Path $legoRoot 'dllm\measure_http.py')+'"'), '--server',$ServerUri,
         '--output-dir',('"'+$run+'"'),'--seconds',$Seconds,'--apm',$APM,'--tokens',$Tokens,'--warmup','0',
         '--window-file',('"'+(Join-Path $trial 'render\measurement.json')+'"'),'--require-focus-gate',
-        '--warmup-record',('"'+$warmupRecord+'"'))
-    if ($DiffusionSteps) { $clientArgs += @('--steps',$DiffusionSteps) }
+        '--warmup-record',('"'+$warmupRecord+'"'))+$requestOptions
     $clientProcess = Start-Process -FilePath $env:LEGO_PYTHON -WindowStyle Hidden -PassThru -ArgumentList $clientArgs `
         -RedirectStandardOutput (Join-Path $root 'client.stdout.log') -RedirectStandardError (Join-Path $root 'client.stderr.log')
     $null = $clientProcess.Handle
@@ -88,13 +101,15 @@ try {
         & node (Join-Path $PSScriptRoot 'Select-LegoMeasurement.mjs') (Join-Path $trial 'frames-raw.csv') (Join-Path $run 'measurement.json') (Join-Path $trial 'frames.csv') $meta.game_process_id
         if ($LASTEXITCODE) { throw 'Inference-window frame crop failed.' }
     }
-    & node (Join-Path $PSScriptRoot 'Analyze-ConcurrentRun.mjs') $trial --fps 60 --gpu-utc-offset $meta.gpu_utc_offset
+    & node (Join-Path $PSScriptRoot 'Analyze-ConcurrentRun.mjs') $trial --fps $FPS --gpu-utc-offset $meta.gpu_utc_offset
     if ($LASTEXITCODE) { throw 'External trial analysis failed.' }
     & node (Join-Path $PSScriptRoot 'Audit-LegoExternalBatch.mjs') --focus $trial (Join-Path $root 'focus-audit.json')
     if ($LASTEXITCODE) { throw 'Fixed-window focus audit failed.' }
     $focusValid = (Get-Content (Join-Path $root 'focus-audit.json') -Raw | ConvertFrom-Json).eligible
+    $responses=Get-Content -LiteralPath (Join-Path $run 'summary.json') -Raw | ConvertFrom-Json
     @{success=$true; capture_valid=(-not $SkipPresentMon); sampled_focus_valid=$focusValid;
       valid_for_frame_comparison=(!$SkipPresentMon -and $focusValid); purpose=$Purpose;
+      valid_for_completed_response_comparison=(!$SkipPresentMon -and $focusValid -and $responses.complete_response_comparison_eligible -eq $true);
       interpretation='unrestricted co-location; not game-controlled diffusion scheduling'} |
         ConvertTo-Json | Set-Content (Join-Path $root 'status.json') -Encoding UTF8
 } catch {

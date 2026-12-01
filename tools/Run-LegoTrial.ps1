@@ -10,6 +10,11 @@ param(
     [string]$GameExe,
     [string]$Project,
     [string]$Purpose = 'benchmark',
+    [string]$Map = '/Game/ThirdPersonBP/Maps/ThirdPersonExampleMap',
+    [ValidateSet('legacy-game-mode','world-subsystem')][string]$CaptureController = 'legacy-game-mode',
+    [ValidateRange(5,120)][int]$SceneWarmup = 20,
+    [ValidateRange(50,200)][int]$ScreenPercentage = 100,
+    [float]$CameraYawRate = 0,
     [switch]$Insights,
     [switch]$SkipPresentMon,
     [switch]$PresentMonV2,
@@ -21,6 +26,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($WprGpu -and ($SkipPresentMon -or !$PresentMonV2)) { throw 'WprGpu requires PresentMonV2 and cannot be combined with SkipPresentMon.' }
+if ($CaptureController -eq 'world-subsystem' -and $Mode -ne 'RenderOnly') {throw 'The generic world controller currently supports external RenderOnly capture.'}
+if ($CaptureController -eq 'legacy-game-mode' -and $ScreenPercentage -ne 100) {throw 'Screen-percentage control requires the world subsystem.'}
 if ($GameExe -and ![IO.Path]::IsPathRooted($GameExe)) { $GameExe = Join-Path $PWD $GameExe }
 if ($Project -and ![IO.Path]::IsPathRooted($Project)) { $Project = Join-Path $PWD $Project }
 if ($PresentMon -and ![IO.Path]::IsPathRooted($PresentMon)) { $PresentMon = Join-Path $PWD $PresentMon }
@@ -44,13 +51,15 @@ $null = New-Item -ItemType Directory -Path $trial
 $policy = switch ($Mode) { 'InterFrame' {1} 'IntraFrame' {0} default {2} }
 $arguments = @()
 if ([IO.Path]::GetFileName($GameExe) -eq 'UE4Editor.exe') { $arguments += '"' + $Project + '"' }
-$arguments += @('/Game/ThirdPersonBP/Maps/ThirdPersonExampleMap?game=/Script/DialogueDemo.LegoExperimentGameMode',
+$sceneArgument=if ($CaptureController -eq 'world-subsystem') {$Map} else {$Map+'?game=/Script/DialogueDemo.LegoExperimentGameMode'}
+$arguments += @($sceneArgument,
     '-game', '-dx12', '-windowed', "-ResX=$ResX", "-ResY=$ResY", '-unattended', '-nosplash', '-nosound',
     '-LegoQuitAfterRun', "-LegoSeconds=$Seconds", "-LegoAPM=$APM", "-LegoFPS=$FPS", "-LegoPolicy=$policy",
     ('-LegoModel="' + $env:LEGO_MODEL_PATH + '"'),
     ('-LegoOutput="' + (Join-Path $trial 'llm') + '"'),
     ('-abslog="' + (Join-Path $trial 'game.log') + '"'),
     ('-UserDir="' + (Join-Path $trial 'userdata') + '"'), '-stdout', '-FullStdOutLogOutput')
+if ($CaptureController -eq 'world-subsystem') {$arguments+=@("-LegoWarmup=$SceneWarmup","-LegoScreenPercentage=$ScreenPercentage","-LegoCameraYawRate=$CameraYawRate",'-LegoSeed=1','-nosteam')}
 if ($Mode -eq 'RenderOnly') { $arguments += @('-LegoRenderOnly', '-LegoRequireStableFocus', ('-LegoRenderOutput="' + (Join-Path $trial 'render') + '"')) }
 else { $arguments += '-LegoAutoStart' }
 if ($Mode -eq 'LlmOnly') { $arguments += '-nullrhi' }
@@ -87,7 +96,9 @@ public static class LegoWindowProbeV2 {
 }
 $metadata = [ordered]@{ mode=$Mode; purpose=$Purpose; seconds=$Seconds; requested_apm=$APM; target_fps=$FPS; resolution=@($ResX,$ResY); game_binary=$GameExe; project=$Project;
     start_utc=[DateTime]::UtcNow.ToString('o'); gpu_utc_offset=[DateTimeOffset]::Now.ToString('zzz'); insights=[bool]$Insights; presentmon_enabled=($Mode -ne 'LlmOnly' -and !$SkipPresentMon);
-    scene='/Game/ThirdPersonBP/Maps/ThirdPersonExampleMap'; camera='template initial camera, no scripted movement'; focus='sampled at approximately 1 Hz in focus.csv'; extra_game_arguments=$ExtraGameArguments;
+    scene=$Map; capture_controller=$CaptureController; screen_percentage=$ScreenPercentage; camera_yaw_rate=$CameraYawRate;
+    camera=$(if($CaptureController -eq 'world-subsystem'){'locked capture camera; elapsed-time yaw; actual pose in render/measurement.json'}else{'template initial camera, no scripted movement'});
+    focus='sampled at approximately 1 Hz in focus.csv'; extra_game_arguments=$ExtraGameArguments;
     backend_build=(Get-Content -LiteralPath (Join-Path $env:LEGO_UPSTREAM_BACKEND_DIR 'build-info.json') -Raw | ConvertFrom-Json) }
 $metadata.background_compilers = @(Get-Process -Name cl,link,UnrealBuildTool -ErrorAction SilentlyContinue | Select-Object ProcessName,Id)
 $metadata.gpu = @(& nvidia-smi '--query-gpu=name,driver_version,memory.total' '--format=csv,noheader')

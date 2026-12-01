@@ -22,6 +22,9 @@ export function evaluateFocus(rows, startMs, endMs, {leadInMs=2000,maxGapMs=1500
 }
 
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
+const renderSettings=window=>Object.fromEntries(['map','seed','camera_initial_location','camera_initial_rotation',
+  'camera_yaw_degrees_per_second','screen_percentage','viewport_width','viewport_height','time_of_day_hours_held']
+  .filter(k=>window[k]!==undefined).map(k=>[k,window[k]]));
 export function auditTrialFocus(trial, {requireNativeGate=false}={}) {
   const window=read(path.join(trial,'llm/external/measurement.json'));
   const game=read(path.join(trial,'render/measurement.json'));
@@ -55,7 +58,7 @@ export function auditBatch(root) {
     const game=read(path.join(trial,'render/measurement.json')),frameWindow=read(path.join(trial,'frames.window.json'));
     const focus=auditWindowFocus(trial,window,game,{requireNativeGate:config.require_native_focus_gate===true});
     const baseline=read(path.join(root,item.architecture,'model-only/config.json'));
-    const settings=['prompt','tokens','requested_apm','timing_source','latency_origin','model','model_revision','quantization','backend_variant','diffusion_steps','skip_layers','request','warmup_actions'];
+    const settings=['prompt','prompt_format','workload_sha256','workload_contract','request_plan','tokens','requested_apm','timing_source','latency_origin','model','model_revision','quantization','backend_variant','diffusion_steps','skip_layers','request','warmup_actions'];
     const mismatches=settings.filter(k=>JSON.stringify(config[k])!==JSON.stringify(baseline[k]));
     const stream=metrics.frames?.stream;
     const selectedCoverage=frameWindow.stream_coverage?.find(s=>s.stream===`${stream?.[1]}:${stream?.[2]}`);
@@ -69,7 +72,9 @@ export function auditBatch(root) {
     if(summary.success!==true)reasons.push('request run unsuccessful');
     const offeredAccounting=summary.actions+summary.skipped_arrivals===summary.offered_arrivals;
     if(!offeredAccounting)reasons.push('offered arrival accounting failed');
+    if(config.workload_contract&&summary.complete_response_comparison_eligible!==true)reasons.push('incomplete/invalid responses or missing workload cases');
     trials.push({architecture:item.architecture,repetition:item.repetition,source_revision:config.source?.git_revision,
+      render_settings:renderSettings(game),
       source_clean:config.source?.dirty===false,capture_complete:capture,focus,baseline_settings_mismatches:mismatches,
       eligible_for_frame_description:capture&&focus.eligible&&summary.success===true&&offeredAccounting,
       eligible_for_matched_comparison:reasons.length===0,exclusion_reasons:reasons,
@@ -85,6 +90,10 @@ export function auditBatch(root) {
   for(const trial of trials)if(!renderFocus.eligible) {
     trial.eligible_for_matched_comparison=false;
     trial.exclusion_reasons.push('render-only foreground control not established');
+  }
+  for(const trial of trials)if(JSON.stringify(trial.render_settings)!==JSON.stringify(renderSettings(renderWindow))) {
+    trial.eligible_for_matched_comparison=false;
+    trial.exclusion_reasons.push('actual map/camera/render settings differ from rendering control');
   }
   return {schema_version:1,kind:'capture-eligibility-audit',execution_success:status.success===true,paper_ready:false,
     render_only_focus:renderFocus,

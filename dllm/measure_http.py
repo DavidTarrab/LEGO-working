@@ -20,6 +20,7 @@ from urllib.request import Request, urlopen
 
 from profile_dllm import atomic_json, source_manifest
 from runtime import VALIDATION_PROMPT
+from response_contract import SYSTEM, load_workload, evaluate_response
 
 
 class QpcClock:
@@ -94,6 +95,35 @@ def validate_warmup_record(path, body, server):
     return 1, hashlib.sha256(raw).hexdigest()
 
 
+def request_plan(args, health):
+    workload_path=getattr(args,'workload_file',None)
+    if workload_path:
+        workload,digest=load_workload(workload_path)
+        cases=workload['cases']
+    else:
+        workload,digest=None,None
+        cases=[{'id':'compatibility','prompt':args.prompt,'expected_action':None}]
+    mode=getattr(args,'prompt_format',None) or ('model-chat' if workload else 'legacy-compat')
+    diffusion=health.get('timing_source','').startswith('diffusion-')
+    requests=[]
+    for case in cases:
+        prompt=case['prompt']
+        if mode=='model-chat' and not diffusion:
+            rendered=http_json(args.server.rstrip('/')+'/apply-template',{
+                'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':prompt}],
+                'add_generation_prompt':True})
+            prompt=rendered.get('prompt')
+            if not isinstance(prompt,str) or not prompt.strip() or prompt==case['prompt']:
+                raise ValueError('AR server did not apply its model chat template')
+        body={'prompt':prompt,'n_predict':args.tokens,'temperature':0,'seed':1,
+              'cache_prompt':False,'stream':False}
+        if args.steps is not None:
+            body['steps']=args.steps
+        requests.append({'case_id':case['id'],'expected_action':case['expected_action'],'request':body})
+    return {'cases':requests,'workload_sha256':digest,'workload_contract':workload['contract'] if workload else None,
+            'prompt_format':mode,'first_user_prompt':cases[0]['prompt']}
+
+
 def measure(args):
     args.output_dir.mkdir(parents=True, exist_ok=False)
     status = {"success": None, "actions": 0, "skipped_arrivals": 0}
@@ -103,10 +133,21 @@ def measure(args):
         health = http_json(args.server.rstrip("/") + "/health", timeout=15)
         if health.get("status") != "ok":
             raise ValueError("Server not ready")
-        body = {"prompt": args.prompt, "n_predict": args.tokens, "temperature": 0,
-                "seed": 1, "cache_prompt": False, "stream": False}
-        if args.steps is not None:
-            body["steps"] = args.steps
+        plan=request_plan(args,health)
+        body=plan['cases'][0]['request']
+        warmup_output=getattr(args,'warmup_output',None)
+        if warmup_output:
+            if args.warmup!=1 or getattr(args,'warmup_record',None):
+                raise ValueError('External warmup preparation requires exactly one owned warmup')
+            if warmup_output.exists():
+                raise ValueError('Preserve the previous warmup record')
+            response=http_json(args.server.rstrip('/')+'/completion',body)
+            atomic_json(warmup_output,{'schema_version':1,'server':args.server.rstrip('/'),
+                'request':body,'response':response,'completed_utc':datetime.now(timezone.utc).isoformat()})
+            atomic_json(args.output_dir/'config.json',{'kind':'warmup-preparation-not-measurement',
+                'source':source_manifest(),'request_plan':plan})
+            status.update(success=True,phase='warmup-prepared')
+            return
         external_warmups, warmup_sha = validate_warmup_record(getattr(args, "warmup_record", None), body, args.server)
         for _ in range(args.warmup):
             http_json(args.server.rstrip("/") + "/completion", body)
@@ -126,7 +167,9 @@ def measure(args):
                   "diffusion_steps": body.get("steps", health.get("default_steps")),
                   "skip_layers": health.get("default_skip_layers"),
                   "latency_origin": "scheduled-arrival", "requested_apm": args.apm,
-                  "seconds": args.seconds, "tokens": args.tokens, "prompt": args.prompt,
+                  "seconds": args.seconds, "tokens": args.tokens, "prompt": plan['first_user_prompt'],
+                  "prompt_format":plan['prompt_format'],"workload_sha256":plan['workload_sha256'],
+                  "workload_contract":plan['workload_contract'],"request_plan":plan['cases'],
                   "parallel_requests": 1, "cache_prompt": False, "server_health": health,
                   "source": source_manifest(), "start_utc": utc.isoformat(),
                   "warmup_actions": args.warmup + external_warmups,
@@ -141,6 +184,8 @@ def measure(args):
         atomic_json(args.output_dir / "measurement.json", window)
         offered = math.ceil(args.seconds * args.apm / 60)
         index, missed, completed, deadline_misses = 0, 0, 0, 0
+        valid_count,valid_on_time,complete_count=0,0,0
+        case_counts={case['case_id']:0 for case in plan['cases']}
         last_complete = origin
         with (args.output_dir / "llm.csv").open("x", encoding="utf-8", newline="") as csv_file, \
              (args.output_dir / "responses.jsonl").open("x", encoding="utf-8") as responses, \
@@ -148,10 +193,12 @@ def measure(args):
             fields = ["action", "start_utc", "start_elapsed_ms", "latency_ms", "deadline_ms", "deadline_missed",
                       "service_ms", "arrival_lateness_ms", "prompt_tokens", "prompt_ms", "generated_tokens",
                       "decode_ms", "decode_tokens_per_second", "diffusion_steps", "executed_forwards", "admission_wait_ms",
-                      "scheduled_qpc_ticks", "dispatch_qpc_ticks", "completion_qpc_ticks"]
+                      "scheduled_qpc_ticks", "dispatch_qpc_ticks", "completion_qpc_ticks",
+                      "case_id","response_terminated_eos","response_format_valid","response_policy_correct","response_valid","validation_ms"]
             writer = csv.DictWriter(csv_file, fieldnames=fields)
             writer.writeheader()
             while index < offered:
+                case=plan['cases'][index%len(plan['cases'])]
                 scheduled = origin + arrival_ticks(index, args.apm, clock.frequency)
                 remaining = (scheduled - clock.now()) / clock.frequency
                 if remaining > 0:
@@ -159,16 +206,22 @@ def measure(args):
                 dispatch = clock.now()
                 if dispatch >= end:
                     while index < offered:
-                        arrivals.write(json.dumps({"arrival": index, "outcome": "skipped-end-window"}) + "\n")
+                        arrivals.write(json.dumps({"arrival": index, "case_id":plan['cases'][index%len(plan['cases'])]['case_id'],"outcome": "skipped-end-window"}) + "\n")
                         index += 1
                         missed += 1
                     break
-                response = http_json(args.server.rstrip("/") + "/completion", body)
+                response = http_json(args.server.rstrip("/") + "/completion", case['request'])
+                received=clock.now()
+                check=evaluate_response(response,case['expected_action'])
                 last_complete = clock.now()
                 latency = 1000 * (last_complete - scheduled) / clock.frequency
                 deadline = 60000 / args.apm
                 deadline_misses += latency > deadline
                 completed += 1
+                case_counts[case['case_id']]+=1
+                valid_count+=check['valid'] is True
+                valid_on_time+=check['valid'] is True and latency<=deadline
+                complete_count+=check['terminated_by_eos'] and check.get('format_valid',True)
                 diffusion = response.get("diffusion", {})
                 timings = response["timings"]
                 if response.get("timing_source", timing_source) != timing_source:
@@ -185,15 +238,19 @@ def measure(args):
                        "executed_forwards": diffusion.get("executed_forwards"),
                        "admission_wait_ms": diffusion.get("admission_wait_ms"),
                        "scheduled_qpc_ticks": str(scheduled), "dispatch_qpc_ticks": str(dispatch),
-                       "completion_qpc_ticks": str(last_complete)}
+                       "completion_qpc_ticks": str(last_complete),"case_id":case['case_id'],
+                       "response_terminated_eos":check['terminated_by_eos'],
+                       "response_format_valid":check.get('format_valid'),
+                       "response_policy_correct":check.get('policy_correct'),"response_valid":check['valid'],
+                       "validation_ms":1000*(last_complete-received)/clock.frequency}
                 writer.writerow(row)
                 csv_file.flush()
-                responses.write(json.dumps({"arrival": index, "response": response}) + "\n")
+                responses.write(json.dumps({"arrival": index,"case_id":case['case_id'],"evaluation":check, "response": response}) + "\n")
                 responses.flush()
-                arrivals.write(json.dumps({"arrival": index, "outcome": "completed", "deadline_missed": latency > deadline}) + "\n")
+                arrivals.write(json.dumps({"arrival": index,"case_id":case['case_id'],"response_valid":check['valid'], "outcome": "completed", "deadline_missed": latency > deadline}) + "\n")
                 index += 1
                 while index < offered and origin + arrival_ticks(index, args.apm, clock.frequency) < clock.now():
-                    arrivals.write(json.dumps({"arrival": index, "outcome": "skipped-busy"}) + "\n")
+                    arrivals.write(json.dumps({"arrival": index,"case_id":plan['cases'][index%len(plan['cases'])]['case_id'], "outcome": "skipped-busy"}) + "\n")
                     index += 1
                     missed += 1
                 arrivals.flush()
@@ -212,7 +269,17 @@ def measure(args):
                    "achieved_apm": 60 * completed / elapsed, "offered_arrivals": offered,
                    "skipped_arrivals": missed, "deadline_misses": deadline_misses,
                    "on_time_offered_fraction": (completed - deadline_misses) / offered,
-                   "quality_evaluation": "not established by HTTP completion or action parsing",
+                   "quality_evaluation":plan['workload_contract'] or "not established by HTTP completion or action parsing",
+                   "naturally_completed_responses":complete_count,
+                   "valid_responses":valid_count if plan['workload_contract'] else None,
+                   "invalid_responses":completed-valid_count if plan['workload_contract'] else None,
+                   "valid_response_apm":60*valid_count/elapsed if plan['workload_contract'] else None,
+                   "valid_on_time_apm":60*valid_on_time/elapsed if plan['workload_contract'] else None,
+                   "valid_on_time_offered_fraction":valid_on_time/offered if plan['workload_contract'] else None,
+                   "completed_case_counts":case_counts,
+                   "all_workload_cases_observed":all(case_counts.values()),
+                   "complete_response_comparison_eligible":bool(plan['workload_contract'] and completed and valid_count==completed and all(case_counts.values())),
+                   "explanation_semantics_scored":False,
                    "arrival_window_seconds": args.seconds, "drain_seconds": max(0, elapsed-args.seconds)}
         atomic_json(args.output_dir / "summary.json", summary)
         status.update(summary)
@@ -238,6 +305,9 @@ def main():
     parser.add_argument("--window-file", type=Path)
     parser.add_argument("--require-focus-gate", action="store_true")
     parser.add_argument("--warmup-record", type=Path)
+    parser.add_argument("--workload-file",type=Path)
+    parser.add_argument("--prompt-format",choices=['legacy-compat','model-chat'])
+    parser.add_argument("--warmup-output",type=Path,help='Prepare one external warmup record, without a measurement')
     args = parser.parse_args()
     if not 1 <= args.seconds <= 86400 or not 1 <= args.apm <= 6000 or not 1 <= args.tokens <= 2048 or args.warmup < 0:
         parser.error("Invalid duration, demand, token budget, or warmup")

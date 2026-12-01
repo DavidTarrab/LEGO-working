@@ -3,7 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseCsv, stats, gpuTimestamp, envelope, loadFrames, analyze, writeReport } from './Analyze-ConcurrentRun.mjs';
+import { parseCsv, stats, gpuTimestamp, envelope, loadFrames, loadLlm, analyze, writeReport } from './Analyze-ConcurrentRun.mjs';
+
+test('valid on-time rate excludes incomplete replies and preserves all HTTP completions',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'lego-response-quality-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ fs.writeFileSync(path.join(dir,'config.json'),JSON.stringify({workload_contract:'fighter-action-reason-v1'}));
+ fs.writeFileSync(path.join(dir,'llm.csv'),'start_utc,latency_ms,deadline_ms,response_valid\n2026-12-01T12:00:00Z,100,1000,True\n2026-12-01T12:00:01Z,100,1000,False\n');
+ const summary={actions:2,elapsed_seconds:2,offered_arrivals:3,valid_responses:1,invalid_responses:1};
+ fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify(summary));
+ const result=loadLlm(dir,[]);
+ assert.equal(result.metrics.achieved_apm,60);
+ assert.equal(result.metrics.valid_on_time_apm,30);
+ assert.equal(result.metrics.valid_on_time_offered_fraction,1/3);
+ fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify({...summary,valid_responses:2,invalid_responses:0}));
+ assert.throws(()=>loadLlm(dir,[]),/validity summary differs/);
+});
 
 test('CSV handles BOM, CRLF, escaped quotes and embedded commas/newlines', () => {
   assert.deepEqual(parseCsv('\uFEFFa,b\r\n"hello, ""world""","two\nlines"\r\n'), [{ a: 'hello, "world"', b: 'two\nlines' }]);
