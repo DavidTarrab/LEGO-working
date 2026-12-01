@@ -34,6 +34,7 @@ class ResponseContractTests(unittest.TestCase):
                     prompt='unused',tokens=64,steps=1,warmup=0,window_file=None,seconds=1,apm=600,
                     workload_file=Path(__file__).parent/'workloads/fighter_action_reason_v1.json',prompt_format='model-chat'))
                 summary=json.loads((output/'summary.json').read_text())
+                self.assertEqual(json.loads((output/'config.json').read_text())['response_evaluator_version'],'1')
                 responses=[json.loads(line) for line in (output/'responses.jsonl').read_text().splitlines()]
                 valid=sum(row['evaluation']['valid'] for row in responses)
                 self.assertGreater(valid,0)

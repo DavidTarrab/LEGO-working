@@ -1,5 +1,26 @@
 # Diffusion implementation record
 
+### Follow-up correctness fixes before the paced baseline
+
+The 64-position/64-step gate in `full-response-cuda-64-02` passed all three full
+publisher-canvas comparisons, pause/resume equality/frozen-progress, stop/recovery
+and three profile samples at clean source. The subsequent owned HTTP server
+failed startup: its CLI validation still assumed a 16-position default, rejecting
+64 steps before loading the model. That failed paced directory is preserved.
+The server now accepts an explicit `--tokens` default, validates it before model
+loading, publishes it in health, and uses it for requests omitting `n_predict`.
+The capture launcher passes the selected canvas. A regression exercises real
+HTTP defaults at 64/64 and rejection of an explicit 16-position/64-step request
+using a stub; this is portable protocol evidence only. Server source changed,
+so the next CUDA gate must bind the corrected source before another paced run.
+
+The survival frozen-clock guard is hash checked during preparation and required
+by packaging; rebuild v3 follows the completed model checks. Daytime suppresses
+new night-only zombie spawns, so this preset is a landscape/rendering workload.
+The final paper still needs separately validated AI/gameplay activity if claimed.
+Portable checks passed: 24 JavaScript, 27 diffusion Python, two trace tests,
+PowerShell parsing, publication and whitespace checks.
+
 ### Complete-response calibration and packaged survival scene
 
 The survival sample now builds/cooks successfully, including the world capture

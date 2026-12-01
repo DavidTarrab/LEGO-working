@@ -69,7 +69,7 @@ try {
         $null = New-Item -ItemType Directory -Path $serverDir
         if ($architecture -eq 'diffusion') {
             $executable = $env:LEGO_PYTHON
-            $arguments = @('-u',('"'+(Join-Path $source 'dllm\dllm_server.py')+'"'),'--cache-dir',('"'+(Join-Path $env:HF_HOME 'hub')+'"'),'--local-files-only','--steps',$DiffusionSteps,'--port','8087','--backend-variant',$BackendVariant)
+            $arguments = @('-u',('"'+(Join-Path $source 'dllm\dllm_server.py')+'"'),'--cache-dir',('"'+(Join-Path $env:HF_HOME 'hub')+'"'),'--local-files-only','--steps',$DiffusionSteps,'--tokens',$Tokens,'--port','8087','--backend-variant',$BackendVariant)
         } else {
             $executable = Join-Path $storage 'llama-bin\llama-server.exe'
             $arguments = @('-m',('"'+(Join-Path $storage 'models\model.gguf')+'"'),'-ngl','99','-c','2048','-np','1','--host','127.0.0.1','--port','8087')

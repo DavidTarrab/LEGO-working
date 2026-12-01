@@ -12,7 +12,7 @@ from runtime import (GenerationCancelled, MODEL_ID, MODEL_REVISION, VALIDATION_P
                      load_runtime, transfer_schedule)
 
 
-def validate_request(request: dict, default_steps: int, default_skip: int) -> dict:
+def validate_request(request: dict, default_steps: int, default_skip: int, default_tokens: int = 16) -> dict:
     if not isinstance(request, dict):
         raise ValueError("Request must be a JSON object")
     allowed = {"prompt", "n_predict", "steps", "skip_layers", "temperature", "seed",
@@ -21,7 +21,7 @@ def validate_request(request: dict, default_steps: int, default_skip: int) -> di
     if unknown:
         raise ValueError("Unsupported fields: " + ", ".join(sorted(unknown)))
     result = {"prompt": request.get("prompt", VALIDATION_PROMPT),
-              "tokens": request.get("n_predict", 16),
+              "tokens": request.get("n_predict", default_tokens),
               "steps": request.get("steps", default_steps),
               "skip_layers": request.get("skip_layers", default_skip),
               "temperature": request.get("temperature", 0),
@@ -57,8 +57,9 @@ class LegoServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, address, runtime, *, steps=16, skip_layers=0):
-        self.runtime, self.steps, self.skip_layers = runtime, steps, skip_layers
+    def __init__(self, address, runtime, *, steps=16, skip_layers=0, tokens=16):
+        validate_request({}, steps, skip_layers, tokens)
+        self.runtime, self.steps, self.skip_layers, self.tokens = runtime, steps, skip_layers, tokens
         super().__init__(address, LegoCompatibleHandler)
 
 
@@ -84,6 +85,7 @@ class LegoCompatibleHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok", "model": self.server.runtime.metadata,
                                  "timing_source": "diffusion-host-wall-v1",
                                  "default_steps": self.server.steps,
+                                 "default_tokens": self.server.tokens,
                                  "default_skip_layers": self.server.skip_layers,
                                  "control": self.server.runtime.gate.status()})
         else:
@@ -115,7 +117,7 @@ class LegoCompatibleHandler(BaseHTTPRequestHandler):
                     raise ValueError("action must be pause, resume, or stop")
                 self.send_json(200, gate.status())
             elif self.path.rstrip("/") == "/completion":
-                config = validate_request(request, self.server.steps, self.server.skip_layers)
+                config = validate_request(request, self.server.steps, self.server.skip_layers, self.server.tokens)
                 result = self.server.runtime.generate(**config)
                 self.send_json(200, completion_response(result, self.server.runtime.metadata,
                                                        config["skip_layers"]))
@@ -145,16 +147,17 @@ def main():
     parser.add_argument("--local-files-only", action="store_true")
     parser.add_argument("--backend-variant", choices=BACKENDS, default="publisher-eager")
     parser.add_argument("--steps", type=int, default=16)
+    parser.add_argument("--tokens", type=int, default=16, help="Default output canvas; must be at least --steps")
     parser.add_argument("--skip-layers", type=int, default=0)
     parser.add_argument("--host", choices=["127.0.0.1"], default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
-    validate_request({"steps": args.steps, "skip_layers": args.skip_layers}, args.steps, args.skip_layers)
+    validate_request({}, args.steps, args.skip_layers, args.tokens)
     runtime = load_runtime(model_id=args.model, revision=args.revision, device=args.device,
                            four_bit=not args.no_4bit, cache_dir=args.cache_dir,
                            local_files_only=args.local_files_only,
                            backend_variant=args.backend_variant)
-    server = LegoServer((args.host, args.port), runtime, steps=args.steps, skip_layers=args.skip_layers)
+    server = LegoServer((args.host, args.port), runtime, steps=args.steps, skip_layers=args.skip_layers, tokens=args.tokens)
     print(json.dumps({"ready": True, "port": server.server_port, "metadata": runtime.metadata}), flush=True)
     try:
         server.serve_forever()

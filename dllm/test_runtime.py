@@ -15,6 +15,34 @@ from measure_http import arrival_ticks, measure
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_large_canvas_server_defaults_are_validated_and_used_over_http(self):
+        seen=[]
+        def generate(**kwargs):
+            seen.append(kwargs)
+            return GenerationResult('dodge',[7],[7]*64,2,64,64,[1]*64,[1]*64,64,0,0,0,'eos')
+        runtime=SimpleNamespace(metadata={'model_id':'stub-not-gpu-evidence'},
+            gate=CooperativeGate(),generate=generate)
+        with self.assertRaises(ValueError):
+            LegoServer(('127.0.0.1',0),runtime,steps=64,tokens=16)
+        server=LegoServer(('127.0.0.1',0),runtime,steps=64,tokens=64)
+        serving=threading.Thread(target=server.serve_forever,daemon=True)
+        serving.start()
+        address=f'http://127.0.0.1:{server.server_port}'
+        try:
+            with urlopen(address+'/health',timeout=3) as response:
+                health=json.load(response)
+            self.assertEqual((health['default_steps'],health['default_tokens']),(64,64))
+            request=Request(address+'/completion',data=b'{}',headers={'Content-Type':'application/json'})
+            with urlopen(request,timeout=3) as response:
+                self.assertEqual(json.load(response)['content'],'dodge')
+            self.assertEqual((seen[0]['tokens'],seen[0]['steps']),(64,64))
+            request=Request(address+'/completion',data=b'{"n_predict":16}',headers={'Content-Type':'application/json'})
+            with self.assertRaises(HTTPError) as failure:
+                urlopen(request,timeout=3)
+            self.assertEqual(failure.exception.code,400)
+        finally:
+            server.shutdown();server.server_close();serving.join(3)
+
     def test_integer_qpc_arrivals_and_paced_http_ledger(self):
         self.assertEqual(arrival_ticks(1, 200, 10_000_000), 3_000_000)
         self.assertEqual(arrival_ticks(3, 200, 10_000_000), 9_000_000)
