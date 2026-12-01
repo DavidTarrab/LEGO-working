@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 
 from profile_dllm import atomic_json, source_manifest
 from runtime import VALIDATION_PROMPT
-from response_contract import SYSTEM, load_workload, evaluate_response
+from response_contract import SYSTEM, EVALUATOR_VERSION, load_workload, evaluate_response
 
 
 class QpcClock:
@@ -172,6 +172,7 @@ def measure(args):
                   "seconds": args.seconds, "tokens": args.tokens, "prompt": plan['first_user_prompt'],
                   "prompt_format":plan['prompt_format'],"workload_sha256":plan['workload_sha256'],
                   "workload_contract":plan['workload_contract'],"request_plan":plan['cases'],
+                  "response_evaluator_version":EVALUATOR_VERSION if plan['workload_contract'] else None,
                   "parallel_requests": 1, "cache_prompt": False, "server_health": health,
                   "source": source_manifest(), "start_utc": utc.isoformat(),
                   "warmup_actions": args.warmup + external_warmups,

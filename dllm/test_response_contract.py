@@ -81,3 +81,12 @@ class ResponseContractTests(unittest.TestCase):
         result=evaluate_response(response,'retreat')
         self.assertTrue(result['policy_correct'])
         self.assertFalse(result['format_valid'])
+
+    def test_completion_is_separate_from_task_accuracy_and_requested_style(self):
+        reason=' '.join(['explanation']*41)+'.'
+        response={'content':'ACTION: retreat\nREASON: '+reason,'stop_type':'eos'}
+        result=evaluate_response(response,'attack')
+        self.assertTrue(result['complete'])
+        self.assertFalse(result['policy_correct'])
+        self.assertFalse(result['valid'])
+        self.assertFalse(result['requested_word_style_met'])

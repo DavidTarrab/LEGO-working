@@ -5,6 +5,7 @@ import re
 
 CONTRACT = 'fighter-action-reason-v2'
 LEGACY_CONTRACT = 'fighter-action-reason-v1'
+EVALUATOR_VERSION = '3.0'
 SYSTEM = 'You are a helpful AI assistant.'
 RULE = ('Benchmark policy: if health is at most 25, choose retreat. Otherwise, '
         'if enemy distance is at most 3 meters, choose attack. Otherwise choose dodge.')
@@ -78,7 +79,10 @@ def evaluate_response(response, expected=None, contract=CONTRACT):
     flags=re.IGNORECASE if contract==CONTRACT else 0
     match=re.fullmatch(r'ACTION: (dodge|attack|retreat)\r?\nREASON: ([^\r\n]+\.)',content,flags=flags)
     words=re.findall(r"\b[\w'-]+\b",match.group(2)) if match else []
-    format_valid=bool(match and 3<=len(words)<=40 and not match.group(2).endswith('..'))
+    style_valid=bool(match and 3<=len(words)<=40 and not match.group(2).endswith('..'))
+    # A complete multi-sentence reply is not truncation merely because it exceeds
+    # a requested style budget. Keep that deviation visible as a separate axis.
+    format_valid=bool(match and len(words)>=3 and not match.group(2).endswith('..')) if contract==CONTRACT else style_valid
     header=re.match(r'ACTION: (dodge|attack|retreat)(?:\n|$)',content,flags=flags)
     action=(header.group(1).lower() if header else None) if contract==CONTRACT else (match.group(1) if match else None)
     correct=action==expected
@@ -89,9 +93,10 @@ def evaluate_response(response, expected=None, contract=CONTRACT):
         reasons.append('incomplete or invalid action-and-sentence format')
     if not correct:
         reasons.append('action violates declared benchmark policy')
-    return {'contract':contract,'evaluator_version':'2.1' if contract==CONTRACT else '1',
+    return {'contract':contract,'evaluator_version':EVALUATOR_VERSION if contract==CONTRACT else '1',
             'terminated_by_eos':eos,'length_limited':limited,'complete':bool(eos and not limited and format_valid),
-            'format_valid':format_valid,'action':action,'expected_action':expected,
+            'format_valid':format_valid,'requested_word_style_met':style_valid,'explanation_word_count':len(words),
+            'action':action,'expected_action':expected,
             'policy_correct':correct,'valid':not reasons,'rejection_reasons':reasons,
             'explanation_semantics_scored':False,
             'scope':'format, natural termination and explicit policy compliance; not gameplay optimality'}

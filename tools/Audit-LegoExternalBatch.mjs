@@ -58,7 +58,7 @@ export function auditBatch(root) {
     const game=read(path.join(trial,'render/measurement.json')),frameWindow=read(path.join(trial,'frames.window.json'));
     const focus=auditWindowFocus(trial,window,game,{requireNativeGate:config.require_native_focus_gate===true});
     const baseline=read(path.join(root,item.architecture,'model-only/config.json'));
-    const settings=['prompt','prompt_format','workload_sha256','workload_contract','request_plan','tokens','requested_apm','timing_source','latency_origin','model','model_revision','quantization','backend_variant','diffusion_steps','skip_layers','request','warmup_actions'];
+    const settings=['prompt','prompt_format','workload_sha256','workload_contract','response_evaluator_version','request_plan','tokens','requested_apm','timing_source','latency_origin','model','model_revision','quantization','backend_variant','diffusion_steps','skip_layers','request','warmup_actions'];
     const mismatches=settings.filter(k=>JSON.stringify(config[k])!==JSON.stringify(baseline[k]));
     const stream=metrics.frames?.stream;
     const selectedCoverage=frameWindow.stream_coverage?.find(s=>s.stream===`${stream?.[1]}:${stream?.[2]}`);
