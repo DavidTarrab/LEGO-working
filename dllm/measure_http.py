@@ -149,8 +149,10 @@ def measure(args):
             status.update(success=True,phase='warmup-prepared')
             return
         external_warmups, warmup_sha = validate_warmup_record(getattr(args, "warmup_record", None), body, args.server)
+        warmup_responses=[]
         for _ in range(args.warmup):
-            http_json(args.server.rstrip("/") + "/completion", body)
+            warmup_responses.append(http_json(args.server.rstrip("/") + "/completion", body))
+        atomic_json(args.output_dir/'warmup-responses.json',{'request':body,'responses':warmup_responses})
         origin = game_origin(args.window_file, clock, require_focus_gate=getattr(args, "require_focus_gate", False)) if args.window_file else clock.now()
         anchor_qpc = clock.now()
         anchor_utc = datetime.now(timezone.utc)
