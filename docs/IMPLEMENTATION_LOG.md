@@ -1,5 +1,33 @@
 # Diffusion implementation record
 
+### Successful complete-response baseline; native survival crash caught
+
+At clean source `9465df4`, `full-response-cuda-64-03` passed three publisher
+comparisons, all manual control checks and three warmed profile samples.
+`complete-response-paced-v2-02` then completed both sequential six-minute,
+six-case baselines at 1 APM: every reply naturally ended, was structurally complete
+and met its deadline, with no skips. Mean application latencies were 32.717 s
+diffusion and 0.440 s AR. Correct actions remained 4/6 and 5/6 respectively;
+policy-correct on-time APM was 0.667/0.833. All text, failures and raw ledgers are
+preserved. Selected JSONs and a detailed ordered continuation are linked in
+[`COMPLETE_RESPONSE_AND_SURVIVAL_RESULTS_2026-12-01.md`](COMPLETE_RESPONSE_AND_SURVIVAL_RESULTS_2026-12-01.md).
+
+The isolated `focus-native-negative-01` exposed an actual camera-assignment crash
+in the v3 survival controller before measurement. Native map/GameMode did load;
+no validated larger-scene window or performance result follows from that fact.
+The crash dump/logs/archive remain intact. Source now resets per-world camera
+state, marks it transient, defers view-target assignment until player-camera
+readiness, preserves actual FOV and rejects loss of camera/player ownership.
+Rebuilt v4 must pass the replay and foreground checks before capture. Runtime
+also reported four missing foliage navigation collision records; AI/navigation
+qualification remains open. The replacement local Administrator helper fails
+closed until the new native/scene checks pass; the old helper is retired.
+
+Final portable source checks passed 24 JavaScript, 29 diffusion Python and two
+trace tests. The generalized results CLI also successfully exported the actual
+64-step batch and rendered an inspected plot with correct canvas/axis settings.
+These checks do not substitute for the new native package replay.
+
 ### Follow-up correctness fixes before the paced baseline
 
 The 64-position/64-step gate in `full-response-cuda-64-02` passed all three full
