@@ -26,5 +26,6 @@ private:
     TArray<uint64> FocusLosses;
     FVector CameraLocation = FVector::ZeroVector;
     FRotator CameraRotation = FRotator::ZeroRotator;
-    UPROPERTY() ACameraActor* Camera = nullptr;
+    UPROPERTY(Transient) ACameraActor* Camera = nullptr;
+    float CameraFOV = 90;
 };

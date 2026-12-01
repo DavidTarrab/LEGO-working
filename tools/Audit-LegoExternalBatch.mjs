@@ -23,7 +23,7 @@ export function evaluateFocus(rows, startMs, endMs, {leadInMs=2000,maxGapMs=1500
 
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
 const renderSettings=window=>Object.fromEntries(['map','seed','camera_initial_location','camera_initial_rotation',
-  'camera_yaw_degrees_per_second','screen_percentage','viewport_width','viewport_height','time_of_day_hours_held']
+  'camera_yaw_degrees_per_second','camera_fov_degrees','screen_percentage','viewport_width','viewport_height','time_of_day_hours_held']
   .filter(k=>window[k]!==undefined).map(k=>[k,window[k]]));
 export function auditTrialFocus(trial, {requireNativeGate=false}={}) {
   const window=read(path.join(trial,'llm/external/measurement.json'));

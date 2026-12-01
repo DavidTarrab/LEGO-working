@@ -2,6 +2,7 @@
 #include "Modules/ModuleManager.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
 #include "UnrealClient.h"
@@ -63,6 +64,13 @@ bool ULegoCaptureSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 void ULegoCaptureSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    // Reset capture state for this world; never inherit a previous view target.
+    Camera = nullptr;
+    WorldReadyAt = FocusedAt = StartSeconds = -1;
+    StartQPC = 0;
+    FocusLosses.Reset();
+    bFinished = false;
+    bLastForeground = true;
     const TCHAR* Cmd = FCommandLine::Get();
     Output = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("LEGO/render"));
     FParse::Value(Cmd, TEXT("LegoRenderOutput="), Output);
@@ -84,6 +92,7 @@ void ULegoCaptureSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     if (auto* C = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"))) C->Set(0);
     if (auto* C = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"))) C->Set(FMath::Clamp(ScreenPercentage, 50.f, 200.f), ECVF_SetByCode);
     SaveReadiness(TEXT("waiting-for-world"));
+    UE_LOG(LogTemp, Display, TEXT("LEGO capture initialized: warmup=%.3f camera=%p"), Warmup, Camera);
 }
 TStatId ULegoCaptureSubsystem::GetStatId() const
 {
@@ -107,7 +116,6 @@ void ULegoCaptureSubsystem::HoldGameState()
             Pawn->SetCanBeDamaged(false);
             SetFloat(Pawn, TEXT("Health"), 100);
         }
-        if (Camera) PC->SetViewTarget(Camera);
     }
 }
 void ULegoCaptureSubsystem::Tick(float DeltaTime)
@@ -115,7 +123,11 @@ void ULegoCaptureSubsystem::Tick(float DeltaTime)
     Super::Tick(DeltaTime);
     if (bFinished || !GetWorld() || !GetWorld()->HasBegunPlay()) return;
     const double Now = FPlatformTime::Seconds();
-    if (WorldReadyAt < 0) { WorldReadyAt = Now; SaveReadiness(TEXT("scene-warmup")); }
+    if (WorldReadyAt < 0) {
+        WorldReadyAt = Now;
+        SaveReadiness(TEXT("scene-warmup"));
+        UE_LOG(LogTemp, Display, TEXT("LEGO scene warmup: camera=%p start=%.3f warmup=%.3f"), Camera, StartSeconds, Warmup);
+    }
     HoldGameState();
     if (Now - WorldReadyAt < Warmup) return;
     if (StartSeconds < 0 && Now - WorldReadyAt > Warmup + FocusTimeout)
@@ -125,14 +137,26 @@ void ULegoCaptureSubsystem::Tick(float DeltaTime)
         FPlatformMisc::RequestExit(false);
         return;
     }
-    if (!Camera)
+    if (!IsValid(Camera))
     {
         auto* PC = GetWorld()->GetFirstPlayerController();
-        if (!PC || !PC->GetPawn()) return;
+        if (!IsValid(PC) || !IsValid(PC->GetPawn()) || !IsValid(PC->PlayerCameraManager)) return;
         PC->GetPlayerViewPoint(CameraLocation, CameraRotation);
+        CameraFOV = PC->PlayerCameraManager->GetFOVAngle();
         Camera = GetWorld()->SpawnActor<ACameraActor>(CameraLocation, CameraRotation);
-        if (!Camera) return;
+        if (!IsValid(Camera)) return;
+        Camera->SetFlags(RF_Transient);
+        Camera->GetCameraComponent()->SetFieldOfView(CameraFOV);
+        UE_LOG(LogTemp, Display, TEXT("LEGO assigning initialized camera %s after %.3f seconds"), *Camera->GetPathName(), Now - WorldReadyAt);
         PC->SetViewTarget(Camera);
+    }
+    auto* PC = GetWorld()->GetFirstPlayerController();
+    if (!IsValid(PC) || !IsValid(PC->GetPawn()) || PC->GetViewTarget() != Camera)
+    {
+        bFinished = true;
+        SaveReadiness(TEXT("failed-camera-or-player-lost"));
+        FPlatformMisc::RequestExit(false);
+        return;
     }
     const bool Foreground = VisibleForeground();
     if (StartSeconds < 0)
@@ -195,6 +219,7 @@ void ULegoCaptureSubsystem::SaveWindow(bool Complete)
     Data->SetNumberField(TEXT("time_of_day_hours_held"), Hour);
     Data->SetStringField(TEXT("camera_initial_location"), CameraLocation.ToString());
     Data->SetStringField(TEXT("camera_initial_rotation"), CameraRotation.ToString());
+    Data->SetNumberField(TEXT("camera_fov_degrees"), CameraFOV);
     Data->SetNumberField(TEXT("camera_yaw_degrees_per_second"), YawRate);
     Data->SetBoolField(TEXT("player_input_locked"), true);
     Data->SetBoolField(TEXT("player_health_held"), true);
