@@ -43,7 +43,7 @@ def load_batch(batch):
             raise ValueError("Publisher equivalence checks are incomplete")
         checks.append({"steps": steps, "requested_tokens": config["tokens"],
                        "prompts_checked": len(reference), "all_canvas_ids_match_publisher": True})
-    controls = read(batch / "correctness-4" / "control-checks.json")
+    controls = read(batch / f"correctness-{config['steps'][0]}" / "control-checks.json")
     if not all(controls.get(key) for key in ("pause_resume_output_match", "stop_while_paused", "recovery_after_stop")):
         raise ValueError("Cooperative control checks failed")
     model = dict(config["model"])
@@ -66,7 +66,10 @@ def main():
     parser.add_argument("--upstream-digests", type=Path, required=True)
     parser.add_argument("--output-directory", type=Path, required=True)
     parser.add_argument("--date", required=True)
+    parser.add_argument("--target-apm", type=float, help="Optional arrival rate for a reference deadline line")
     args = parser.parse_args()
+    if args.target_apm is not None and not 0 < args.target_apm <= 6000:
+        parser.error('target-apm must be positive and at most 6000')
     data = load_batch(args.batch_directory)
     digests = read(args.upstream_digests)
     if digests.get("success") is not True:
@@ -76,7 +79,7 @@ def main():
                 upstream_weight_hashes=digests["checked"], game_controlled_scheduling_implemented=False,
                 limitations=["One prompt and three warmed samples per step budget; no confidence interval or tail claims",
                              "Publisher reference and adapter use the same NF4 model instance; this does not establish BF16 quality equivalence",
-                             "Fighter output at four steps is malformed; semantic action quality is not established",
+                             "Publisher output matching does not establish grammatical or semantic response quality",
                              "No matched game-frame or autoregressive performance result in this standalone record",
                              "Framework allocation/reservation are not measured dedicated GPU residency"])
     if args.baseline_batch:
@@ -95,12 +98,15 @@ def main():
     axis.plot([s["steps"] for s in data["conditions"]],
               [s["request_mean_ms"] / 1000 for s in data["conditions"]],
               color="#1764a0", linewidth=1, label="Mean of three requests")
-    axis.axhline(.3, color="#ad2e24", linestyle="--", linewidth=1, label="300 ms target at 200 APM")
+    if args.target_apm is not None:
+        axis.axhline(60/args.target_apm, color="#ad2e24", linestyle="--", linewidth=1,
+                     label=f"Arrival deadline at {args.target_apm:g} APM")
     axis.set(xlabel="Denoising steps", ylabel="End-to-end request time (seconds)",
-             xticks=[4, 8, 16], ylim=(0, 9), title="LLaDA-MoE NF4 on RTX 5070 Ti")
+             xticks=[s['steps'] for s in data['conditions']], ylim=(0, None),
+             title=f"LLaDA-MoE {data['model'].get('quantization','')} on {data['model'].get('device_name','recorded device')}")
     axis.grid(axis="y", alpha=.2)
     axis.legend(frameon=False, loc="upper left")
-    fig.text(.5, -.02, "Standalone pilot: one fighter prompt, 16 output slots; individual requests. Quality is not established.",
+    fig.text(.5, -.02, f"Standalone pilot: one prompt, {data['requested_output_tokens']} output slots; individual requests. Quality is not established.",
              ha="center", fontsize=8)
     for suffix in ("svg", "png"):
         figure_path = args.output_directory / f"dllm_cuda_latency_{args.date}.{suffix}"
