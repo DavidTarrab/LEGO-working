@@ -30,6 +30,19 @@ control. Measure render-only frame load, GPU observations and residency before
 choosing screen percentage/resolution or asserting that this scene is demanding
 enough. Retain both the light control and heavier presets.
 
+The current held clock is 16:00. Upstream spawns new zombies only at night, so
+this preset must be described as a daytime landscape/rendering workload, not a
+validated AI combat scene. Record observed pawn counts. A distinct night/AI
+preset needs separate population, warmup, stationarity and repeatability checks.
+
+Source review found that upstream `GetRealSecondsTillSunrise` divides by
+`TimeScale`; the benchmark freezes that value at zero. Preparation now applies
+a hash-checked guard returning `MAX_int32` when the clock is frozen, while
+preserving the original calculation for positive rates. Its patched source hash
+is recorded and required by packaging. Earlier v1/v2 archives remain preserved
+and should not be used for the new checks; a guarded archive must be rebuilt
+after model timings finish. This patch does not by itself validate HUD behavior.
+
 ## Response contract and workload
 
 `dllm/workloads/fighter_action_reason_v2.json` freezes six policy-calibration
