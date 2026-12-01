@@ -102,6 +102,8 @@ try {
     @{success=$true; completed=$completed; paper_ready=$false;
       reason='short preliminary workload, sequential model order; inspect focus/capture eligibility and quality before use'} |
         ConvertTo-Json -Depth 8 | Set-Content (Join-Path $OutputDirectory 'status.json') -Encoding UTF8
+    & node (Join-Path $source 'tools\Audit-LegoExternalBatch.mjs') $OutputDirectory (Join-Path $OutputDirectory 'eligibility-audit.json')
+    if ($LASTEXITCODE) { throw 'Batch eligibility audit failed; retain all captures.' }
 } catch {
     @{success=$false; completed=$completed; error=$_.Exception.Message} | ConvertTo-Json -Depth 8 |
         Set-Content (Join-Path $OutputDirectory 'status.json') -Encoding UTF8

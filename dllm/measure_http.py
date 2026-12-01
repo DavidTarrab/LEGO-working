@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import ctypes
+import hashlib
 from datetime import datetime, timedelta, timezone
 import json
 import math
@@ -53,11 +54,15 @@ def http_json(uri, value=None, timeout=300):
         return json.load(response)
 
 
-def game_origin(path: Path, clock: QpcClock, timeout=120):
+def game_origin(path: Path, clock: QpcClock, timeout=150, require_focus_gate=False):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
             value = json.loads(path.read_text(encoding="utf-8-sig"))
+            if require_focus_gate and (value.get("schema_version", 0) < 2 or
+                                       value.get("focus_gate_satisfied") is not True or
+                                       value.get("focus_lead_in_seconds", 0) < 2):
+                raise ValueError("Game has not satisfied the required native foreground gate")
             if value.get("complete"):
                 raise ValueError("Game window already complete; refusing a late capture")
             if value["qpc_frequency"] != clock.frequency:
@@ -69,6 +74,22 @@ def game_origin(path: Path, clock: QpcClock, timeout=120):
         except (FileNotFoundError, json.JSONDecodeError):
             time.sleep(.05)
     raise TimeoutError("Game did not publish a measurement start")
+
+
+def validate_warmup_record(path, body, server):
+    if path is None:
+        return 0, None
+    raw = path.read_bytes()
+    value = json.loads(raw.decode("utf-8-sig"))
+    if value.get("schema_version") != 1 or value.get("request") != body or value.get("server") != server.rstrip("/"):
+        raise ValueError("External warmup does not match this request/server")
+    response = value.get("response", {})
+    if not isinstance(response.get("content"), str) or not isinstance(response.get("timings"), dict):
+        raise ValueError("External warmup lacks a completed response")
+    completed = datetime.fromisoformat(value["completed_utc"].replace("Z", "+00:00"))
+    if completed.tzinfo is None or completed > datetime.now(timezone.utc):
+        raise ValueError("External warmup completion timestamp is invalid")
+    return 1, hashlib.sha256(raw).hexdigest()
 
 
 def measure(args):
@@ -84,9 +105,10 @@ def measure(args):
                 "seed": 1, "cache_prompt": False, "stream": False}
         if args.steps is not None:
             body["steps"] = args.steps
+        external_warmups, warmup_sha = validate_warmup_record(getattr(args, "warmup_record", None), body, args.server)
         for _ in range(args.warmup):
             http_json(args.server.rstrip("/") + "/completion", body)
-        origin = game_origin(args.window_file, clock) if args.window_file else clock.now()
+        origin = game_origin(args.window_file, clock, require_focus_gate=getattr(args, "require_focus_gate", False)) if args.window_file else clock.now()
         anchor_qpc = clock.now()
         anchor_utc = datetime.now(timezone.utc)
         utc = anchor_utc - timedelta(seconds=(anchor_qpc - origin) / clock.frequency)
@@ -104,7 +126,10 @@ def measure(args):
                   "seconds": args.seconds, "tokens": args.tokens, "prompt": args.prompt,
                   "parallel_requests": 1, "cache_prompt": False, "server_health": health,
                   "source": source_manifest(), "start_utc": utc.isoformat(),
-                  "warmup_actions": args.warmup, "request": body,
+                  "warmup_actions": args.warmup + external_warmups,
+                  "client_warmup_actions": args.warmup, "external_warmup_actions": external_warmups,
+                  "external_warmup_record_sha256": warmup_sha, "request": body,
+                  "require_native_focus_gate": getattr(args, "require_focus_gate", False),
                   "measurement_source": str(args.window_file) if args.window_file else None,
                   "window_rule": "fixed arrival window; finish in-flight request while game remains alive"}
         atomic_json(args.output_dir / "config.json", config)
@@ -208,6 +233,8 @@ def main():
     parser.add_argument("--prompt", default=VALIDATION_PROMPT)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--window-file", type=Path)
+    parser.add_argument("--require-focus-gate", action="store_true")
+    parser.add_argument("--warmup-record", type=Path)
     args = parser.parse_args()
     if not 1 <= args.seconds <= 86400 or not 1 <= args.apm <= 6000 or not 1 <= args.tokens <= 2048 or args.warmup < 0:
         parser.error("Invalid duration, demand, token budget, or warmup")

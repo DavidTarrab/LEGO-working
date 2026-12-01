@@ -16,6 +16,7 @@ import re
 import threading
 import time
 from typing import Any
+from moe_routing import BACKENDS, moe_backend
 
 MODEL_ID = "inclusionAI/LLaDA-MoE-7B-A1B-Instruct"
 MODEL_REVISION = "783d3467f108d28ac0a78d3e41af16ab05cabd8d"
@@ -136,6 +137,7 @@ class GenerationResult:
     admission_wait_ms: float
     unresolved_masks: int
     stop_reason: str
+    backend_variant: str = "publisher-eager"
 
     def to_dict(self):
         value = asdict(self)
@@ -226,7 +228,7 @@ class LladaRuntime:
             start = time.perf_counter_ns()
             step_times, transfers = [], []
             wait_ms = 0.0
-            with self.skip_layers(skip_layers), torch.inference_mode():
+            with self.skip_layers(skip_layers), moe_backend(self.model, self.metadata.get("backend_variant", "publisher-eager")), torch.inference_mode():
                 x = torch.full((1, prompt_len + tokens), MASK_ID,
                                dtype=torch.long, device=self.device)
                 x[:, :prompt_len] = input_ids
@@ -275,17 +277,21 @@ class LladaRuntime:
                                         step_times, transfers,
                                         (time.perf_counter_ns() - start) / 1e6,
                                         tokenization_ms, wait_ms, unresolved,
-                                        "eos" if end < len(canvas) else "length")
+                                        "eos" if end < len(canvas) else "length",
+                                        self.metadata.get("backend_variant", "publisher-eager"))
         finally:
             self.gate.finish()
             self.owner.release()
 
 
 def load_runtime(*, model_id=MODEL_ID, revision=MODEL_REVISION, device="cuda:0",
-                 four_bit=True, cache_dir=None, local_files_only=False) -> LladaRuntime:
+                 four_bit=True, cache_dir=None, local_files_only=False,
+                 backend_variant="publisher-eager") -> LladaRuntime:
     """Load only the reviewed architecture; no silent precision/offload fallback."""
     import torch
     from transformers import AutoModel, AutoTokenizer, BitsAndBytesConfig
+    if backend_variant not in BACKENDS:
+        raise ValueError("Unsupported MoE backend variant")
     if model_id != MODEL_ID or revision != MODEL_REVISION:
         raise ValueError("Use the reviewed LLaDA-MoE model and pinned immutable revision")
     if not device.startswith("cuda") or not torch.cuda.is_available():
@@ -345,5 +351,5 @@ def load_runtime(*, model_id=MODEL_ID, revision=MODEL_REVISION, device="cuda:0",
                 "loaded_reserved_bytes": torch.cuda.memory_reserved(device),
                 "cuda_runtime": torch.version.cuda, "environment": environment_manifest(),
                 "sampler": "llada-reference-low-confidence-single-block-greedy-v1",
-                "scheduling": "manual-cooperative-step-boundaries"}
+                "scheduling": "manual-cooperative-step-boundaries", "backend_variant": backend_variant}
     return LladaRuntime(model, tokenizer, device, metadata)

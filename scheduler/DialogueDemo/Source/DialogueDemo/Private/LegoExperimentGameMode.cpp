@@ -6,8 +6,10 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/DateTime.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
@@ -27,6 +29,20 @@ void ALegoExperimentGameMode::BeginPlay()
     bQuitAfterRun = FParse::Param(FCommandLine::Get(), TEXT("LegoQuitAfterRun"));
     if (FParse::Param(FCommandLine::Get(), TEXT("LegoRenderOnly")))
     {
+        bRequireStableFocus = FParse::Param(FCommandLine::Get(), TEXT("LegoRequireStableFocus"));
+        float ParsedLeadIn = FocusLeadInSeconds, ParsedTimeout = FocusTimeoutSeconds;
+        FParse::Value(FCommandLine::Get(), TEXT("LegoFocusLeadIn="), ParsedLeadIn);
+        FParse::Value(FCommandLine::Get(), TEXT("LegoFocusTimeout="), ParsedTimeout);
+        FocusLeadInSeconds = ParsedLeadIn;
+        FocusTimeoutSeconds = ParsedTimeout;
+        FocusLeadInSeconds = FMath::Clamp(FocusLeadInSeconds, 2.0, 30.0);
+        FocusTimeoutSeconds = FMath::Clamp(FocusTimeoutSeconds, FocusLeadInSeconds + 1, 300.0);
+        RenderOutput = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("LEGO/render"));
+        FParse::Value(FCommandLine::Get(), TEXT("LegoRenderOutput="), RenderOutput);
+        RenderOutput = FPaths::ConvertRelativePathToFull(RenderOutput);
+        IFileManager::Get().MakeDirectory(*RenderOutput, true);
+        FocusWaitStartSeconds = FPlatformTime::Seconds();
+        SaveRenderReadiness(TEXT("scene-warmup"));
         float FPS = 60;
         FParse::Value(FCommandLine::Get(), TEXT("LegoFPS="), FPS);
         if (auto* Cap = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) Cap->Set(FPS);
@@ -47,6 +63,12 @@ void ALegoExperimentGameMode::StartExperiment()
 void ALegoExperimentGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (bRenderWindowRunning)
+    {
+        const bool Foreground = FPlatformApplicationMisc::IsThisApplicationForeground();
+        if (!Foreground && bLastForeground) FocusLossQPCs.Add(FPlatformTime::Cycles64());
+        bLastForeground = Foreground;
+    }
     if (bExperimentStarted && bQuitAfterRun && !FLegoUpstreamModel::GetInstance().IsRunning())
     {
         bExperimentStarted = false;
@@ -55,11 +77,31 @@ void ALegoExperimentGameMode::Tick(float DeltaSeconds)
 }
 void ALegoExperimentGameMode::BeginRenderWindow()
 {
-    RenderOutput = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("LEGO/render"));
-    FParse::Value(FCommandLine::Get(), TEXT("LegoRenderOutput="), RenderOutput);
-    RenderOutput = FPaths::ConvertRelativePathToFull(RenderOutput);
-    IFileManager::Get().MakeDirectory(*RenderOutput, true);
+    const double Now = FPlatformTime::Seconds();
+    if (bRequireStableFocus)
+    {
+        if (Now - FocusWaitStartSeconds > FocusTimeoutSeconds)
+        {
+            SaveRenderReadiness(TEXT("failed-focus-timeout"));
+            if (bQuitAfterRun) FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (!FPlatformApplicationMisc::IsThisApplicationForeground()) FocusedSinceSeconds = -1;
+        else if (FocusedSinceSeconds < 0) FocusedSinceSeconds = Now;
+        if (FocusedSinceSeconds < 0 || Now - FocusedSinceSeconds < FocusLeadInSeconds)
+        {
+            SaveRenderReadiness(TEXT("waiting-for-stable-foreground"));
+            GetWorldTimerManager().SetTimer(StartTimer, this, &ALegoExperimentGameMode::BeginRenderWindow, .05f, false);
+            return;
+        }
+    }
+    FocusLossQPCs.Reset();
+    bLastForeground = FPlatformApplicationMisc::IsThisApplicationForeground();
     RenderStartQPC = FPlatformTime::Cycles64();
+    if (!bLastForeground) FocusLossQPCs.Add(RenderStartQPC);
+    RenderStartUtc = FDateTime::UtcNow().ToIso8601();
+    bRenderWindowRunning = true;
+    SaveRenderReadiness(TEXT("measuring"));
     SaveRenderWindow(false);
     float Seconds = 120;
     FParse::Value(FCommandLine::Get(), TEXT("LegoSeconds="), Seconds);
@@ -67,12 +109,20 @@ void ALegoExperimentGameMode::BeginRenderWindow()
 }
 void ALegoExperimentGameMode::EndRenderWindow()
 {
+    bRenderWindowRunning = false;
     SaveRenderWindow(true);
     if (bQuitAfterRun) FPlatformMisc::RequestExit(false);
 }
 void ALegoExperimentGameMode::SaveRenderWindow(bool Complete)
 {
     auto Data = MakeShared<FJsonObject>();
+    Data->SetNumberField(TEXT("schema_version"), 2);
+    Data->SetStringField(TEXT("start_utc"), RenderStartUtc);
+    Data->SetBoolField(TEXT("focus_gate_satisfied"), bRequireStableFocus && FocusedSinceSeconds >= 0);
+    Data->SetNumberField(TEXT("focus_lead_in_seconds"), FocusLeadInSeconds);
+    TArray<TSharedPtr<FJsonValue>> Losses;
+    for (uint64 Tick : FocusLossQPCs) Losses.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%llu"), Tick)));
+    Data->SetArrayField(TEXT("focus_loss_qpc_ticks"), Losses);
     Data->SetStringField(TEXT("start_qpc_ticks"), FString::Printf(TEXT("%llu"), RenderStartQPC));
     Data->SetNumberField(TEXT("qpc_frequency"), 1.0 / FPlatformTime::GetSecondsPerCycle64());
     Data->SetBoolField(TEXT("complete"), Complete);
@@ -80,6 +130,17 @@ void ALegoExperimentGameMode::SaveRenderWindow(bool Complete)
     FString Text;
     auto Writer = TJsonWriterFactory<>::Create(&Text);
     if (FJsonSerializer::Serialize(Data, Writer)) FFileHelper::SaveStringToFile(Text, *FPaths::Combine(RenderOutput, TEXT("measurement.json")));
+}
+void ALegoExperimentGameMode::SaveRenderReadiness(const FString& State)
+{
+    auto Data = MakeShared<FJsonObject>();
+    Data->SetStringField(TEXT("state"), State);
+    Data->SetBoolField(TEXT("requires_stable_foreground"), bRequireStableFocus);
+    Data->SetNumberField(TEXT("focus_lead_in_seconds"), FocusLeadInSeconds);
+    Data->SetNumberField(TEXT("wait_elapsed_seconds"), FPlatformTime::Seconds() - FocusWaitStartSeconds);
+    FString Text;
+    auto Writer = TJsonWriterFactory<>::Create(&Text);
+    if (FJsonSerializer::Serialize(Data, Writer)) FFileHelper::SaveStringToFile(Text, *FPaths::Combine(RenderOutput, TEXT("readiness.json")));
 }
 void ALegoExperimentGameMode::EndPlay(const EEndPlayReason::Type Reason)
 {

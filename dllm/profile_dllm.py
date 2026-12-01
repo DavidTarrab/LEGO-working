@@ -11,6 +11,7 @@ import subprocess
 import time
 
 from runtime import MODEL_ID, MODEL_REVISION, VALIDATION_PROMPT, load_runtime, transfer_schedule
+from moe_routing import BACKENDS
 
 
 def atomic_json(path: Path, value):
@@ -38,6 +39,7 @@ def main():
     parser.add_argument("--no-4bit", action="store_true")
     parser.add_argument("--cache-dir")
     parser.add_argument("--local-files-only", action="store_true")
+    parser.add_argument("--backend-variant", choices=BACKENDS, default="publisher-eager")
     parser.add_argument("--tokens", type=int, default=16)
     parser.add_argument("--steps", type=int, nargs="+", default=[4, 8, 16])
     parser.add_argument("--skip-layers", type=int, nargs="+", default=[0])
@@ -72,7 +74,8 @@ def main():
     try:
         runtime = load_runtime(model_id=args.model, revision=args.revision,
                                device=args.device, four_bit=not args.no_4bit,
-                               cache_dir=args.cache_dir, local_files_only=args.local_files_only)
+                               cache_dir=args.cache_dir, local_files_only=args.local_files_only,
+                               backend_variant=args.backend_variant)
         import torch
         configuration = {**vars(args), "output_dir": str(args.output_dir),
                          "prompts": prompts, "kind": "standalone-characterization",

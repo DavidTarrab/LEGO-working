@@ -51,7 +51,7 @@ $arguments += @('/Game/ThirdPersonBP/Maps/ThirdPersonExampleMap?game=/Script/Dia
     ('-LegoOutput="' + (Join-Path $trial 'llm') + '"'),
     ('-abslog="' + (Join-Path $trial 'game.log') + '"'),
     ('-UserDir="' + (Join-Path $trial 'userdata') + '"'), '-stdout', '-FullStdOutLogOutput')
-if ($Mode -eq 'RenderOnly') { $arguments += @('-LegoRenderOnly', ('-LegoRenderOutput="' + (Join-Path $trial 'render') + '"')) }
+if ($Mode -eq 'RenderOnly') { $arguments += @('-LegoRenderOnly', '-LegoRequireStableFocus', ('-LegoRenderOutput="' + (Join-Path $trial 'render') + '"')) }
 else { $arguments += '-LegoAutoStart' }
 if ($Mode -eq 'LlmOnly') { $arguments += '-nullrhi' }
 if ($Insights) { $arguments += @('-trace=cpu,gpu,frame,bookmark', '-statnamedevents', ('-tracefile="' + (Join-Path $trial 'game.utrace') + '"')) }

@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from profile_dllm import atomic_json
+from moe_routing import BACKENDS
 
 
 def main():
@@ -13,6 +14,7 @@ def main():
     parser.add_argument("--cache-dir", required=True)
     parser.add_argument("--reference-readme", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--backend-variant", choices=BACKENDS, default="publisher-eager")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=False)
     source = Path(__file__).resolve().parent
@@ -31,6 +33,7 @@ def main():
             status["phase"] = name
             atomic_json(args.output_dir / "status.json", status)
             command = [sys.executable, "-u", str(source / options[0]), *options[1:],
+                       "--backend-variant", args.backend_variant,
                        "--output-dir", str(args.output_dir / name)]
             with (args.output_dir / f"{name}.log").open("x", encoding="utf-8") as log:
                 result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)

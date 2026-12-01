@@ -12,6 +12,7 @@ import time
 from profile_dllm import atomic_json, source_manifest
 from runtime import (GenerationCancelled, MODEL_ID, MODEL_REVISION, MASK_ID,
                      VALIDATION_PROMPT, load_runtime)
+from moe_routing import BACKENDS
 
 REFERENCE_README_SHA256 = "0f5471a047dc45d8783cec77a06b69ae4a5ef951be6d8e832e48a6ae71fec723"
 
@@ -62,6 +63,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--tokens", type=int, default=8)
     parser.add_argument("--steps", type=int, default=4)
+    parser.add_argument("--backend-variant", choices=BACKENDS, default="publisher-eager")
     parser.add_argument("--skip-pause-tests", action="store_true")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=False)
@@ -70,7 +72,7 @@ def main():
     runtime = None
     try:
         reference = publisher_reference(args.reference_readme)
-        runtime = load_runtime(cache_dir=args.cache_dir, local_files_only=True)
+        runtime = load_runtime(cache_dir=args.cache_dir, local_files_only=True, backend_variant=args.backend_variant)
         import torch
         atomic_json(args.output_dir / "config.json", {
             "source": source_manifest(), "model": runtime.metadata,

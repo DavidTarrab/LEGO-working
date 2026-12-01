@@ -30,14 +30,17 @@ if ($health.status -ne 'ok') { throw 'Server not ready.' }
 $body = @{prompt='You control a fighter. Health 60, enemy health 40, distance 3 meters. Available actions: dodge, attack, retreat. Choose an action and explain briefly.';
     n_predict=$Tokens; temperature=0; seed=1; stream=$false; cache_prompt=$false}
 if ($DiffusionSteps) { $body.steps = $DiffusionSteps }
-# Warmup must finish before the game publishes its measurement start.
-$null = Invoke-RestMethod "$ServerUri/completion" -Method Post -ContentType 'application/json' -Body ($body | ConvertTo-Json) -TimeoutSec 300
 $null = New-Item -ItemType Directory -Path $root
 $trial = Join-Path $root 'trial'
 $run = Join-Path $trial 'llm\external'
 $gameProcess = $null
 $clientProcess = $null
 try {
+    # Retain the actual external warmup; the client counts only this matching record.
+    $warmupResponse = Invoke-RestMethod "$ServerUri/completion" -Method Post -ContentType 'application/json' -Body ($body | ConvertTo-Json) -TimeoutSec 300
+    $warmupRecord = Join-Path $root 'warmup.json'
+    @{schema_version=1; server=$ServerUri; request=$body; response=$warmupResponse; completed_utc=[DateTime]::UtcNow.ToString('o')} |
+        ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $warmupRecord -Encoding UTF8
     $launch = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $PSScriptRoot 'Run-LegoTrial.ps1')+'"'),
         '-OutputDirectory',('"'+$trial+'"'),'-GameExe',('"'+$GameExe+'"'),'-Mode','RenderOnly',
         '-Seconds',($Seconds+60),'-APM',$APM,'-PresentMon',('"'+$PresentMon+'"'),'-Purpose',('"'+$Purpose+'"'))
@@ -53,7 +56,8 @@ try {
     }
     $clientArgs = @(('"'+(Join-Path $legoRoot 'dllm\measure_http.py')+'"'), '--server',$ServerUri,
         '--output-dir',('"'+$run+'"'),'--seconds',$Seconds,'--apm',$APM,'--tokens',$Tokens,'--warmup','0',
-        '--window-file',('"'+(Join-Path $trial 'render\measurement.json')+'"'))
+        '--window-file',('"'+(Join-Path $trial 'render\measurement.json')+'"'),'--require-focus-gate',
+        '--warmup-record',('"'+$warmupRecord+'"'))
     if ($DiffusionSteps) { $clientArgs += @('--steps',$DiffusionSteps) }
     $clientProcess = Start-Process -FilePath $env:LEGO_PYTHON -WindowStyle Hidden -PassThru -ArgumentList $clientArgs `
         -RedirectStandardOutput (Join-Path $root 'client.stdout.log') -RedirectStandardError (Join-Path $root 'client.stderr.log')
@@ -86,11 +90,9 @@ try {
     }
     & node (Join-Path $PSScriptRoot 'Analyze-ConcurrentRun.mjs') $trial --fps 60 --gpu-utc-offset $meta.gpu_utc_offset
     if ($LASTEXITCODE) { throw 'External trial analysis failed.' }
-    $start = [DateTimeOffset]::Parse($window.start_utc)
-    $end = $start.AddSeconds(([Int64]$window.end_qpc_ticks - [Int64]$window.start_qpc_ticks) / $window.qpc_frequency)
-    $focus = @(Import-Csv (Join-Path $trial 'focus.csv') | Where-Object {
-        $stamp=[DateTimeOffset]::Parse($_.time_utc); $stamp -ge $start.AddSeconds(-2) -and $stamp -le $end })
-    $focusValid = $focus.Count -ge 3 -and @($focus | Where-Object { $_.game_is_foreground -ne 'True' -or $_.game_is_minimized -ne 'False' }).Count -eq 0
+    & node (Join-Path $PSScriptRoot 'Audit-LegoExternalBatch.mjs') --focus $trial (Join-Path $root 'focus-audit.json')
+    if ($LASTEXITCODE) { throw 'Fixed-window focus audit failed.' }
+    $focusValid = (Get-Content (Join-Path $root 'focus-audit.json') -Raw | ConvertFrom-Json).eligible
     @{success=$true; capture_valid=(-not $SkipPresentMon); sampled_focus_valid=$focusValid;
       valid_for_frame_comparison=(!$SkipPresentMon -and $focusValid); purpose=$Purpose;
       interpretation='unrestricted co-location; not game-controlled diffusion scheduling'} |

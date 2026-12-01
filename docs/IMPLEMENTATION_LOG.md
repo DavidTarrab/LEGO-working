@@ -1,5 +1,35 @@
 # Diffusion implementation record
 
+## 1 December 2026: capture audit and backend work
+
+The user-run `frames-20261201-072030` batch completed ETW capture and all offered
+requests. The fixed-window audit excludes diffusion repeat 1 for background
+execution, diffusion repeat 2 for its lead-in, and AR repeat 2 for its lead-in.
+Only AR repeat 1 has eligible descriptive frames. No matched comparison is
+eligible: concurrent warmup metadata differs from model-only metadata, and the
+old render-only record has no UTC anchor to establish foreground eligibility.
+All original directories and metadata remain unchanged. The derived audit is
+`eligibility-audit-v2.json` in that raw batch directory.
+
+Implemented a native foreground gate, schema-2 render UTC/QPC records and tick
+observed focus losses, strict client package checks, warmup-response evidence,
+and automatic fixed-window batch audits. UE4's float-only FParse overload exposed
+a compile error in double setting parsing; corrected through float locals.
+The new package builds; positive/negative execution checks follow this commit.
+
+`backend-profile-01` in `runs/dllm-20261201` captured one eager pass with 1,027
+stream synchronizations and 15,386 cudaLaunchKernel calls. Profiler overhead makes
+its 739.5 ms request unsuitable as an uninstrumented latency measurement.
+An optional `cpu-route-plan-v1` backend replaces per-expert dynamic GPU nonzero
+with one CPU routing transfer and packed index upload per block. It preserves
+ascending expert accumulation and does not change weights or sampling. The
+publisher backend remains the default. Exact GPU comparisons and a same-residency
+counterbalanced pilot must pass before describing the candidate's performance.
+`compare_backends.py` retains every request, and the validation batch accepts an
+explicit backend variant. Portable tests cover ordering, restoration, gate
+rejection, warmup evidence and fixed-window focus rules. GPU validation is pending
+at this source checkpoint. No renderer-controlled diffusion admission exists.
+
 ## 23 November 2026
 
 Work begins on `implementation/dllm-correctness`, based on `f22419b` after the

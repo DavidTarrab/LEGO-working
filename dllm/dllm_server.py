@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from moe_routing import BACKENDS
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import socket
@@ -142,6 +143,7 @@ def main():
     parser.add_argument("--no-4bit", action="store_true")
     parser.add_argument("--cache-dir")
     parser.add_argument("--local-files-only", action="store_true")
+    parser.add_argument("--backend-variant", choices=BACKENDS, default="publisher-eager")
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--skip-layers", type=int, default=0)
     parser.add_argument("--host", choices=["127.0.0.1"], default="127.0.0.1")
@@ -150,7 +152,8 @@ def main():
     validate_request({"steps": args.steps, "skip_layers": args.skip_layers}, args.steps, args.skip_layers)
     runtime = load_runtime(model_id=args.model, revision=args.revision, device=args.device,
                            four_bit=not args.no_4bit, cache_dir=args.cache_dir,
-                           local_files_only=args.local_files_only)
+                           local_files_only=args.local_files_only,
+                           backend_variant=args.backend_variant)
     server = LegoServer((args.host, args.port), runtime, steps=args.steps, skip_layers=args.skip_layers)
     print(json.dumps({"ready": True, "port": server.server_port, "metadata": runtime.metadata}), flush=True)
     try:

@@ -85,3 +85,25 @@ Public summaries must contain only selected portable fields. Raw traces, model
 weights, licensed engine content, process-local paths, and caches stay ignored.
 The implementation log should connect each claimed result to its raw run and
 state exactly which stage it supports.
+
+## Foreground gate and external warmup records
+
+New external captures require render measurement schema 2: the game waits for
+two continuous seconds of foreground observations after scene warmup before
+publishing its QPC origin. A 120-second focus timeout produces no measurement.
+The HTTP client rejects older packages when `--require-focus-gate` is supplied.
+The completed game record retains foreground-loss QPC transitions observed at
+game ticks. Audit these through inference drain, excluding only the later unused
+game tail. Continue to require the independent one-Hz foreground/non-minimized
+samples across the fixed two-second lead-in and entire inference window; require
+at least two samples in each portion and no sample gap above 1.5 seconds.
+Neither sampling method proves visibility between observations.
+
+An orchestrator warmup is counted only from a retained completed-response record
+whose server and full request match the client request. Record its hash and
+separate external/client counts; compare their total with the standalone control.
+Do not amend old configurations to remove a discovered mismatch.
+
+`node tools/Audit-LegoExternalBatch.mjs BATCH NEW_OUTPUT_JSON` audits preserved
+batch windows and controls. Execution success, descriptive frame eligibility,
+matched-control eligibility, and paper readiness remain separate fields.
