@@ -73,6 +73,9 @@ class ResponseContractTests(unittest.TestCase):
     def test_v2_normalizes_line_whitespace_without_hiding_policy_errors(self):
         response={'content':'ACTION: retreat  \nREASON: Health is low.  ','stop_type':'eos'}
         self.assertTrue(evaluate_response(response,'retreat')['valid'])
+        response['content']='action: retreat  \nreason: Health is low.'
+        self.assertTrue(evaluate_response(response,'retreat')['complete'])
+        self.assertTrue(evaluate_response(response,'retreat')['valid'])
         self.assertFalse(evaluate_response(response,'attack')['valid'])
         response['content']='ACTION: retreat\nREASON: unfinished'
         result=evaluate_response(response,'retreat')

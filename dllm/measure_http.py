@@ -186,7 +186,7 @@ def measure(args):
         atomic_json(args.output_dir / "measurement.json", window)
         offered = math.ceil(args.seconds * args.apm / 60)
         index, missed, completed, deadline_misses = 0, 0, 0, 0
-        valid_count,valid_on_time,complete_count=0,0,0
+        valid_count,valid_on_time,complete_count,complete_on_time,eos_count=0,0,0,0,0
         case_counts={case['case_id']:0 for case in plan['cases']}
         last_complete = origin
         with (args.output_dir / "llm.csv").open("x", encoding="utf-8", newline="") as csv_file, \
@@ -196,7 +196,7 @@ def measure(args):
                       "service_ms", "arrival_lateness_ms", "prompt_tokens", "prompt_ms", "generated_tokens",
                       "decode_ms", "decode_tokens_per_second", "diffusion_steps", "executed_forwards", "admission_wait_ms",
                       "scheduled_qpc_ticks", "dispatch_qpc_ticks", "completion_qpc_ticks",
-                      "case_id","response_terminated_eos","response_format_valid","response_policy_correct","response_valid","validation_ms"]
+                      "case_id","response_terminated_eos","response_format_valid","response_policy_correct","response_valid","response_complete","validation_ms"]
             writer = csv.DictWriter(csv_file, fieldnames=fields)
             writer.writeheader()
             while index < offered:
@@ -223,7 +223,9 @@ def measure(args):
                 case_counts[case['case_id']]+=1
                 valid_count+=check['valid'] is True
                 valid_on_time+=check['valid'] is True and latency<=deadline
-                complete_count+=check['terminated_by_eos'] and check.get('format_valid',True)
+                eos_count+=check['terminated_by_eos']
+                complete_count+=check.get('complete',False)
+                complete_on_time+=check.get('complete',False) and latency<=deadline
                 diffusion = response.get("diffusion", {})
                 timings = response["timings"]
                 if response.get("timing_source", timing_source) != timing_source:
@@ -244,6 +246,7 @@ def measure(args):
                        "response_terminated_eos":check['terminated_by_eos'],
                        "response_format_valid":check.get('format_valid'),
                        "response_policy_correct":check.get('policy_correct'),"response_valid":check['valid'],
+                       "response_complete":check.get('complete'),
                        "validation_ms":1000*(last_complete-received)/clock.frequency}
                 writer.writerow(row)
                 csv_file.flush()
@@ -272,7 +275,11 @@ def measure(args):
                    "skipped_arrivals": missed, "deadline_misses": deadline_misses,
                    "on_time_offered_fraction": (completed - deadline_misses) / offered,
                    "quality_evaluation":plan['workload_contract'] or "not established by HTTP completion or action parsing",
-                   "naturally_completed_responses":complete_count,
+                   "eos_terminated_responses":eos_count,
+                   "complete_responses":complete_count if plan['workload_contract'] else None,
+                   "incomplete_responses":completed-complete_count if plan['workload_contract'] else None,
+                   "complete_response_apm":60*complete_count/elapsed if plan['workload_contract'] else None,
+                   "complete_on_time_apm":60*complete_on_time/elapsed if plan['workload_contract'] else None,
                    "valid_responses":valid_count if plan['workload_contract'] else None,
                    "invalid_responses":completed-valid_count if plan['workload_contract'] else None,
                    "valid_response_apm":60*valid_count/elapsed if plan['workload_contract'] else None,
@@ -280,7 +287,8 @@ def measure(args):
                    "valid_on_time_offered_fraction":valid_on_time/offered if plan['workload_contract'] else None,
                    "completed_case_counts":case_counts,
                    "all_workload_cases_observed":all(case_counts.values()),
-                   "complete_response_comparison_eligible":bool(plan['workload_contract'] and completed and valid_count==completed and all(case_counts.values())),
+                   "complete_response_comparison_eligible":bool(plan['workload_contract'] and completed and complete_count==completed and all(case_counts.values())),
+                   "all_responses_policy_correct":bool(plan['workload_contract'] and completed and valid_count==completed),
                    "explanation_semantics_scored":False,
                    "arrival_window_seconds": args.seconds, "drain_seconds": max(0, elapsed-args.seconds)}
         atomic_json(args.output_dir / "summary.json", summary)

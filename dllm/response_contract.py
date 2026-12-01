@@ -75,11 +75,12 @@ def evaluate_response(response, expected=None, contract=CONTRACT):
     content=response.get('content','').strip()
     if contract==CONTRACT:
         content='\n'.join(line.strip() for line in content.splitlines())
-    match=re.fullmatch(r'ACTION: (dodge|attack|retreat)\r?\nREASON: ([^\r\n]+\.)',content)
+    flags=re.IGNORECASE if contract==CONTRACT else 0
+    match=re.fullmatch(r'ACTION: (dodge|attack|retreat)\r?\nREASON: ([^\r\n]+\.)',content,flags=flags)
     words=re.findall(r"\b[\w'-]+\b",match.group(2)) if match else []
-    format_valid=bool(match and 3<=len(words)<=40)
-    header=re.match(r'ACTION: (dodge|attack|retreat)(?:\n|$)',content)
-    action=(header.group(1) if header else None) if contract==CONTRACT else (match.group(1) if match else None)
+    format_valid=bool(match and 3<=len(words)<=40 and not match.group(2).endswith('..'))
+    header=re.match(r'ACTION: (dodge|attack|retreat)(?:\n|$)',content,flags=flags)
+    action=(header.group(1).lower() if header else None) if contract==CONTRACT else (match.group(1) if match else None)
     correct=action==expected
     reasons=[]
     if not eos or limited:
@@ -88,7 +89,8 @@ def evaluate_response(response, expected=None, contract=CONTRACT):
         reasons.append('incomplete or invalid action-and-sentence format')
     if not correct:
         reasons.append('action violates declared benchmark policy')
-    return {'contract':contract,'terminated_by_eos':eos,'length_limited':limited,
+    return {'contract':contract,'evaluator_version':'2.1' if contract==CONTRACT else '1',
+            'terminated_by_eos':eos,'length_limited':limited,'complete':bool(eos and not limited and format_valid),
             'format_valid':format_valid,'action':action,'expected_action':expected,
             'policy_correct':correct,'valid':not reasons,'rejection_reasons':reasons,
             'explanation_semantics_scored':False,
