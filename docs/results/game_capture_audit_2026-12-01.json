@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "kind": "capture-eligibility-audit",
+  "execution_success": true,
+  "paper_ready": false,
+  "render_only_focus": {
+    "eligible": false,
+    "reasons": [
+      "render-only window lacks UTC focus anchor; eligibility unknown"
+    ]
+  },
+  "criteria": {
+    "focus_lead_in_seconds": 2,
+    "max_focus_gap_seconds": 1.5,
+    "presentation_boundary_tolerance_seconds": 0.25
+  },
+  "trials": [
+    {
+      "architecture": "diffusion",
+      "repetition": 1,
+      "source_revision": "39441aafc984199b81670a4e7ca0846bf4dcbbc2",
+      "source_clean": true,
+      "capture_complete": true,
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 29,
+        "bad_lead_in_samples": 2,
+        "bad_measurement_samples": 29,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1016,
+        "eligible": false,
+        "reasons": [
+          "foreground/minimized failure during fixed lead-in",
+          "foreground/minimized failure during measurement"
+        ],
+        "native_gate_satisfied": false,
+        "native_focus_loss_count": null
+      },
+      "baseline_settings_mismatches": [
+        "warmup_actions"
+      ],
+      "eligible_for_frame_description": false,
+      "eligible_for_matched_comparison": false,
+      "exclusion_reasons": [
+        "foreground/minimized failure during fixed lead-in",
+        "foreground/minimized failure during measurement",
+        "baseline settings mismatch: warmup_actions",
+        "render-only foreground control not established"
+      ],
+      "descriptive_only": {
+        "actions": 10,
+        "offered_arrivals": 10,
+        "skipped_arrivals": 0,
+        "deadline_misses": 0,
+        "achieved_apm": 20,
+        "latency_mean_ms": 2271.57595,
+        "presentation_fps": 48.14775679701183,
+        "frame_p99_ms": 30.4859,
+        "peak_device_memory_mib": 7569.285
+      }
+    },
+    {
+      "architecture": "diffusion",
+      "repetition": 2,
+      "source_revision": "39441aafc984199b81670a4e7ca0846bf4dcbbc2",
+      "source_clean": true,
+      "capture_complete": true,
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 29,
+        "bad_lead_in_samples": 1,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1016,
+        "eligible": false,
+        "reasons": [
+          "foreground/minimized failure during fixed lead-in"
+        ],
+        "native_gate_satisfied": false,
+        "native_focus_loss_count": null
+      },
+      "baseline_settings_mismatches": [
+        "warmup_actions"
+      ],
+      "eligible_for_frame_description": false,
+      "eligible_for_matched_comparison": false,
+      "exclusion_reasons": [
+        "foreground/minimized failure during fixed lead-in",
+        "baseline settings mismatch: warmup_actions",
+        "render-only foreground control not established"
+      ],
+      "descriptive_only": {
+        "actions": 10,
+        "offered_arrivals": 10,
+        "skipped_arrivals": 0,
+        "deadline_misses": 0,
+        "achieved_apm": 20,
+        "latency_mean_ms": 2183.2692500000003,
+        "presentation_fps": 60.00063342525284,
+        "frame_p99_ms": 17.4304,
+        "peak_device_memory_mib": 7583.785
+      }
+    },
+    {
+      "architecture": "autoregressive",
+      "repetition": 1,
+      "source_revision": "39441aafc984199b81670a4e7ca0846bf4dcbbc2",
+      "source_clean": true,
+      "capture_complete": true,
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 29,
+        "bad_lead_in_samples": 0,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1017,
+        "eligible": true,
+        "reasons": [],
+        "native_gate_satisfied": false,
+        "native_focus_loss_count": null
+      },
+      "baseline_settings_mismatches": [
+        "warmup_actions"
+      ],
+      "eligible_for_frame_description": true,
+      "eligible_for_matched_comparison": false,
+      "exclusion_reasons": [
+        "baseline settings mismatch: warmup_actions",
+        "render-only foreground control not established"
+      ],
+      "descriptive_only": {
+        "actions": 10,
+        "offered_arrivals": 10,
+        "skipped_arrivals": 0,
+        "deadline_misses": 0,
+        "achieved_apm": 20,
+        "latency_mean_ms": 243.58141,
+        "presentation_fps": 60.00077210554437,
+        "frame_p99_ms": 17.4103,
+        "peak_device_memory_mib": 7399.098
+      }
+    },
+    {
+      "architecture": "autoregressive",
+      "repetition": 2,
+      "source_revision": "39441aafc984199b81670a4e7ca0846bf4dcbbc2",
+      "source_clean": true,
+      "capture_complete": true,
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 29,
+        "bad_lead_in_samples": 2,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1015,
+        "eligible": false,
+        "reasons": [
+          "foreground/minimized failure during fixed lead-in"
+        ],
+        "native_gate_satisfied": false,
+        "native_focus_loss_count": null
+      },
+      "baseline_settings_mismatches": [
+        "warmup_actions"
+      ],
+      "eligible_for_frame_description": false,
+      "eligible_for_matched_comparison": false,
+      "exclusion_reasons": [
+        "foreground/minimized failure during fixed lead-in",
+        "baseline settings mismatch: warmup_actions",
+        "render-only foreground control not established"
+      ],
+      "descriptive_only": {
+        "actions": 10,
+        "offered_arrivals": 10,
+        "skipped_arrivals": 0,
+        "deadline_misses": 0,
+        "achieved_apm": 20,
+        "latency_mean_ms": 224.2808,
+        "presentation_fps": 60.00271569823091,
+        "frame_p99_ms": 17.4275,
+        "peak_device_memory_mib": 7425.934
+      }
+    }
+  ],
+  "eligible_frame_descriptions": 1,
+  "eligible_matched_comparisons": 0,
+  "limitations": [
+    "Fixed complete windows; no post-hoc trimming to remove focus failures",
+    "Focus sampling cannot prove continuous visibility",
+    "Ten requests per trial do not establish latency tails or semantic quality"
+  ]
+}

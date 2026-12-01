@@ -30,6 +30,26 @@ explicit backend variant. Portable tests cover ordering, restoration, gate
 rejection, warmup evidence and fixed-window focus rules. GPU validation is pending
 at this source checkpoint. No renderer-controlled diffusion admission exists.
 
+### Graceful session stop and final validation
+
+The user requested stopping and resuming tomorrow. The clean-source `0d8509e`
+`routing-validation-01` batch then completed successfully: nine exact publisher
+canvas comparisons, pause/resume, frozen progress, stop while paused, recovery,
+and nine standalone timing samples. The candidate's means were 1,641.62 / 3,299.88 /
+6,666.01 ms at 4 / 8 / 16 steps. Same-residency counterbalanced comparison and a
+candidate profiler trace were deliberately left unrun; do not turn these means
+and the older November means into a controlled speedup claim.
+
+The queued private followup was stopped while waiting before launching children;
+its `stopped-at-user-request` status is distinct from a validation failure. Final
+process inspection found no remaining experiment/build processes. Source checks
+passed (23 JavaScript, 16 diffusion Python, two trace tests, publication/whitespace
+audits and PowerShell parsing). Detailed context, exclusions, binary hash, precise
+pending checks and resume commands are saved in `docs/HANDOFF_2026-12-01.md`.
+Selected portable validation and frame-audit JSON are in `docs/results/`.
+The new package execution checks remain pending; the private Administrator helper
+still selects the November package and must be updated after those checks.
+
 ## 23 November 2026
 
 Work begins on `implementation/dllm-correctness`, based on `f22419b` after the

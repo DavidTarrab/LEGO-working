@@ -7,6 +7,8 @@ different Git history and pre-existing work. Do not reset or overwrite that work
 Read `docs/DLLM_PROJECT_STATUS_2026-11-23.md` and `docs/IMPLEMENTATION_LOG.md`
 before continuing diffusion work. Keep the end goal a reproducible paper comparing
 game rendering and useful on-time inference at a stated response-quality level.
+The latest session checkpoint and exact resume order are in
+`docs/HANDOFF_2026-12-01.md`; read it before launching new experiments.
 
 Correctness precedes timing. Never call a stub, synthetic model, MPS measurement,
 or historical capture a new CUDA/game result. Separate unrestricted co-location,
