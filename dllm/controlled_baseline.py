@@ -219,7 +219,9 @@ def freeze(args):
             frozen['continuation_of_pretest_freeze']=proof|{'parent_frozen_sha256':sha(args.prior_frozen_dir/'frozen.json'),
                 'original_service_frozen_utc':original['frozen_utc'],'original_source_revision':original['source']['git_revision']}
         atomic_json(directory / 'frozen.json', frozen)
-        status.update(success=True, phase='frozen', frozen_sha256=sha(directory / 'frozen.json'), heldout_evaluated=False)
+        status.update(success=True, phase='frozen', frozen_sha256=sha(directory / 'frozen.json'),
+                      heldout_evaluated=bool(args.prior_frozen_dir),
+                      scope='Continuation of the identical pre-test-selected service' if args.prior_frozen_dir else 'Configuration frozen before held-out responses')
     except BaseException as exc:
         status.update(success=False, error=f'{type(exc).__name__}: {exc}')
         raise
