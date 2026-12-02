@@ -1,10 +1,12 @@
 """Checks study design and strict source generation, independent of model weights."""
 import importlib.util
 from pathlib import Path
+import sqlite3
+import tempfile
 import unittest
 
 from measure_dream_execution import balanced_orders, selected_cases, CONDITIONS
-from summarize_dream_execution import distribution, union_ns, paired_bootstrap
+from summarize_dream_execution import distribution, union_ns, paired_bootstrap, profile_sqlite
 
 class DreamMeasurementsTests(unittest.TestCase):
     def test_interval_union_and_nested_tail_conventions(self):
@@ -18,6 +20,36 @@ class DreamMeasurementsTests(unittest.TestCase):
         d=paired_bootstrap([1,2,3],[2,4,6])
         self.assertAlmostEqual(d['percent_change'],100)
         self.assertEqual(d['paired_round_bootstrap_95_percentile_interval'],[100,100])
+
+    def test_trace_excludes_warmup_other_pid_and_unions_overlap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'trace.sqlite';db=sqlite3.connect(path)
+            db.executescript('''
+              CREATE TABLE StringIds(id INTEGER,value TEXT);
+              CREATE TABLE NVTX_EVENTS(start INTEGER,end INTEGER,text TEXT,textId INTEGER,globalTid INTEGER);
+              CREATE TABLE CUPTI_ACTIVITY_KIND_KERNEL(start INTEGER,end INTEGER,globalPid INTEGER,shortName INTEGER);
+              CREATE TABLE CUPTI_ACTIVITY_KIND_MEMCPY(start INTEGER,end INTEGER,globalPid INTEGER,copyKind INTEGER,bytes INTEGER);
+              CREATE TABLE CUPTI_ACTIVITY_KIND_RUNTIME(nameId INTEGER);
+              INSERT INTO StringIds VALUES(1,'cudaGraphLaunch'),(2,'kernel');
+              INSERT INTO CUPTI_ACTIVITY_KIND_RUNTIME VALUES(1);
+            ''')
+            pid=123<<24;tid=pid+77
+            for sequence in range(1,5):
+                start=sequence*2000000000
+                db.execute('insert into NVTX_EVENTS values(?,?,?,?,?)',(start,start+1800000000,'request:'+str(sequence),None,tid))
+                for step in range(32):
+                    a=start+step*50000000
+                    db.execute('insert into NVTX_EVENTS values(?,?,?,?,?)',(a,a+20000000,'forward',None,tid))
+                    db.execute('insert into CUPTI_ACTIVITY_KIND_KERNEL values(?,?,?,?)',(a+1000000,a+8000000,pid,2))
+                    db.execute('insert into CUPTI_ACTIVITY_KIND_KERNEL values(?,?,?,?)',(a,a+15000000,124<<24,2))
+                    db.execute('insert into CUPTI_ACTIVITY_KIND_MEMCPY values(?,?,?,?,?)',(a+4000000,a+10000000,pid,2,608256))
+            db.commit();db.close()
+            result=profile_sqlite(path)
+            self.assertEqual(result['forward_count'],96)
+            self.assertEqual(result['kernel_ms_nested']['n'],96)
+            self.assertEqual(result['forward_gpu_busy_union_ms']['mean'],9)
+            self.assertEqual(result['copy_groups']['2']['bytes'],96*608256)
+            self.assertEqual(result['cuda_graph_launch_calls_full_trace'],1)
 
     def test_counterbalance(self):
         orders=balanced_orders();names={c[0] for c in CONDITIONS}

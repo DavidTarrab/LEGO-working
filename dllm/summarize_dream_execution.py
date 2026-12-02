@@ -96,6 +96,7 @@ def summarize_pauses(root):
         result[block.name[4:]]={'trials':len(rows),'successful':sum(bool(r['success']) for r in rows),
             'ack_ms':distribution([r['ack_ms'] for r in rows]),'resume_rtt_ms':distribution([r['resume_rtt_ms'] for r in rows]),
             'idle_resume_rtt_ms':distribution(read(block/'idle-rtt.json')),'hold_ms':distribution([r['hold_ms'] for r in rows]),
+            'acknowledged_completed_outer_steps':[r['pause']['completed_chunks'] for r in rows],
             'all_ids_match':all(r['completion']['ids_match'] for r in rows)}
     return result
 
@@ -198,9 +199,30 @@ def main():
         if read(root/'status.json')['success'] is not True:raise ValueError('Profile study incomplete')
         out['profiles']={b.name[4:]:profile_sqlite(b/'trace.sqlite') for b in sorted(root.glob('r*')) if b.is_dir()}
     config=read(args.root/'timing-01/config.json')
-    out['provenance']={k:config[k] for k in ('source','primary_manifest_sha256','qualification_plan_sha256','gpu','orders','selected_cases','utc_start')}
+    out['provenance']={k:config[k] for k in ('source','primary_manifest_sha256','qualification_plan_sha256','gpu','orders','selected_cases','utc_start','settings','model_bindings') if k in config}
     out['provenance']['diagnostic_files']=config['diagnostic_build']['files']
     out['gpu_telemetry']=gpu_summary(args.root/'timing-01/gpu.csv')
+    gate=args.root/'qualification-01'
+    out['qualification']={'success':read(gate/'status.json')['success'],'conditions':{}}
+    for block in sorted(gate.glob('r*')):
+        if not block.is_dir():continue
+        rows=read(block/'responses.json')
+        out['qualification']['conditions'][block.name[4:]]={
+            'calibration_cases':sum(r['kind']=='qualification' for r in rows),'all_ids_match':all(r['ids_match'] for r in rows),
+            'controls':read(block/'control-gate.json') if (block/'control-gate.json').exists() else None}
+    shape=args.root/'shape-01'
+    if shape.exists():
+        if read(shape/'status.json')['success'] is not True:raise ValueError('Shape study incomplete')
+        groups={}
+        for block in sorted(shape.glob('r*')):
+            if not block.is_dir():continue
+            for row in read(block/'responses.json'):
+                if row['kind']!='synthetic-shape':continue
+                key=block.name[4:]+'/'+row['case_id'];groups.setdefault(key,[]).append(row)
+        out['shapes']={key:{'generation_ms':distribution([r['response']['diffusion']['generation_wall_ms'] for r in rows]),
+            'step_ms_nested':distribution([v for r in rows for v in r['response']['diffusion']['step_wall_ms']]),
+            'forward_sum_ms':distribution([sum(r['response']['diffusion']['forward_wall_ms']) for r in rows]),
+            'all_ids_match':all(r['ids_match'] for r in rows),'synthetic_only':True} for key,rows in groups.items()}
     out['raw_file_hashes']={str(p.relative_to(args.root)).replace('\\','/'):sha(p) for p in args.root.rglob('*.json') if p.name in ('config.json','status.json','responses.json','pause-trials.json','idle-rtt.json')}
     args.output.parent.mkdir(parents=True,exist_ok=True);atomic_json(args.output,out)
 
