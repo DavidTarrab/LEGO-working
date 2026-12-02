@@ -17,6 +17,9 @@ Portable selected evidence, including each trial and all held-out responses:
 [JSON](results/controlled-baseline-2026-12-02/controlled-baseline.json),
 [SVG](results/controlled-baseline-2026-12-02/controlled-baseline.svg), and
 [PNG](results/controlled-baseline-2026-12-02/controlled-baseline.png).
+The [response-contract audit](results/controlled-baseline-2026-12-02/matrix-response-contract-audit.json)
+and [corrected survival qualification](results/controlled-baseline-2026-12-02/survival-v7-qualification.json)
+provide additional portable checks without publishing private images or assets.
 See the [protocol](EXPERIMENT_PROTOCOL.md), [implementation record](IMPLEMENTATION_LOG.md),
 and [runbook](CONTROLLED_BASELINE_RUNBOOK.md) for the executable workflow.
 
@@ -255,9 +258,29 @@ retention of all four existing objects while preserving
 recorded before saving. Packaging now checks the repair, exact asset set/hashes
 and repair-script hash. The fresh v7 minimized-start check passes with none of
 the four runtime navigation errors or duplicate input-axis warnings. Positive
-foreground/scene requalification is still required for v7. Licensed assets and
+foreground/scene requalification also passed for v7. Licensed assets and
 backups remain private. Inherited SetReplicates warnings remain separate. The
 moving camera and controlled clock/player do not establish deterministic AI.
+
+The corrected v7 package subsequently passed both positive/injected-loss checks
+and all four visual/load cases. Actual viewport1920x1080, map/GameMode,
+219 actors/seven pawns, input processing disabled, player health100 and clock16:00
+were checked in every case. The screenshot was inspected after the windows
+closed. All four scene startup logs have zero `Error:` entries, including none
+of the four navigation errors. The 30-second scale100/150/200 measurements have
+mean GPU utilization34.19/43.49/56.83%, peak device memory1,753/2,093/2,446MiB,
+and mean power131.14/163.08/196.08W. These are still whole-device load checks,
+not FPS measurements. Package EXE SHA256:
+`25b3736e05322bfb0817398d0471d9313c2484b9d6c168952c50f4458040ee99`.
+
+Continuation frozen04, source21ae011, SHA256
+`0e7c9d1488d98f25a3309840507f9bdd89d7552740b68345372d530ac8b89e86`,
+proves the game/helper changes preserve the original model service. Heldout03
+again matches every original ID/text/score (91/96 and76/96); it adds no independent
+quality cases. A retained-response audit of the completed matrix confirms
+all3,240 AR replies have `cache_n=0` and output IDs; all1,249 diffusion replies
+use35 positions/35 forwards/masked readback. Every repeated system/case has one
+distinct ID sequence/text. No new inference calls were needed for that audit.
 
 There is **no new qualified game frame capture and no renderer-controlled
 diffusion admission** in these standalone results. ETW capture requires Windows
@@ -269,11 +292,10 @@ diagnostic runs. A short integration pilot must pass before the full game matrix
 
 ## 8. Work remaining, in dependency order
 
-1. **Finish the corrected game package and qualify it.** Preserve failed build
-   logs, verify input disabling and actual scene/map/resolution, check the four
-   resolved NavCollision errors, rerun foreground/injected-loss/visual/load
-   gates for the new package, and bind all package files. Use fresh user readiness
-   immediately before visible checks. Do not silently reuse v4 evidence.
+1. **Corrected game package and qualification: complete for v7.** Preserve the
+   failed attempts and the successful fresh negative/positive/visual/load gates.
+   All package files are bound in the new plans. Any later package change needs
+   new same-package checks and fresh user foreground readiness.
 2. **Run an elevated unrestricted capture pilot.** Freeze new plans against the
    corrected package and unchanged qualified model services. Collect game only,
    each model only and each model with the game at a fixed offered rate. Verify
@@ -341,11 +363,18 @@ Game raw roots are under `runs/survival-20261202/`: `focus-positive-02`,
 `scene-02`, `input-control-build-01/-02`, `navigation-cook-build-01`,
 `navigation-inspection-01/-02/-03`, `navigation-client-repair-01/-02`,
 `navigation-client-cook-build-01`, and `focus-v5-negative-01`,
-`focus-v6-negative-01`, `focus-v7-negative-01`. Build01 failed before compilation
+`focus-v6-negative-01`, `focus-v7-negative-01`, `focus-positive-03`, and `scene-03`.
+Build01 failed before compilation
 because the sandbox account cannot load Unreal AutomationTool. Repair01 failed
 before script execution because optional EditorScriptingUtilities was unbuilt;
 the successful repair uses built-in UnrealEd saving instead. Inspection02 failed
 on Python property naming; the explicit Unreal property-name probe succeeds.
 All failures remain, and the ineffective editor preload is removed from source.
-v7 built successfully with repaired assets and passed minimized-start rejection;
-fresh positive/scene evidence is required before elevated frame capture.
+v7 built successfully with repaired assets and passed minimized-start rejection,
+foreground success/injected loss, visual inspection and three render-scale gates.
+New full/pilot plans02 bind frozen04/heldout03 and this package; the pilot is one
+48APM pair selected before any new frame outputs. Its plan SHA256 is
+`7947a62bae98e3dbe27fa94e0d62b858285c0167c78c5232f38d9f5bf30e2425`.
+The full plan SHA256 is
+`591b976c85e7f4ff2c155956cc37ed19f5c2305bfd1951d35c216b1f5d873b06`.
+ETW frame capture has not yet run; Administrator/foreground readiness is pending.

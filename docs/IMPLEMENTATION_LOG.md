@@ -1,5 +1,19 @@
 # Diffusion implementation record
 
+### Corrected game fully qualified and capture plans prepared: 2 December
+
+v7 passes fresh minimized-start, foreground success, intentional focus loss,
+visual inspection and100/150/200% load checks. All four scene logs have zero
+errors; input processing is disabled; actual1920x1080/219actors/7pawns/original
+GameMode are verified. Coarse mean GPU utilization34.19/43.49/56.83%, notFPS.
+Portable scene/asset-repair hashes are published without licensed images/assets.
+Frozen04/heldout03 prove unchanged original model service and reproduce every
+original192 ID/text/score; quality remains91/96versus76/96, both fail95%, notnewn.
+Post-run audit confirms all3240AR cold-cache replies,1249native35/35 masked
+replies and exact per-case repeats in the completed matrix. New full/pilot
+plans02 bind v7; pilot is one48APM pair selected before frames. Elevated ETW/
+foreground readiness is pending. No game FPS or renderer-admission result yet.
+
 ### Navigation repair confirmed in packaged startup: 2 December
 
 v5 resave and v6 editor-default preload did not fix the four foliage navigation
