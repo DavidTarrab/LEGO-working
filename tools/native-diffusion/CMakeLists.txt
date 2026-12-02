@@ -25,6 +25,25 @@ set(LEGO_DIFFUSION_BINARY_DIRECTORY "${CMAKE_BINARY_DIR}/bin" CACHE PATH "Keep s
 option(LEGO_SELECTIVE_ENCODER "Opt-in native encoder output-row selection" OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${LEGO_DIFFUSION_BINARY_DIRECTORY}")
 add_subdirectory("${LEGO_LLAMA_SOURCE}" upstream)
+# Upstream resets its directory-local runtime variable. Set every concrete target
+# after creation so a new worker never accidentally loads/writes the stock DLLs.
+function(lego_runtime_outputs directory)
+    get_property(directory_targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(target IN LISTS directory_targets)
+        get_target_property(kind "${target}" TYPE)
+        if(kind STREQUAL "EXECUTABLE" OR kind STREQUAL "SHARED_LIBRARY" OR kind STREQUAL "MODULE_LIBRARY")
+            set_target_properties("${target}" PROPERTIES
+                RUNTIME_OUTPUT_DIRECTORY "${LEGO_DIFFUSION_BINARY_DIRECTORY}"
+                RUNTIME_OUTPUT_DIRECTORY_RELEASE "${LEGO_DIFFUSION_BINARY_DIRECTORY}"
+                LIBRARY_OUTPUT_DIRECTORY "${LEGO_DIFFUSION_BINARY_DIRECTORY}")
+        endif()
+    endforeach()
+    get_property(children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+    foreach(child IN LISTS children)
+        lego_runtime_outputs("${child}")
+    endforeach()
+endfunction()
+lego_runtime_outputs("${LEGO_LLAMA_SOURCE}")
 if(LEGO_SELECTIVE_ENCODER)
     if(NOT LEGO_PATCH_PYTHON)
         message(FATAL_ERROR "LEGO_PATCH_PYTHON is required for pinned generated-source adaptation")
