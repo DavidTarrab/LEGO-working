@@ -70,3 +70,18 @@ Compare observed ranges against 8.33/16.67/33.33 ms only as design constraints.
 Game-only traces, unrestricted contention, renderer admission, fresh blind
 quality and a demand-sweep matrix remain later evidence stages. The migration
 budget is not a tuned Dream quality/position-count optimum.
+
+## Control-path follow-up declared after the ordinary batch
+
+The first 120 pause trials succeeded but exposed approximately 14–15 ms median
+idle urllib control RTT. Diagnose this separately before attributing it to the
+backend: four counterbalanced rounds of 100 idle calls for each of default
+urllib, explicit no-proxy urllib, fresh direct HTTPConnection and persistent
+direct HTTPConnection. Record every response; do not replay failed requests.
+The native worker, model, sampler and ordinary timing results remain unchanged.
+Then repeat 30 stratified pause trials for whole-step/graphs-on, layer/graphs-off
+and eight-node/graphs-off using a single-threaded persistent direct control
+connection. Generation requests retain the original client. This isolates the
+control transport without turning it into renderer admission or a native IPC
+benchmark. Preserve the original slow-transport measurements and all actual
+hold durations rather than subtracting a median RTT from individual trials.

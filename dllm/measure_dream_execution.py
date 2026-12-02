@@ -11,6 +11,7 @@ import socket
 import subprocess
 import time
 import urllib.error
+from dream_control_transport import ControlTransport, MODES
 
 from benchmark_native_migration import gpu_trace
 from measure_http import http_json
@@ -113,12 +114,14 @@ def pause_trial(uri,case,reference,contract,delay):
         finally:http_json(uri+'/control',{'action':'resume'})
 
 def main():
+    global http_json
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('manifest','qualification','diagnostic-bin','output-dir','gpu-sampler'):p.add_argument('--'+k,type=Path,required=True)
-    p.add_argument('--phase',choices=('qualify','timing','ranges','pause','profile','shape'),required=True)
+    p.add_argument('--phase',choices=('qualify','timing','ranges','pause','profile','shape','transport','pause-direct'),required=True)
     p.add_argument('--gate',type=Path);p.add_argument('--nsys',type=Path)
     args=p.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     state={'success':None,'phase':args.phase,'completed':[]};atomic_json(args.output_dir/'status.json',state)
+    control_client=None
     try:
         source=source_manifest()
         if source['dirty']:raise ValueError('Commit measurement source before running')
@@ -146,7 +149,8 @@ def main():
                 'diagnostic_build':read(args.diagnostic_bin/'measurement-build.json'),'conditions':CONDITIONS,'orders':balanced_orders(),
                 'selected_cases':[c['case_id'] for c in chosen],'gpu':subprocess.check_output(['nvidia-smi','--query-gpu=name,driver_version,memory.total','--format=csv,noheader'],text=True).strip(),
                 'utc_start':datetime.now(timezone.utc).isoformat(),'phase':args.phase,
-                'shapes':shapes,'settings':m['settings'],'model_bindings':m['bindings']['models']}
+                'shapes':shapes,'settings':m['settings'],'model_bindings':m['bindings']['models'],
+                'control_transport':'http-persistent' if args.phase=='pause-direct' else 'urllib-default'}
         atomic_json(args.output_dir/'config.json',record)
         if args.phase!='qualify':
             if args.gate is None or read(args.gate/'status.json')['success'] is not True:raise ValueError('Require successful all-condition qualification')
@@ -161,6 +165,10 @@ def main():
                 jobs.extend((r,c,shuffled) for c in order)
         elif args.phase=='shape':
             jobs=[(r,c,shapes) for r in range(3) for c in (('original-on','layer-off') if r%2==0 else ('layer-off','original-on'))]
+        elif args.phase=='transport':jobs=[(0,'diagnostic-on',chosen[:3])]
+        elif args.phase=='pause-direct':
+            control_client=ControlTransport('http-persistent');http_json=control_client
+            jobs=[(0,c,chosen[:3]) for c in ('diagnostic-on','layer-off','nodes8-off')]
         else:jobs=[(0,c,chosen[:3]) for c in ('diagnostic-on','diagnostic-off','layer-off','nodes8-off')]
         with gpu_trace(args.gpu_sampler,args.output_dir):
             for r,condition,items in jobs:
@@ -210,7 +218,20 @@ def main():
                     elif args.phase=='shape':
                         take(chosen[0],'warmup')
                         for c in items:take(c,'synthetic-shape')
-                    elif args.phase=='pause':
+                    elif args.phase=='transport':
+                        take(items[0],'warmup');trials=[]
+                        for repeat in range(4):
+                            for index in (0,1,3,2):
+                                mode=MODES[(index+repeat)%4];client=ControlTransport(mode)
+                                try:
+                                    for i in range(100):
+                                        t=time.perf_counter_ns();response=client(uri+'/control',{'action':'resume'})
+                                        trials.append({'round':repeat+1,'mode':mode,'index':i,'rtt_ms':(time.perf_counter_ns()-t)/1e6,
+                                                       'idle':not response['running'] and not response['paused']})
+                                        if not trials[-1]['idle']:raise AssertionError('Transport test found active generation')
+                                finally:client.close()
+                                atomic_json(block/'transport-trials.json',trials)
+                    elif args.phase in ('pause','pause-direct'):
                         warmup=take(items[0],'warmup')
                         idle=[]
                         for _ in range(100):
@@ -234,6 +255,8 @@ def main():
                 state['completed'].append(block.name);atomic_json(args.output_dir/'status.json',state)
         state.update(success=True,finished_utc=datetime.now(timezone.utc).isoformat())
     except BaseException as exc:state.update(success=False,error=f'{type(exc).__name__}: {exc}');raise
-    finally:atomic_json(args.output_dir/'status.json',state)
+    finally:
+        if control_client is not None:control_client.close()
+        atomic_json(args.output_dir/'status.json',state)
 
 if __name__=='__main__':main()
