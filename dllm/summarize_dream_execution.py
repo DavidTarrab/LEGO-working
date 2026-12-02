@@ -162,7 +162,11 @@ def profile_sqlite(path,expected_requests=4):
                     'gpu_envelope_ms':(max(r['end'] for r in acts)-min(r['start'] for r in acts))/1e6})
             requests_out.append({'sequence':sequence,'nvtx_request_ms':(request['end']-request['start'])/1e6})
     fs=[r for r in forwards if r['request_sequence']>1]
-    runtime_names=[strings.get(r[0],'') for r in db.execute('select nameId from CUPTI_ACTIVITY_KIND_RUNTIME')]
+    runtime_rows=[dict(r) for r in db.execute('select * from CUPTI_ACTIVITY_KIND_RUNTIME')]
+    runtime_names=[strings.get(r['nameId'],'') for r in runtime_rows]
+    measured_runtime=[strings.get(r['nameId'],'') for r in runtime_rows
+                      if 'start' in r and any(q['label']!='request:1' and q['start']<=r['start'] and r['end']<=q['end']
+                                            for q in requests)]
     groups={}
     for r in kernels:groups.setdefault(r['name'],[]).append((r['end']-r['start'])/1e6)
     copy_groups={}
@@ -184,6 +188,7 @@ def profile_sqlite(path,expected_requests=4):
         'copy_only_chunk_gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in chunks if not r['kernel_count']]),
         'graph_kernel_count':sum(bool(r.get('graphId')) for r in kernels),
         'cuda_graph_launch_calls_full_trace':sum('cudaGraphLaunch' in s for s in runtime_names),
+        'cuda_graph_launch_calls_measured_requests':sum('cudaGraphLaunch' in s for s in measured_runtime),
         'cuda_graph_instantiate_calls_full_trace':sum('cudaGraphInstantiate' in s for s in runtime_names),
         'scope':'Three requests after one warmup, profiled/node graph tracing, not benchmark timings',
         'sqlite_sha256':sha(path)}
