@@ -31,14 +31,22 @@ def datasets():
     return {name:{**shared,'split':name,'generation_seed':91399,'cases':rows} for name,rows in [('calibration',calibration),('heldout',held)]}
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output-dir',type=Path,required=True);args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output-dir',type=Path,required=True)
+    p.add_argument('--three-shot',action='store_true',help='Additional track with three common calibration demonstrations; preserves v3')
+    args=p.parse_args()
     values=datasets()
+    suffix='v4_three_shot' if args.three_shot else 'v3'
+    if args.three_shot:
+        examples=[next(r for r in values['calibration']['cases'] if r['expected_action']==a) for a in ('retreat','attack','dodge')]
+        for workload in values.values():
+            workload.update(prompt_variant='three-shared-calibration-examples-v1',
+                calibration_example_ids=[r['id'] for r in examples],calibration_examples=[r['state'] for r in examples])
     for name in values:
-        path=args.output_dir/f'fighter_controlled_{name}_v3.json'
+        path=args.output_dir/f'fighter_controlled_{name}_{suffix}.json'
         if path.exists():raise ValueError('Preserve frozen workload '+path.name)
     args.output_dir.mkdir(parents=True,exist_ok=True)
     for name,value in values.items():
-        path=args.output_dir/f'fighter_controlled_{name}_v3.json'
+        path=args.output_dir/f'fighter_controlled_{name}_{suffix}.json'
         with path.open('x',encoding='utf-8') as file:json.dump(value,file,indent=2);file.write('\n')
 
 if __name__=='__main__':main()

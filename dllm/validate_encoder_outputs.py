@@ -16,20 +16,22 @@ def main():
     p.add_argument('--binary',type=Path,required=True);p.add_argument('--stock-binary',type=Path,required=True)
     p.add_argument('--model',type=Path,required=True);p.add_argument('--cache-dir',required=True)
     p.add_argument('--output-dir',type=Path,required=True)
+    p.add_argument('--tokens',type=int,default=35);p.add_argument('--steps',type=int,default=35)
+    p.add_argument('--workload-file',type=Path,default=Path(__file__).parent/'workloads/fighter_controlled_calibration_v3.json')
     args=p.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     status={'success':None,'phase':'stock-reference'};atomic_json(args.output_dir/'status.json',status)
     try:
         source=source_manifest()
         if source['dirty']:raise ValueError('Commit validation source first')
-        workload,digest=load_workload(Path(__file__).parent/'workloads/fighter_controlled_calibration_v3.json')
-        options={'cache_dir':args.cache_dir,'tokens':35,'steps':35,'flash_attention':'off'}
-        atomic_json(args.output_dir/'config.json',{'source':source,'workload_sha256':digest,'tokens':35,'steps':35,
+        workload,digest=load_workload(args.workload_file)
+        options={'cache_dir':args.cache_dir,'tokens':args.tokens,'steps':args.steps,'flash_attention':'off'}
+        atomic_json(args.output_dir/'config.json',{'source':source,'workload_sha256':digest,'tokens':args.tokens,'steps':args.steps,
             'promotion_rule':'Every calibration canvas ID must match stock; actual-logit sampler, rendered/raw path and controls must pass. No held-out access.',
             'scope':'Numerical/control validation with diagnostic host timings; not final paired performance'})
         references=[]
         with native_server(args.stock_binary,args.model,args.output_dir/'stock',**options) as (uri,health):
             for case in workload['cases']:
-                response=http_json(uri+'/completion',{'prompt':case['prompt'],'n_predict':35,'steps':35})
+                response=http_json(uri+'/completion',{'prompt':case['prompt'],'n_predict':args.tokens,'steps':args.steps})
                 references.append(response)
                 atomic_json(args.output_dir/'stock-responses.json',references)
         summaries=[]
@@ -44,7 +46,7 @@ def main():
                 atomic_json(args.output_dir/(mode+'-probes.json'),probes)
                 rows=[]
                 for case,reference in zip(workload['cases'],references):
-                    body={'prompt':case['prompt'],'n_predict':35,'steps':35,'logits_mode':mode}
+                    body={'prompt':case['prompt'],'n_predict':args.tokens,'steps':args.steps,'logits_mode':mode}
                     start=time.perf_counter_ns();response=http_json(uri+'/completion',body);elapsed=(time.perf_counter_ns()-start)/1e6
                     matches=response['diffusion']['canvas_ids']==reference['diffusion']['canvas_ids']
                     row={'case_id':case['id'],'response':response,'stock_canvas_match':matches,
@@ -55,10 +57,10 @@ def main():
                 raw=rows[0]['response']['diffusion']['canvas_ids']
                 rendered=http_json(uri+'/tokenize',{'prompt':workload['cases'][0]['prompt']})
                 repeated=http_json(uri+'/completion',{'prompt':rendered['formatted_prompt'],'prompt_format':'rendered-instruct-template',
-                    'n_predict':35,'steps':35,'logits_mode':mode})
+                    'n_predict':args.tokens,'steps':args.steps,'logits_mode':mode})
                 rendered_match=repeated['diffusion']['canvas_ids']==raw
                 if not rendered_match:raise AssertionError('Rendered/raw native paths differ')
-                controls=controlled(uri,{'prompt':workload['cases'][0]['prompt'],'n_predict':35,'steps':35,'logits_mode':mode},raw)
+                controls=controlled(uri,{'prompt':workload['cases'][0]['prompt'],'n_predict':args.tokens,'steps':args.steps,'logits_mode':mode},raw)
                 atomic_json(args.output_dir/(mode+'-control-checks.json'),controls)
                 expected_rows=(sum(rows[0]['response']['diffusion']['logits_rows_per_forward']))
                 actual_bytes=rows[0]['response']['diffusion']['logical_logit_readback_bytes']
