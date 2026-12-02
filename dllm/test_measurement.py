@@ -10,6 +10,14 @@ from measure_http import game_origin, validate_warmup_record
 
 
 class MeasurementTests(unittest.TestCase):
+    def test_arrival_case_trace_is_balanced_reproducible_and_preserves_legacy_default(self):
+        from measure_http import arrival_case_order
+        self.assertEqual(arrival_case_order(8,3),[0,1,2,0,1,2,0,1])
+        order=arrival_case_order(18,6,1729)
+        self.assertEqual(order,arrival_case_order(18,6,1729))
+        self.assertNotEqual(order,arrival_case_order(18,6,1730))
+        for index in range(0,18,6):self.assertEqual(sorted(order[index:index+6]),list(range(6)))
+
     def test_fixed_deadline_does_not_shrink_when_offered_rate_exceeds_service(self):
         from measure_http import measure
         clock=SimpleNamespace(frequency=1000,ticks=0)

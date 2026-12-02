@@ -15,6 +15,7 @@ import json
 import math
 import os
 from pathlib import Path
+import random
 import time
 from urllib.request import Request, urlopen
 
@@ -47,6 +48,17 @@ class QpcClock:
 
 def arrival_ticks(index: int, apm: int, frequency: int) -> int:
     return index * 60 * frequency // apm
+
+
+def arrival_case_order(count,case_count,seed=None):
+    """Predetermined balanced cycles; never depend on which requests complete."""
+    if count<0 or case_count<1:raise ValueError('Invalid offered-case dimensions')
+    rng=random.Random(seed);order=[]
+    while len(order)<count:
+        block=list(range(case_count))
+        if seed is not None:rng.shuffle(block)
+        order.extend(block)
+    return order[:count]
 
 
 def http_json(uri, value=None, timeout=300):
@@ -173,6 +185,10 @@ def measure(args):
         utc = anchor_utc - timedelta(seconds=(anchor_qpc - origin) / clock.frequency)
         end = origin + args.seconds * clock.frequency
         timing_source = health.get("timing_source", "server-reported")
+        offered = math.ceil(args.seconds * args.apm / 60)
+        case_seed=getattr(args,'case_order_seed',None)
+        case_indices=arrival_case_order(offered,len(plan['cases']),case_seed)
+        arrival_cases=[plan['cases'][index] for index in case_indices]
         model = health.get("model")
         model_info = model if isinstance(model, dict) else {}
         config = {"baseline": "external-process", "timing_source": timing_source,
@@ -191,6 +207,7 @@ def measure(args):
                   "response_evaluator_version":('4.0-controlled' if plan['workload_contract']==CONTROLLED_CONTRACT else EVALUATOR_VERSION if plan['workload_contract']==CONTRACT else
                                                 '1' if plan['workload_contract'] else None),
                   "parallel_requests": 1, "cache_prompt": False, "server_health": health,
+                  "case_order_seed":case_seed,"offered_case_ids":[case['case_id'] for case in arrival_cases],
                   "source": source_manifest(), "start_utc": utc.isoformat(),
                   "warmup_actions": args.warmup + external_warmups,
                   "client_warmup_actions": args.warmup, "external_warmup_actions": external_warmups,
@@ -202,7 +219,6 @@ def measure(args):
         window = {"start_qpc_ticks": str(origin), "qpc_frequency": clock.frequency,
                   "start_utc": utc.isoformat(), "complete": False}
         atomic_json(args.output_dir / "measurement.json", window)
-        offered = math.ceil(args.seconds * args.apm / 60)
         index, missed, completed, deadline_misses = 0, 0, 0, 0
         valid_count,valid_on_time,complete_count,complete_on_time,eos_count=0,0,0,0,0
         case_counts={case['case_id']:0 for case in plan['cases']}
@@ -218,7 +234,7 @@ def measure(args):
             writer = csv.DictWriter(csv_file, fieldnames=fields)
             writer.writeheader()
             while index < offered:
-                case=plan['cases'][index%len(plan['cases'])]
+                case=arrival_cases[index]
                 scheduled = origin + arrival_ticks(index, args.apm, clock.frequency)
                 remaining = (scheduled - clock.now()) / clock.frequency
                 if remaining > 0:
@@ -226,7 +242,7 @@ def measure(args):
                 dispatch = clock.now()
                 if dispatch >= end:
                     while index < offered:
-                        arrivals.write(json.dumps({"arrival": index, "case_id":plan['cases'][index%len(plan['cases'])]['case_id'],"outcome": "skipped-end-window"}) + "\n")
+                        arrivals.write(json.dumps({"arrival": index, "case_id":arrival_cases[index]['case_id'],"outcome": "skipped-end-window"}) + "\n")
                         index += 1
                         missed += 1
                     break
@@ -273,7 +289,7 @@ def measure(args):
                 arrivals.write(json.dumps({"arrival": index,"case_id":case['case_id'],"response_valid":check['valid'], "outcome": "completed", "deadline_missed": latency > deadline}) + "\n")
                 index += 1
                 while index < offered and origin + arrival_ticks(index, args.apm, clock.frequency) < clock.now():
-                    arrivals.write(json.dumps({"arrival": index,"case_id":plan['cases'][index%len(plan['cases'])]['case_id'], "outcome": "skipped-busy"}) + "\n")
+                    arrivals.write(json.dumps({"arrival": index,"case_id":arrival_cases[index]['case_id'], "outcome": "skipped-busy"}) + "\n")
                     index += 1
                     missed += 1
                 arrivals.flush()
@@ -328,6 +344,7 @@ def main():
     parser.add_argument("--apm", type=int, default=100)
     parser.add_argument("--deadline-ms",type=float,help="Fixed application deadline independent of offered APM; omission preserves historical arrival-period deadlines")
     parser.add_argument("--template-date",help="Freeze optional model-template date_string for reproducible rendered prompts")
+    parser.add_argument("--case-order-seed",type=int,help="Shuffle each balanced case cycle using a fixed arrival-independent seed")
     parser.add_argument("--tokens", type=int, default=16)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--prompt", default=VALIDATION_PROMPT)

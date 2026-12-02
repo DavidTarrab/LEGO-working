@@ -81,16 +81,28 @@ def main():
     parser.add_argument('--tokens',type=int,default=64)
     parser.add_argument('--steps',type=int,default=64)
     parser.add_argument('--flash-attention',choices=['auto','on','off'],default='off')
+    parser.add_argument('--logits-mode',choices=['full-sequence','canvas','masked'],default='full-sequence')
+    parser.add_argument('--encoder-validation',type=Path)
     args=parser.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     status={'success':None,'phase':'portable-native-tests'}
     atomic_json(args.output_dir/'status.json',status)
     try:
         source=source_manifest()
         if source['dirty']:raise ValueError('Commit the source before collecting native validation')
+        encoder_gate=None
+        if args.logits_mode!='full-sequence':
+            if not args.encoder_validation:raise ValueError('Selective outputs require completed stock-output qualification')
+            ready=json.loads((args.encoder_validation/'status.json').read_text())
+            launch=json.loads((args.encoder_validation/'adapted/server-launch.json').read_text())
+            if ready['success'] is not True or launch['executable_sha256']!=sha(args.binary) or launch['model_weight_sha256']!=sha(args.model):
+                raise ValueError('Encoder qualification does not bind the selected binary/model')
+            encoder_gate=next((r for r in ready['modes'] if r['mode']==args.logits_mode),None)
+            if not encoder_gate or encoder_gate['qualified_as_output_equivalent_optimization'] is not True:
+                raise ValueError('Selected encoder mode failed stock-output equivalence')
         subprocess.run([str(args.binary.with_name('lego-diffusion-sampler-test.exe'))],check=True)
         from transformers import AutoTokenizer
         tokenizer=AutoTokenizer.from_pretrained(MODEL_ID,revision=MODEL_REVISION,cache_dir=args.cache_dir,local_files_only=True,trust_remote_code=True)
-        options={'cache_dir':args.cache_dir,'tokens':args.tokens,'steps':args.steps,'flash_attention':args.flash_attention}
+        options={'cache_dir':args.cache_dir,'tokens':args.tokens,'steps':args.steps,'flash_attention':args.flash_attention,'logits_mode':args.logits_mode}
         cpu=[]
         status['phase']='cpu-reference-probes';atomic_json(args.output_dir/'status.json',status)
         with native_server(args.binary,args.model,args.output_dir/'cpu-reference',cpu_only=True,**options) as (uri,health):
@@ -148,6 +160,7 @@ def main():
                 'tokens':args.tokens,'steps':args.steps,'model_weight_sha256':sha(args.model),'executable_sha256':sha(args.binary),
                 'build':json.loads((args.binary.parent/'build-info.json').read_text(encoding='utf-8-sig')),
                 'tokenizer_cases':len(tokenizer_checks),'numerical_checks':numeric,'sampler_logit_checks':sampler_checks,'controls':controls,
+                'encoder_output_qualification':encoder_gate,
                 'workload_sha256':workload_hash,'cuda_graphs_requested':True,'quality_qualified':False,
                 'scope':'Native conversion/tokenizer/numerical/control validation; response quality and game admission remain separate'})
         status.update(success=True,phase='complete')
