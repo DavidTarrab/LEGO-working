@@ -21,6 +21,11 @@ accepted on 96 states, a point-estimate gate; report its Wilson interval too.
 
 ## Required sequence
 
+Current measured outcomes and explicit failed quality gates are in
+[the results report](CONTROLLED_BASELINE_RESULTS_2026-12-02.md). Do not retune the
+inspected held-out suite or rerun the completed matrix merely for documentation
+or game-control changes. Use a verified continuation freeze when appropriate.
+
 1. Verify original weight/conversion provenance with `prepare_ar_gguf.py` and
    `quantize_llada_gguf.py`. Both primary artifacts use stock Q4_K_M without an
    importance matrix. Preserve exact source/weight hashes and the explicitly
@@ -132,6 +137,18 @@ continues to describe the legacy launcher. The old private admin convenience
 helper selects historical 64-position/DLL-bound gates and must not be reused for
 this baseline. Windows script-policy errors can be handled by invoking the new
 prepared helper through `powershell.exe -NoProfile -ExecutionPolicy Bypass -File`.
+
+Before building a newly prepared survival sample, run
+`tools/Repair-LegoSurvivalNavigation.ps1 -OutputDirectory NEW_PRIVATE_DIRECTORY`
+under the normal Windows profile. It runs a hidden NullRHI Python commandlet,
+backs up all four reviewed foliage assets before mutation, retains their
+geometry settings, and enables their existing navigation objects in client
+cooks. `Build-LegoSurvival.ps1` requires the successful repair record, exact four
+asset hashes and current repair-script hash. Resaving alone does not fix the
+client-stripping flags; an attempted editor-default preload was ineffective and
+was reverted. Do not disable navigation globally to suppress the errors. Runtime
+logs and fresh same-package foreground/scene checks must confirm the repair.
+Keep all modified licensed assets, backups and raw commandlet logs private.
 
 Unrestricted contention is distinct from manual pausing and admission controlled
 by rendering. Native diffusion currently pauses at synchronized denoising-step
