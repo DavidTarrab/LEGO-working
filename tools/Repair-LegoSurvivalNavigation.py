@@ -2,7 +2,7 @@
 
 Only run against a prepared private SurvivalBenchmark project. Set
 LEGO_NAV_REPAIR_OUTPUT to a NEW private evidence directory, and enable the
-PythonScriptPlugin and EditorScriptingUtilities plugins for this commandlet.
+PythonScriptPlugin for this commandlet. Saving uses UnrealEd's built-in API.
 Backups, exact input/output hashes and terminal status are mandatory. This repairs
 client stripping, not navigation geometry or the map's baked navigation mesh.
 """
@@ -65,7 +65,7 @@ def main():
         # Validate and back up every target before the first asset mutation.
         for relative, file, mesh, nav, row in pending:
             nav.set_editor_property('bCreateOnClient', True)
-            if not unreal.EditorAssetLibrary.save_loaded_asset(mesh, only_if_is_dirty=False):
+            if not unreal.EditorLoadingAndSavingUtils.save_packages([mesh.get_outermost()], only_dirty=False):
                 raise ValueError('Save failed: ' + relative)
             if nav.get_editor_property('bCreateOnClient') is not True or nav.get_editor_property('bGatherConvexGeometry') is not False:
                 raise ValueError('Post-save navigation settings differ: ' + relative)
