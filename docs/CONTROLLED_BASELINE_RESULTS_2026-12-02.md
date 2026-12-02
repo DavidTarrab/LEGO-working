@@ -245,12 +245,19 @@ Two contradictory gamepad axis mappings were removed with exact source-hash
 guards. A new package and fresh same-package visibility/scene gates are required
 before formal capture; v4 qualification does not qualify the corrected binary.
 
-Four inherited foliage NavCollision cooked-data errors also need verification
-after asset resave/recook. Licensed assets/backups remain private. A successful
-editor exit alone is insufficient: resave can skip assets because a source engine
-has changelist zero. The retry explicitly checks all four requested resaves.
-Inherited SetReplicates warnings remain a separate startup issue. The moving
-camera and controlled clock/player do not establish deterministic enemy AI.
+Four inherited foliage NavCollision cooked-data errors were traced to those
+assets' `bCreateOnClient=false`: cooking strips their navigation objects, and
+standalone loading creates new objects without cooked data. Resave/recook and an
+editor-default initialization attempt both failed; the latter was reverted.
+Read-only Unreal probes confirmed the flags. The targeted repair enables client
+retention of all four existing objects while preserving
+`bGatherConvexGeometry=false`; all assets are backed up and input/output hashes
+recorded before saving. Packaging now checks the repair, exact asset set/hashes
+and repair-script hash. The fresh v7 minimized-start check passes with none of
+the four runtime navigation errors or duplicate input-axis warnings. Positive
+foreground/scene requalification is still required for v7. Licensed assets and
+backups remain private. Inherited SetReplicates warnings remain separate. The
+moving camera and controlled clock/player do not establish deterministic AI.
 
 There is **no new qualified game frame capture and no renderer-controlled
 diffusion admission** in these standalone results. ETW capture requires Windows
@@ -264,7 +271,7 @@ diagnostic runs. A short integration pilot must pass before the full game matrix
 
 1. **Finish the corrected game package and qualify it.** Preserve failed build
    logs, verify input disabling and actual scene/map/resolution, check the four
-   NavCollision errors, rerun minimized/foreground/injected-loss/visual/load
+   resolved NavCollision errors, rerun foreground/injected-loss/visual/load
    gates for the new package, and bind all package files. Use fresh user readiness
    immediately before visible checks. Do not silently reuse v4 evidence.
 2. **Run an elevated unrestricted capture pilot.** Freeze new plans against the
@@ -330,7 +337,15 @@ Model C++ adaptation source is `5d94c39`. The later game-control source
 New capture freezes must explicitly prove that continuation rather than amending
 the measured configuration.
 
-Game raw roots are `runs/survival-20261202/focus-positive-02`, `scene-02`, and
-`input-control-build-01/-02`. Build-01 failed before compilation because the
-sandbox account cannot load Unreal AutomationTool. Normal-profile retry is
-separate; package/scene success must be established from its terminal evidence.
+Game raw roots are under `runs/survival-20261202/`: `focus-positive-02`,
+`scene-02`, `input-control-build-01/-02`, `navigation-cook-build-01`,
+`navigation-inspection-01/-02/-03`, `navigation-client-repair-01/-02`,
+`navigation-client-cook-build-01`, and `focus-v5-negative-01`,
+`focus-v6-negative-01`, `focus-v7-negative-01`. Build01 failed before compilation
+because the sandbox account cannot load Unreal AutomationTool. Repair01 failed
+before script execution because optional EditorScriptingUtilities was unbuilt;
+the successful repair uses built-in UnrealEd saving instead. Inspection02 failed
+on Python property naming; the explicit Unreal property-name probe succeeds.
+All failures remain, and the ineffective editor preload is removed from source.
+v7 built successfully with repaired assets and passed minimized-start rejection;
+fresh positive/scene evidence is required before elevated frame capture.

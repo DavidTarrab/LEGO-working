@@ -1,5 +1,19 @@
 # Diffusion implementation record
 
+### Navigation repair confirmed in packaged startup: 2 December
+
+v5 resave and v6 editor-default preload did not fix the four foliage navigation
+errors; both raw diagnostics remain, and the ineffective preload was reverted.
+Read-only probe03 found bCreateOnClient=false on all four existing objects,
+with bGatherConvexGeometry=false. The new repair backs up all targets before
+mutation, enables client retention, preserves geometry settings and records all
+hashes. Build guards require the successful repair and exact assets/script.
+v7 built and passed minimized-start rejection with zero NavCollision errors and
+zero duplicate-axis warnings. Fresh positive/scene checks are pending user
+readiness. No FPS or renderer-admission claim follows. The private raw roots,
+failed optional-plugin/reflection probes and reproduction steps are in the
+results report/runbook; licensed assets remain unpublished.
+
 ### Completed standalone matrix and corrected game build: 2 December
 
 The detailed [controlled baseline report](CONTROLLED_BASELINE_RESULTS_2026-12-02.md)
