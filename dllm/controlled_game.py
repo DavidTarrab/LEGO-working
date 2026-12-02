@@ -22,6 +22,14 @@ def package_bindings(game):
             if p.is_file() and p.suffix.lower() in ('.pak','.exe','.dll','.ini')}
 
 
+def verify_model_control(first,second):
+    verify_offered_pair(first,second)
+    for key in ('tokens','diffusion_steps','template_date','workload_sha256','workload_contract',
+                'response_evaluator_version','request_plan','prompt_format','warmup_actions','cache_prompt',
+                'parallel_requests','timing_source'):
+        if first.get(key)!=second.get(key):raise ValueError('Matched model control differs: '+key)
+
+
 def prepare(args):
     frozen=verify_frozen(args.frozen_dir,allow_publication_revision=True)
     quality=read(args.qualification/'status.json')
@@ -42,6 +50,8 @@ def prepare(args):
     selected=next((r for r in scene['completed'] if r['case']==f'scale-{args.screen_percentage}'),None)
     if not selected or not selected['focus']['eligible']:
         raise ValueError('Selected render load lacks a complete foreground qualification')
+    if selected['native_window'].get('player_input_processing_disabled') is not True:
+        raise ValueError('Game still processes gameplay input; qualify the corrected input-disabled package')
     args.output_dir.mkdir(parents=True,exist_ok=False)
     plan={'source':require_clean(),'frozen_dir':str(args.frozen_dir.resolve()),'frozen_sha256':sha(args.frozen_dir/'frozen.json'),
           'quality':quality,'quality_failure_diagnostic':args.quality_failure_diagnostic,
@@ -118,7 +128,7 @@ def run(args):
                 if cell['architecture']=='native':capture_options['DiffusionSteps']=frozen['native']['steps']
                 powershell('Run-LegoExternalTrial.ps1',capture_options,block/'capture.log')
                 trial=block/'concurrent/trial'
-                actual=read(trial/'llm/external/config.json');verify_offered_pair(model_config,actual)
+                actual=read(trial/'llm/external/config.json');verify_model_control(model_config,actual)
                 if previous and previous['pair']==cell['pair']:verify_offered_pair(previous['client'],actual)
                 previous={'pair':cell['pair'],'client':actual}
                 meta=read(trial/'experiment.json')

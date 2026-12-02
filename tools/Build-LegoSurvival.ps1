@@ -8,6 +8,10 @@ $archive=[IO.Path]::GetFullPath($ArchiveDirectory)
 if (Test-Path -LiteralPath $archive) {throw 'Choose a new archive; preserve earlier binaries and failures.'}
 if (!(Test-Path -LiteralPath (Join-Path $ProjectDirectory 'lego-source.json'))) {throw 'Prepare the reviewed workload first.'}
 $manifest=Get-Content -LiteralPath (Join-Path $ProjectDirectory 'lego-source.json') -Raw | ConvertFrom-Json
+if ($manifest.input_config_sha256 -ne '92490B2166EDAFC687F9AB5357D9D4EF4FD1E5CFB1F4D1BE9B3793F2443B6F40' -or
+    (Get-FileHash -LiteralPath (Join-Path $ProjectDirectory 'Config\DefaultInput.ini')).Hash -ne $manifest.input_config_sha256) {
+    throw 'Prepare/update the reviewed non-duplicated input mapping before packaging.'
+}
 if ($manifest.frozen_clock_source_sha256 -ne '6370848F965C96B16B0437164A103C937AA1B33102E0ADB2C7DF98FA66E67362' -or
     (Get-FileHash -LiteralPath (Join-Path $ProjectDirectory 'Source\SurvivalGame\Private\World\SGameState.cpp')).Hash -ne $manifest.frozen_clock_source_sha256) {
     throw 'Prepare/update the reviewed frozen-clock guard before packaging.'

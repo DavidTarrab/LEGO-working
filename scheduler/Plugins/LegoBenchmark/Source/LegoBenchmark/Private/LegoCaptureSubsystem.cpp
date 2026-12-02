@@ -109,10 +109,14 @@ void ULegoCaptureSubsystem::HoldGameState()
     }
     if (auto* PC = GetWorld()->GetFirstPlayerController())
     {
+        // Focus clicks must not fire weapons, jump, or alter the replay state.
+        // Move/look ignores alone leave those other bindings enabled.
+        PC->DisableInput(PC);
         if (!PC->IsMoveInputIgnored()) PC->SetIgnoreMoveInput(true);
         if (!PC->IsLookInputIgnored()) PC->SetIgnoreLookInput(true);
         if (auto* Pawn = PC->GetPawn())
         {
+            Pawn->DisableInput(PC);
             Pawn->SetCanBeDamaged(false);
             SetFloat(Pawn, TEXT("Health"), 100);
         }
@@ -221,7 +225,10 @@ void ULegoCaptureSubsystem::SaveWindow(bool Complete)
     Data->SetStringField(TEXT("camera_initial_rotation"), CameraRotation.ToString());
     Data->SetNumberField(TEXT("camera_fov_degrees"), CameraFOV);
     Data->SetNumberField(TEXT("camera_yaw_degrees_per_second"), YawRate);
-    Data->SetBoolField(TEXT("player_input_locked"), true);
+    auto* PC = GetWorld()->GetFirstPlayerController();
+    const bool bInputDisabled = PC && !PC->InputEnabled();
+    Data->SetBoolField(TEXT("player_input_processing_disabled"), bInputDisabled);
+    Data->SetBoolField(TEXT("player_input_locked"), bInputDisabled && PC->IsMoveInputIgnored() && PC->IsLookInputIgnored());
     Data->SetBoolField(TEXT("player_health_held"), true);
     if (auto* C = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
         Data->SetNumberField(TEXT("screen_percentage"), C->GetFloat());

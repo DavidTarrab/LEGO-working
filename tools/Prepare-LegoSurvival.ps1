@@ -25,6 +25,25 @@ function Protect-FrozenClock([string]$Root) {
     [IO.File]::WriteAllBytes($file,$bytes)
     return $patched
 }
+function Protect-BenchmarkInput([string]$Root) {
+    $file=Join-Path $Root 'Config\DefaultInput.ini'
+    $original='A801974D599ADCCE5DE24A70476775714D2BFD50D36D18D6CF008834E0B9C48D'
+    $patched='92490B2166EDAFC687F9AB5357D9D4EF4FD1E5CFB1F4D1BE9B3793F2443B6F40'
+    $actual=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    if ($actual -eq $patched) {return $patched}
+    if ($actual -ne $original) {throw 'Input settings independently modified; refusing to overwrite them.'}
+    $text=[IO.File]::ReadAllText($file)
+    foreach($axis in @(@('MoveForward','Gamepad_LeftY'),@('MoveRight','Gamepad_LeftX'))) {
+        $line='+AxisMappings=(AxisName="'+$axis[0]+'",Scale=-1.000000,Key='+$axis[1]+')'
+        $text=$text.Replace($line+"`r`n",'')
+    }
+    $bytes=[Text.UTF8Encoding]::new($false).GetBytes($text)
+    $hash=[Security.Cryptography.SHA256]::Create()
+    try {$expected=[BitConverter]::ToString($hash.ComputeHash($bytes)).Replace('-','')} finally {$hash.Dispose()}
+    if ($expected -ne $patched) {throw 'Input patch did not produce the reviewed hash.'}
+    [IO.File]::WriteAllBytes($file,$bytes)
+    return $patched
+}
 if (Test-Path -LiteralPath $ProjectDirectory) {
     if (!$UpdateController) {throw 'Choose a new project directory; existing work is preserved.'}
     $manifestPath=Join-Path $ProjectDirectory 'lego-source.json'
@@ -34,6 +53,9 @@ if (Test-Path -LiteralPath $ProjectDirectory) {
         if ((Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne $entry.Value) {throw 'Controller was independently modified; refusing to overwrite it.'}
     }
     $clockHash=Protect-FrozenClock $ProjectDirectory
+    $inputHash=Protect-BenchmarkInput $ProjectDirectory
+    $manifest | Add-Member -NotePropertyName input_config_sha256 -NotePropertyValue $inputHash -Force
+    if ($manifest.modifications -notcontains 'Contradictory gamepad axis mappings removed') {$manifest.modifications+=@('Contradictory gamepad axis mappings removed')}
     $manifest | Add-Member -NotePropertyName frozen_clock_source_sha256 -NotePropertyValue $clockHash -Force
     if ($manifest.modifications -notcontains 'Frozen-clock HUD countdown guard') {$manifest.modifications+=@('Frozen-clock HUD countdown guard')}
     Copy-Item -LiteralPath (Join-Path $legoRoot 'scheduler\Plugins\LegoBenchmark') -Destination (Join-Path $ProjectDirectory 'Plugins') -Recurse -Force
@@ -53,6 +75,7 @@ $dirty=& git -c $trust -C $UpstreamDirectory status --porcelain
 if ($LASTEXITCODE -or $dirty) {throw 'Preserve an unmodified upstream sample checkout.'}
 Copy-Item -LiteralPath (Join-Path $UpstreamDirectory 'SurvivalGame') -Destination $ProjectDirectory -Recurse
 $clockHash=Protect-FrozenClock $ProjectDirectory
+$inputHash=Protect-BenchmarkInput $ProjectDirectory
 $plugins=Join-Path $ProjectDirectory 'Plugins'
 $null=New-Item -ItemType Directory -Force -Path $plugins
 Copy-Item -LiteralPath (Join-Path $legoRoot 'scheduler\Plugins\LegoBenchmark') -Destination $plugins -Recurse
@@ -72,7 +95,7 @@ Get-ChildItem (Join-Path $legoRoot 'scheduler\Plugins\LegoBenchmark') -Recurse -
 }
 @{source_repository='https://github.com/tomlooman/EpicSurvivalGame';source_revision=$revision;
   engine='4.27';map='/Game/Maps/Landscape_Map';plugin_source_sha256=$hashes;
-  frozen_clock_source_sha256=$clockHash;
-  modifications=@('Offline Null subsystem','Landscape default map','LEGO capture plugin','Frozen-clock HUD countdown guard');
+  frozen_clock_source_sha256=$clockHash;input_config_sha256=$inputHash;
+  modifications=@('Offline Null subsystem','Landscape default map','LEGO capture plugin','Frozen-clock HUD countdown guard','Contradictory gamepad axis mappings removed');
   assets_published=$false} | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $ProjectDirectory 'lego-source.json') -Encoding UTF8
 Write-Host "Prepared survival workload: $ProjectDirectory"

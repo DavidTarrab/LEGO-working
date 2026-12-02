@@ -132,6 +132,8 @@ try:
             raise RuntimeError('Actual viewport differs from requested resolution')
         if window.get('pawn_count_at_write',0)<1 or window.get('actor_count_at_write',0)<2:
             raise RuntimeError('Expected populated game scene/player not observed')
+        if window.get('player_input_processing_disabled') is not True or window.get('player_input_locked') is not True:
+            raise RuntimeError('Gameplay input processing is not disabled; focus clicks could alter the workload')
         if diagnostic and not screenshot:
             raise RuntimeError('No foreground game-client image retained for visual review')
         js="import fs from 'node:fs';import {auditWindowFocus} from './tools/Audit-LegoExternalBatch.mjs';const d=process.argv[1];const w=JSON.parse(fs.readFileSync(d+'/render/measurement.json','utf8').trimStart());console.log(JSON.stringify(auditWindowFocus(d,w,w,{requireNativeGate:true})));"
