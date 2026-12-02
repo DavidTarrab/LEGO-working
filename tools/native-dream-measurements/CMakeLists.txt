@@ -4,6 +4,7 @@ foreach(required LEGO_LLAMA_SOURCE LEGO_PRIMARY_BUILD LEGO_GENERATED_SOURCE LEGO
   if(NOT DEFINED ${required})
     message(FATAL_ERROR "Missing ${required}")
   endif()
+  file(TO_CMAKE_PATH "${${required}}" ${required})
 endforeach()
 add_executable(lego-dream-measurements "${LEGO_GENERATED_SOURCE}/LegoDiffusionWorker.cpp")
 target_compile_features(lego-dream-measurements PRIVATE cxx_std_17)

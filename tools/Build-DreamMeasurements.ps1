@@ -11,14 +11,20 @@ $python=Join-Path $legoStorage 'toolchains/python312/python.exe'
 & $python (Join-Path $PSScriptRoot 'native-dream-measurements/generate.py') --primary (Join-Path $PSScriptRoot 'native-diffusion') --output $generated
 if($LASTEXITCODE){throw 'Instrumentation generation failed'}
 $vs=$env:LEGO_VS_ROOT
-$cmake=Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe'
-$ninja=Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe'
-$vcvars=Join-Path $vs 'VC/Auxiliary/Build/vcvars64.bat'
+$cmake=Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
+$ninja=Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe'
+$vcvars=Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+foreach($tool in @($cmake,$ninja,$vcvars)){if(!(Test-Path -LiteralPath $tool)){throw "Build tool missing: $tool"}}
 $bin=Join-Path $build 'bin'
 $configure='"{0}" -S "{1}" -B "{2}" -G Ninja -DCMAKE_MAKE_PROGRAM="{3}" -DCMAKE_BUILD_TYPE=Release -DLEGO_LLAMA_SOURCE="{4}" -DLEGO_PRIMARY_BUILD="{5}" -DLEGO_GENERATED_SOURCE="{6}" -DLEGO_NVTX_INCLUDE_DIR="{7}" -DLEGO_BINARY_DIR="{8}"' -f $cmake,(Join-Path $PSScriptRoot 'native-dream-measurements'),(Join-Path $build 'compile'),$ninja,(Join-Path $legoStorage 'llama-upstream'),$PrimaryBuild,$generated,$NvtxInclude,$bin
-& cmd.exe /d /c ('""{0}" >nul && {1} 2>&1"' -f $vcvars,$configure)
+Write-Verbose $configure
+$configureBatch=Join-Path $build 'configure.cmd'
+@('@echo off',('call "{0}" >nul' -f $vcvars),'if errorlevel 1 exit /b %errorlevel%',$configure,'exit /b %errorlevel%') | Set-Content -LiteralPath $configureBatch -Encoding ASCII
+& cmd.exe /d /c $configureBatch
 if($LASTEXITCODE){throw 'Diagnostic configuration failed'}
-& cmd.exe /d /c ('""{0}" >nul && "{1}" --build "{2}" --parallel 2 2>&1"' -f $vcvars,$cmake,(Join-Path $build 'compile'))
+$compileBatch=Join-Path $build 'compile.cmd'
+@('@echo off',('call "{0}" >nul' -f $vcvars),'if errorlevel 1 exit /b %errorlevel%',('"{0}" --build "{1}" --parallel 2' -f $cmake,(Join-Path $build 'compile')),'exit /b %errorlevel%') | Set-Content -LiteralPath $compileBatch -Encoding ASCII
+& cmd.exe /d /c $compileBatch
 if($LASTEXITCODE){throw 'Diagnostic compilation failed'}
 Get-ChildItem -LiteralPath $PrimaryBin -Filter '*.dll' | Copy-Item -Destination $bin
 $hashes=@{}
