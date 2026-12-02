@@ -3,6 +3,7 @@ import argparse
 from contextlib import contextmanager
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import socket
@@ -34,15 +35,17 @@ def prepare(binary,model,directory,*,cache_dir=None,tokens=64,steps=64,port=8087
     from transformers import AutoTokenizer
     tokenizer=AutoTokenizer.from_pretrained(MODEL_ID,revision=MODEL_REVISION,
         cache_dir=cache_dir,local_files_only=True,trust_remote_code=True)
+    probe_directory=directory/'probes';probe_directory.mkdir()
     config={'model_path':str(model),'weight_sha256':sha(model),'port':port,'tokens':tokens,'steps':steps,
         'threads':threads,'flash_attention':flash_attention,'validation_cpu_only':cpu_only,
-        'max_total_tokens':max_total_tokens,'special_token_ids':tokenizer.all_special_ids}
+        'max_total_tokens':max_total_tokens,'special_token_ids':tokenizer.all_special_ids,'probe_directory':str(probe_directory.resolve())}
     atomic_json(directory/'native-config.json',config)
     command=[str(binary),'--config',str(directory/'native-config.json')]
     atomic_json(directory/'server-launch.json',{'command':command,'source':source_manifest(),
         'build':build,'model_weight_sha256':config['weight_sha256'],
         'runtime_file_sha256':{p.name:sha(p) for p in sorted(binary.parent.glob('*.dll'))},
         'executable_sha256':sha(binary),'configuration':config,
+        'runtime_environment':{key:os.environ.get(key) for key in ('NVIDIA_TF32_OVERRIDE','GGML_CUDA_CUBLAS_COMPUTE_TYPE','GGML_CUDA_DISABLE_GRAPHS')},
         'scope':'CPU validation only' if cpu_only else 'native standalone/co-location backend; not renderer-controlled admission'})
     return command
 

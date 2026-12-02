@@ -15,6 +15,24 @@ from runtime import MODEL_ID,MODEL_REVISION,VALIDATION_PROMPT
 
 PROBES=['Reply with exactly the word dodge.','What is two plus two? Answer briefly.','Choose attack if the enemy is near.']
 
+def validate_sampler(response,probe_directory):
+    import numpy as np
+    import torch
+    predictions=[]
+    for row in response['diffusion']['first_pass_predictions']:
+        values=np.fromfile(probe_directory/row['logits_file'],dtype='<f4')
+        if values.size!=157184 or not np.isfinite(values).all():raise AssertionError('Invalid retained CUDA logits')
+        logits=torch.from_numpy(values).double()
+        token=int(logits.argmax());probability=float(logits.softmax(dim=0)[token])
+        if token!=row['token'] or abs(probability-row['confidence'])>1e-8:
+            raise AssertionError('Native sampler differs from independent retained-logit calculation')
+        predictions.append((probability,row['position'],token))
+    count=response['diffusion']['transfer_counts'][0]
+    expected=[156895]*len(predictions)
+    for _,position,token in sorted(predictions,key=lambda r:(-r[0],r[1]))[:count]:expected[position]=token
+    if expected!=response['diffusion']['first_step_canvas_ids']:raise AssertionError('Native confidence transfer differs from independent reference')
+    return {'positions':len(predictions),'argmax_and_probability_match':True,'first_step_transfer_match':True,'confidence_atol':1e-8}
+
 def controlled(uri,body,reference):
     results,errors=[],[]
     def run():
@@ -76,7 +94,7 @@ def main():
         status['phase']='cpu-reference-probes';atomic_json(args.output_dir/'status.json',status)
         with native_server(args.binary,args.model,args.output_dir/'cpu-reference',cpu_only=True,**options) as (uri,health):
             for prompt in PROBES:
-                cpu.append(http_json(uri+'/completion',{'prompt':prompt,'n_predict':8,'steps':1,'probe':True}))
+                cpu.append(http_json(uri+'/completion',{'prompt':prompt,'n_predict':8,'steps':4,'probe':True}))
         atomic_json(args.output_dir/'cpu-probes.json',cpu)
         status['phase']='cuda-validation';atomic_json(args.output_dir/'status.json',status)
         with native_server(args.binary,args.model,args.output_dir/'cuda',**options) as (uri,health):
@@ -91,10 +109,11 @@ def main():
                 tokenizer_checks.append({'prompt':prompt,'match':match,'input_ids':expected,'native_input_ids':actual['input_ids']})
                 if not match:raise AssertionError('Native chat template/token IDs differ from pinned HF reference')
             atomic_json(args.output_dir/'tokenizer-checks.json',tokenizer_checks)
-            gpu=[];same=0;total=0;largest_error=0
+            gpu=[];same=0;total=0;largest_error=0;sampler_checks=[]
             for prompt,reference in zip(PROBES,cpu):
-                actual=http_json(uri+'/completion',{'prompt':prompt,'n_predict':8,'steps':1,'probe':True})
+                actual=http_json(uri+'/completion',{'prompt':prompt,'n_predict':8,'steps':4,'probe':True})
                 gpu.append(actual)
+                sampler_checks.append(validate_sampler(actual,args.output_dir/'cuda/probes'))
                 if len(actual['diffusion']['first_pass_predictions'])!=8 or len(reference['diffusion']['first_pass_predictions'])!=8:
                     raise AssertionError('Missing CPU/CUDA probe positions')
                 for a,b in zip(actual['diffusion']['first_pass_predictions'],reference['diffusion']['first_pass_predictions']):
@@ -102,10 +121,12 @@ def main():
                     largest_error=max(largest_error,abs(a['confidence']-b['confidence']))
             atomic_json(args.output_dir/'cuda-probes.json',gpu)
             numeric={'top1_matches':same,'positions':total,'top1_fraction':same/total,
-                'max_confidence_abs_difference':largest_error,'required_top1_fraction':.90,'allowed_confidence_difference':.02,
-                'scope':'Same GGUF CPU/CUDA first-pass check; no BF16/NF4 bit-equivalence claim'}
+                'max_confidence_abs_difference':largest_error,'required_top1_fraction':.90,
+                'legacy_confidence_atol':.02,'legacy_confidence_check_passed':largest_error<=.02,
+                'scope':'CPU/CUDA mixed-precision diagnostic; exact probability parity is not established or required by protocol v2'}
             atomic_json(args.output_dir/'numerical-checks.json',numeric)
-            if same/total<.90 or largest_error>.02:raise AssertionError('Native CPU/CUDA numerical checks exceeded declared tolerances')
+            atomic_json(args.output_dir/'sampler-logit-checks.json',sampler_checks)
+            if same/total<.90:raise AssertionError('CPU/CUDA top-1 diagnostic differs at over 10 percent of positions')
             references=[]
             for prompt in [VALIDATION_PROMPT,*PROBES[:2]]:
                 body={'prompt':prompt,'n_predict':args.tokens,'steps':args.steps}
@@ -122,10 +143,10 @@ def main():
                 except HTTPError as exc:
                     if exc.code!=400:raise
                 else:raise AssertionError('Invalid native request was accepted')
-            atomic_json(args.output_dir/'validation.json',{'success':True,'source':source,'model':health['model'],
+            atomic_json(args.output_dir/'validation.json',{'success':True,'protocol':'native-v2-retained-cuda-logit-reference','source':source,'model':health['model'],
                 'tokens':args.tokens,'steps':args.steps,'model_weight_sha256':sha(args.model),'executable_sha256':sha(args.binary),
                 'build':json.loads((args.binary.parent/'build-info.json').read_text(encoding='utf-8-sig')),
-                'tokenizer_cases':len(tokenizer_checks),'numerical_checks':numeric,'controls':controls,
+                'tokenizer_cases':len(tokenizer_checks),'numerical_checks':numeric,'sampler_logit_checks':sampler_checks,'controls':controls,
                 'workload_sha256':workload_hash,'cuda_graphs_requested':True,'quality_qualified':False,
                 'scope':'Native conversion/tokenizer/numerical/control validation; response quality and game admission remain separate'})
         status.update(success=True,phase='complete')

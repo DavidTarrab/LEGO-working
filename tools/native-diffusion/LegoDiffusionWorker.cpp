@@ -10,6 +10,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <mutex>
 #include <set>
@@ -59,6 +60,7 @@ public:
     llama_model* model=nullptr;llama_context* ctx=nullptr;const llama_vocab* vocab=nullptr;
     common_chat_templates_ptr templates;Gate gate;std::mutex owner;json info,config;
     int default_tokens,default_steps,max_total;std::set<int> special;
+    uint64_t request_sequence=0;
     explicit Worker(const json& settings):config(settings){
         default_tokens=integer(config,"tokens",64);default_steps=integer(config,"steps",64);
         lego_diffusion::transfer_schedule(default_tokens,default_steps);
@@ -96,7 +98,7 @@ public:
           {"all_layers_gpu_requested",!cpu},{"parameter_count",llama_model_n_params(model)},{"model_bytes",llama_model_size(model)},
           {"weight_sha256",config.value("weight_sha256",std::string())},{"flash_attention_requested",fa},
           {"cuda_graphs_compiled",true},{"prompt_format","pinned-instruct-chat-template"},{"sampler","llada-reference-low-confidence-single-block-greedy-native-v1"},
-          {"cache",false},{"logits_rows","fixed-output-canvas"},{"scheduling","manual-cooperative-step-boundaries"},
+          {"cache",false},{"logits_rows","full-sequence-encoder"},{"scheduling","manual-cooperative-step-boundaries"},
           {"max_total_tokens",max_total},{"threads",cp.n_threads},{"confidence_reduction","parallel-cpu-float64-softmax"},
           {"precision_note","GGUF precision differs from preserved NF4; exact IDs across quantizations not assumed"}};
     }
@@ -121,6 +123,7 @@ public:
         if(!request.contains("prompt") || !request["prompt"].is_string() || request["prompt"].get<std::string>().find_first_not_of(" \t\r\n")==std::string::npos)throw std::invalid_argument("Nonempty prompt required");
         std::unique_lock<std::mutex> lock(owner,std::try_to_lock);if(!lock.owns_lock())throw std::runtime_error("Only one model request is allowed");
         gate.begin();struct Finish{Gate& gate;~Finish(){gate.finish();}} finish{gate};
+        const uint64_t sequence=++request_sequence;
         auto token_start=Clock::now();auto prepared=tokenize(request["prompt"].get<std::string>());
         auto input=prepared["input_ids"].get<std::vector<llama_token>>();int prompt=int(input.size()),total=prompt+tokens;
         if(total>max_total)throw std::invalid_argument("Sequence exceeds single full-attention batch capacity");
@@ -129,13 +132,13 @@ public:
         double token_ms=ms(token_start);
         auto start=Clock::now();std::vector<llama_token> x=input;x.resize(total,156895);
         common_batch batch(ctx);
-        std::vector<double> times,forward_times,sampling_times;double wait=0;json probe=json::array();
+        std::vector<double> times,forward_times,sampling_times;double wait=0;json probe=json::array(),first_canvas;
         int vocabulary=llama_vocab_n_tokens(vocab);
         for(int step=0;step<steps;++step){
             wait+=gate.checkpoint();auto tick=Clock::now();
             batch.clear();
-            for(int i=0;i<total;++i)batch.add(x[i],i,0,i>=prompt);
-            if(llama_process(ctx,LLAMA_PROCESS_TYPE_DECODE,batch.get())!=0)throw std::runtime_error("Native diffusion forward failed");
+            for(int i=0;i<total;++i)batch.add(x[i],i,0,true);
+            if(llama_process(ctx,LLAMA_PROCESS_TYPE_ENCODE,batch.get())!=0)throw std::runtime_error("Native diffusion forward failed");
             llama_synchronize(ctx);double forward=ms(tick);auto sampling=Clock::now();
             std::vector<int> masked;std::vector<lego_diffusion::Prediction> predictions(tokens);
             for(int i=0;i<tokens;++i)if(x[prompt+i]==156895)masked.push_back(i);
@@ -153,9 +156,17 @@ public:
             }
             if(failure)std::rethrow_exception(failure);
             for(int i:masked){
-                if(step==0 && request.value("probe",false))probe.push_back({{"position",i},{"token",predictions[i].token},{"confidence",predictions[i].confidence}});
+                if(step==0 && request.value("probe",false)){
+                    const std::string name="request-"+std::to_string(sequence)+"-position-"+std::to_string(i)+".f32";
+                    const auto path=std::filesystem::path(config.at("probe_directory").get<std::string>())/name;
+                    std::ofstream file(path,std::ios::binary);
+                    file.write(reinterpret_cast<const char*>(logits[i]),size_t(vocabulary)*sizeof(float));
+                    if(!file)throw std::runtime_error("Cannot retain diagnostic logits");
+                    probe.push_back({{"position",i},{"token",predictions[i].token},{"confidence",predictions[i].confidence},{"logits_file",name}});
+                }
             }
             for(int i:lego_diffusion::select(predictions,masked,schedule[step]))x[prompt+i]=predictions[i].token;
+            if(step==0 && request.value("probe",false))first_canvas=std::vector<llama_token>(x.begin()+prompt,x.end());
             double sampled=ms(sampling);llama_synchronize(ctx);
             times.push_back(ms(tick));forward_times.push_back(forward);sampling_times.push_back(sampled);gate.done();
         }
@@ -174,7 +185,7 @@ public:
           {"generation_wall_ms",elapsed},{"tokenization_ms",token_ms},{"admission_wait_ms",wait},{"unresolved_masks",unresolved},
           {"stop_reason",eos?"eos":"length"},{"generated_tokens",visible.size()},{"backend_variant","llama-cpp-cuda-v1"},
           {"forward_wall_ms",forward_times},{"sampling_wall_ms",sampling_times},{"timing_source","diffusion-host-wall-v1"}};
-        if(request.value("probe",false))diffusion["first_pass_predictions"]=probe;
+        if(request.value("probe",false)){diffusion["first_pass_predictions"]=probe;diffusion["first_step_canvas_ids"]=first_canvas;}
         return {{"content",content},{"model",info["model_id"]},{"model_metadata",info},{"diffusion",diffusion},{"skip_layers",0},
           {"timing_source","diffusion-host-wall-v1"},{"timings",{{"prompt_n",prompt},{"prompt_ms",token_ms},{"predicted_n",visible.size()},
           {"predicted_ms",elapsed},{"predicted_per_second",elapsed?1000*visible.size()/elapsed:0}}}};
