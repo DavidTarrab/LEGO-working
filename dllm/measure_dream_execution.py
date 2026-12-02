@@ -247,6 +247,7 @@ def main():
                             trials[-1].update(stratified_phase_fraction=fraction,delay_window_s=delay_window)
                             atomic_json(block/'pause-trials.json',trials)
                             if not trials[-1]['success']:raise AssertionError('Manual pause did not freeze progress or changed output')
+                if control_client is not None:control_client.close()
                 if args.phase=='profile':
                     report=block/'trace.nsys-rep'
                     if not report.exists():raise RuntimeError('Profiler report missing')
