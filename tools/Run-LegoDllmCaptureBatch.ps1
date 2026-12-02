@@ -58,6 +58,16 @@ if ($DiffusionEngine -eq 'llama-cpp') {
     foreach($entry in $validatedConfig.build.source_sha256.PSObject.Properties) {
         if ((Get-FileHash -LiteralPath (Join-Path $source ('tools\native-diffusion\'+$entry.Name))).Hash -ne $entry.Value) {throw 'Native source changed after validation.'}
     }
+    $validatedLaunch=Get-Content -LiteralPath (Join-Path $ValidationDirectory 'cuda\server-launch.json') -Raw | ConvertFrom-Json
+    $expectedDlls=@($validatedLaunch.runtime_file_sha256.PSObject.Properties.Name | Sort-Object)
+    $actualDlls=@(Get-ChildItem -LiteralPath (Split-Path $NativeBinary) -Filter '*.dll' | ForEach-Object {$_.Name} | Sort-Object)
+    if (!$expectedDlls.Count -or (Compare-Object $expectedDlls $actualDlls)) {throw 'Native runtime DLL set differs from validation.'}
+    foreach($entry in $validatedLaunch.runtime_file_sha256.PSObject.Properties) {
+        if ((Get-FileHash -LiteralPath (Join-Path (Split-Path $NativeBinary) $entry.Name)).Hash -ne $entry.Value) {throw 'Native runtime DLL changed after validation.'}
+    }
+    foreach($entry in $validatedLaunch.runtime_environment.PSObject.Properties) {
+        if ([string][Environment]::GetEnvironmentVariable($entry.Name,'Process') -cne [string]$entry.Value) {throw 'Native numerical/graph environment differs from validation.'}
+    }
     $selectedBackend='llama-cpp-cuda-v1'
     $arServer=Join-Path (Split-Path $NativeBinary) 'llama-server.exe'
 } else {
@@ -123,6 +133,10 @@ try {
             Start-Sleep -Seconds 1
         }
         if (!$healthy) { throw 'Owned model server failed readiness; inspect retained logs.' }
+        if ($architecture -eq 'diffusion' -and $DiffusionEngine -eq 'llama-cpp') {
+            $placement=[regex]::Matches((Get-Content -LiteralPath (Join-Path $serverDir 'server.stderr.log') -Raw),'offloaded (\d+)/(\d+) layers to GPU')
+            if (!$placement.Count -or [int]$placement[$placement.Count-1].Groups[1].Value -lt 1 -or $placement[$placement.Count-1].Groups[1].Value -ne $placement[$placement.Count-1].Groups[2].Value) {throw 'Complete native CUDA layer placement was not confirmed.'}
+        }
         $health | ConvertTo-Json -Depth 20 | Set-Content (Join-Path $serverDir 'server-health.json') -Encoding UTF8
         $only = Join-Path $serverDir 'model-only'
         $clientArgs = @(('"'+(Join-Path $source 'dllm\measure_http.py')+'"'),'--server','http://127.0.0.1:8087','--output-dir',('"'+$only+'"'),'--seconds',$Seconds,'--apm',$APM,'--tokens',$Tokens,'--prompt-format',$promptFormat)

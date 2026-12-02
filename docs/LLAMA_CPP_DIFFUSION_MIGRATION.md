@@ -66,8 +66,10 @@ native configuration for a process-owning orchestrator. The existing HTTP client
 and external game runner use the same prompts, scheduled-arrival timing, completion
 rubric and offered-arrival ledgers for this backend.
 
-Native quality/latency characterization must finish before selecting deployment
-settings or claiming a speedup. Report the fixed-budget migration separately
+Native quality/latency characterization is now recorded in
+[the migration results](LLAMA_CPP_DIFFUSION_RESULTS_2026-12-01.md): the selected
+64/64 configuration reduced mean application latency from 32.929 s to 2.018 s
+(16.32x) across three rotated six-case rounds. Report this fixed-budget migration separately
 from tuning the number of denoising steps, and disclose precision and quality
 differences. A native implementation does not itself establish game admission.
 
@@ -80,3 +82,10 @@ faster candidate is not promoted. The capture launcher defaults to llama.cpp;
 captures require an explicit GGUF and matching clean native validation and use
 the AR server from the same isolated build directory. Scene/foreground gates
 remain pending independently of this backend migration.
+
+Native capture gates bind the validated runtime DLL set/hashes and numeric/graph
+environment in addition to the model, executable and native source inputs. The
+launcher confirms complete CUDA model-layer placement before starting requests.
+The selected 30-second paced integration check completed all six cases at 12 APM
+without skips/deadline misses; action correctness remained 4/6. These are calibration
+and standalone results, not maximum capacity or game performance.

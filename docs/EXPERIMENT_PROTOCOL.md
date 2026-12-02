@@ -73,6 +73,26 @@ sample counts for the requested tail. Increase repetitions when variability or
 rare events demand it. Publish individual trial results and run-level variation;
 do not average per-run percentiles and call them a pooled tail.
 
+## Native quantized diffusion qualification
+
+The selected native baseline uses Q4_K_M and the stock llama.cpp CUDA encoder;
+the preserved publisher-validated PyTorch baseline uses NF4/BF16. Exact original
+tensor-to-unquantized-GGUF conversion and native/HF tokenization are checked before
+quantized runtime validation. Native protocol v2 independently verifies greedy
+sampling/transfer from retained actual CUDA logits and requires deterministic
+repeats and synchronized control/recovery. It followed failed v1 CPU/CUDA
+probability-parity diagnostics, which remain visible and unresolved. This does
+not establish probability or output-ID equivalence across devices/quantizations.
+See [the native results](LLAMA_CPP_DIFFUSION_RESULTS_2026-12-01.md).
+
+Treat native qualification as this explicit scoped milestone; do not relabel it
+as passing the historical publisher-equivalence gate. Future numerical changes
+must preserve failure records and declare acceptance criteria before selection.
+Response-quality, unrestricted contention and renderer admission remain separate.
+Native capture gates also bind runtime DLL hashes, numerical/graph environment
+and confirmed full CUDA layer placement. Keep quantization and attention fixed
+between each system's standalone, contention and scheduled controls.
+
 ## Failures and eligibility
 
 Preserve failed and excluded directories with their status and reason. Require

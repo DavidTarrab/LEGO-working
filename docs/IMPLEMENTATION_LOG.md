@@ -1,5 +1,52 @@
 # Diffusion implementation record
 
+### Native llama.cpp migration: validated sampler, 16.32x standalone speedup
+
+The selected production baseline is now stock llama.cpp/GGML CUDA, pinned to
+`0a1ef309cdbb9f2024f58a38fb4c42352c5db569`, with Q4_K_M GGUF, 64 canvas positions,
+64 steps, Flash Attention off, CUDA graphs enabled and eight confidence-reduction
+threads. Both native diffusion and AR binaries come from the isolated optimized
+build. All 3,219 original tensors exactly matched the 195 unquantized GGUF tensors
+before stock quantization; the template and eleven native/HF tokenizations match.
+The small C++ HTTP/sampler layer preserves explicit full-vocabulary greedy
+confidence and canvas semantics; model execution uses unmodified upstream code.
+
+At clean `629da3e`, `native-q4-validation-03` passed retained-actual-CUDA-logit
+sampler checks, repeated output IDs, synchronized pause/resume/frozen progress,
+stop/recovery and invalid-request rejection. Initial CPU/CUDA probability parity
+protocol v1 failed, including BF16 diagnostics; its root cause remains unresolved.
+Protocol v2 explicitly followed those failures and validates actual GPU-logit
+sampling rather than asserting cross-backend probability equivalence. The selected
+run agrees on 24/24 probe top-1 IDs but has maximum probability difference 0.1454.
+
+`matched-native-migration-01` completed three rotated rounds, six calibration cases
+per system per round, one warmup per block, separate residency and whole-device
+200-ms telemetry: PyTorch diffusion **32.929 s**, native diffusion **2.018 s**,
+native AR **0.275 s** mean application latency. Native migration is **16.32x faster**,
+**93.87% less latency**; native diffusion remains **7.33x slower than AR**. All 54
+timed replies ended naturally and were structurally complete; correct actions were
+12/18, 12/18 and 15/18. Each case reproduced identical text across rounds.
+These are six reused calibration tasks, not 18 independent tasks or held-out quality.
+NF4/BF16 versus Q4_K_M is a system comparison, not precision-preserving equivalence.
+
+`native-paced-integration-01` independently completed 6/6 at 12 APM for 30 seconds,
+without skips/deadline misses; 4/6 policy-correct, or 8 correct replies/minute. This
+is a short pipeline check, not maximum throughput. Q8/automatic-attention candidates
+and reduced-step outputs remain retained. The nominally successful 32-step parser
+result was rejected after manual review found garbled wording. Policy/explanation
+errors persist even at the selected 64 steps. Native capture is the launcher default;
+explicit PyTorch remains supported. Native gates also bind runtime DLL hashes and
+numeric/graph environment and confirm full CUDA layer placement before capture.
+
+See [the full results and ordered continuation](LLAMA_CPP_DIFFUSION_RESULTS_2026-12-01.md),
+[implementation/reproduction](LLAMA_CPP_DIFFUSION_MIGRATION.md) and selected JSON/SVG.
+All experiment processes exited. Positive survival foreground/scene qualification,
+new game contention, bounded native chunks and renderer admission remain pending.
+Final checks: 32 diffusion Python, two trace and 24 JavaScript tests, PowerShell
+parsing, publication and whitespace checks passed. The actual capture prerequisite
+block passed read-only native EXE/model/source/DLL/environment binding and 17/17
+layer-log checks; this does not establish ETW or game integration.
+
 ### Corrected survival package passes minimized-start rejection
 
 `focus-native-negative-02` successfully replayed the new v4 package at clean
