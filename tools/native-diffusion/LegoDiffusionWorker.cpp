@@ -1,5 +1,5 @@
-// Native model execution uses the unmodified upstream LLaDA-MoE GGML/CUDA graph.
-// The small sampler implements the validated publisher single-block greedy rule.
+// Native model execution uses the pinned upstream Dream or LLaDA-MoE graph.
+// Prediction alignment, special IDs and transfer schedule are profile-specific.
 #include "ReferenceSampler.h"
 #ifdef LEGO_ENCODER_OUTPUT_API
 #include "EncoderOutputApi.h"
@@ -63,7 +63,8 @@ class Worker {
 public:
     llama_model* model=nullptr;llama_context* ctx=nullptr;const llama_vocab* vocab=nullptr;
     common_chat_templates_ptr templates;Gate gate;std::mutex owner;json info,config;
-    int default_tokens,default_steps,max_total;std::set<int> special;
+    int default_tokens,default_steps,max_total,mask_id,logit_shift;std::set<int> special,eos_ids;
+    bool dream=false;
     uint64_t request_sequence=0;
     explicit Worker(const json& settings):config(settings){
         default_tokens=integer(config,"tokens",64);default_steps=integer(config,"steps",64);
@@ -78,9 +79,13 @@ public:
         auto mp=llama_model_default_params();mp.n_gpu_layers=cpu?0:999;mp.devices=devices.data();
         model=llama_model_load_from_file(config.at("model_path").get<std::string>().c_str(),mp);
         if(!model)throw std::runtime_error("Cannot load GGUF model");
-        if(metadata(model,"general.architecture")!="llada-moe" || !llama_model_is_diffusion(model))throw std::runtime_error("Expected LLaDA-MoE diffusion architecture");
+        auto architecture=metadata(model,"general.architecture");
+        dream=architecture=="dream";
+        if((architecture!="llada-moe" && !dream) || architecture!=config.value("architecture",std::string("llada-moe")) || !llama_model_is_diffusion(model))throw std::runtime_error("Model does not match the pinned diffusion profile");
         vocab=llama_model_get_vocab(model);
-        if(llama_vocab_mask(vocab)!=156895)throw std::runtime_error("Unexpected diffusion mask token");
+        mask_id=dream?151666:156895;logit_shift=dream?1:0;
+        if(llama_vocab_mask(vocab)!=mask_id || integer(config,"mask_token_id",mask_id)!=mask_id || integer(config,"logit_shift",logit_shift)!=logit_shift)throw std::runtime_error("Unexpected diffusion mask or prediction alignment");
+        eos_ids=dream?std::set<int>{151643}:std::set<int>{156892,156900};
         auto cp=llama_context_default_params();
         cp.n_ctx=max_total;cp.n_batch=max_total;cp.n_ubatch=max_total;cp.n_seq_max=1;
         cp.n_threads=cp.n_threads_batch=integer(config,"threads",8);
@@ -105,6 +110,11 @@ public:
           {"cache",false},{"supports_rendered_prompt",true},{"logits_rows",config.value("logits_mode",std::string("full-sequence"))},{"scheduling","manual-cooperative-step-boundaries"},
           {"max_total_tokens",max_total},{"threads",cp.n_threads},{"confidence_reduction","parallel-cpu-float64-softmax"},
           {"precision_note","GGUF precision differs from preserved NF4; exact IDs across quantizations not assumed"}};
+        info["model_id"]=config.value("model_id",info["model_id"].get<std::string>());
+        info["model_revision"]=config.value("model_revision",info["model_revision"].get<std::string>());
+        info["architecture"]=architecture;info["logit_shift"]=logit_shift;
+        info["mask_token_id"]=mask_id;
+        info["sampler"]=config.value("sampler",info["sampler"].get<std::string>());
     }
     ~Worker(){templates.reset();if(ctx)llama_free(ctx);if(model)llama_model_free(model);llama_backend_free();}
     json tokenize(const std::string& prompt){
@@ -122,6 +132,11 @@ public:
         for(auto it=request.begin();it!=request.end();++it)if(!allowed.count(it.key()))throw std::invalid_argument("Unsupported field: "+it.key());
         int tokens=integer(request,"n_predict",default_tokens),steps=integer(request,"steps",default_steps);
         auto schedule=lego_diffusion::transfer_schedule(tokens,steps);
+        if(dream){
+            if(tokens!=default_tokens || steps!=default_steps)throw std::invalid_argument("Dream requests must match the qualified server position/step budget");
+            schedule=config.at("transfer_counts").get<std::vector<int>>();
+            if(int(schedule.size())!=steps || std::accumulate(schedule.begin(),schedule.end(),0)!=tokens || std::any_of(schedule.begin(),schedule.end(),[](int n){return n<0;}))throw std::invalid_argument("Invalid pinned Dream transfer schedule");
+        }
         integer(request,"seed",1);
         if(integer(request,"skip_layers",0)!=0 || !request.value("temperature",json(0)).is_number() || request.value("temperature",json(0)).get<double>()!=0 || request.value("stream",false) || request.value("cache_prompt",false))throw std::invalid_argument("Only full-depth deterministic, uncached, nonstreaming generation is validated");
         if(!request.contains("prompt") || !request["prompt"].is_string() || request["prompt"].get<std::string>().find_first_not_of(" \t\r\n")==std::string::npos)throw std::invalid_argument("Nonempty prompt required");
@@ -144,10 +159,10 @@ public:
         }else throw std::invalid_argument("Unknown prompt_format");
         auto input=prepared["input_ids"].get<std::vector<llama_token>>();int prompt=int(input.size()),total=prompt+tokens;
         if(total>max_total)throw std::invalid_argument("Sequence exceeds single full-attention batch capacity");
-        if(std::find(input.begin(),input.end(),156895)!=input.end())throw std::invalid_argument("Prompt contains mask token");
+        if(input.empty() || std::find(input.begin(),input.end(),mask_id)!=input.end())throw std::invalid_argument("Empty prompt or prompt contains mask token");
         if(auto memory=llama_get_memory(ctx))llama_memory_clear(memory,true);
         double token_ms=ms(token_start);
-        auto start=Clock::now();std::vector<llama_token> x=input;x.resize(total,156895);
+        auto start=Clock::now();std::vector<llama_token> x=input;x.resize(total,mask_id);
         common_batch batch(ctx);
         std::vector<double> times,forward_times,sampling_times;std::vector<int> logits_rows;double wait=0;json probe=json::array(),first_canvas;
         int vocabulary=llama_vocab_n_tokens(vocab);
@@ -155,14 +170,14 @@ public:
             wait+=gate.checkpoint();auto tick=Clock::now();
             batch.clear();
             int requested_rows=0;
-            for(int i=0;i<total;++i){bool output=mode=="full-sequence" || (i>=prompt && (mode=="canvas" || x[i]==156895));batch.add(x[i],i,0,output);requested_rows+=output;}
+            for(int i=0;i<total;++i){int target=i+logit_shift;bool output=mode=="full-sequence" || (target>=prompt && target<total && (mode=="canvas" || x[target]==mask_id));batch.add(x[i],i,0,output);requested_rows+=output;}
             logits_rows.push_back(requested_rows);
             if(llama_process(ctx,LLAMA_PROCESS_TYPE_ENCODE,batch.get())!=0)throw std::runtime_error("Native diffusion forward failed");
             llama_synchronize(ctx);double forward=ms(tick);auto sampling=Clock::now();
             std::vector<int> masked;std::vector<lego_diffusion::Prediction> predictions(tokens);
-            for(int i=0;i<tokens;++i)if(x[prompt+i]==156895)masked.push_back(i);
+            for(int i=0;i<tokens;++i)if(x[prompt+i]==mask_id)masked.push_back(i);
             std::vector<const float*> logits(tokens);
-            for(int i:masked){logits[i]=llama_get_logits_ith(ctx,prompt+i);if(!logits[i])throw std::runtime_error("Missing output-canvas logits");}
+            for(int i:masked){logits[i]=llama_get_logits_ith(ctx,lego_diffusion::prediction_row(prompt,i,logit_shift));if(!logits[i])throw std::runtime_error("Missing aligned output-canvas logits");}
             std::exception_ptr failure;
             const int threads=integer(config,"threads",8);
             #pragma omp parallel for num_threads(threads) schedule(static)
@@ -181,7 +196,7 @@ public:
                     std::ofstream file(path,std::ios::binary);
                     file.write(reinterpret_cast<const char*>(logits[i]),size_t(vocabulary)*sizeof(float));
                     if(!file)throw std::runtime_error("Cannot retain diagnostic logits");
-                    probe.push_back({{"position",i},{"token",predictions[i].token},{"confidence",predictions[i].confidence},{"logits_file",name}});
+                    probe.push_back({{"position",i},{"logit_row",lego_diffusion::prediction_row(prompt,i,logit_shift)},{"token",predictions[i].token},{"confidence",predictions[i].confidence},{"logits_file",name}});
                 }
             }
             for(int i:lego_diffusion::select(predictions,masked,schedule[step]))x[prompt+i]=predictions[i].token;
@@ -191,10 +206,10 @@ public:
         }
         wait+=gate.checkpoint();
         std::vector<llama_token> canvas(x.begin()+prompt,x.end()),visible;
-        int unresolved=int(std::count(canvas.begin(),canvas.end(),156895));
+        int unresolved=int(std::count(canvas.begin(),canvas.end(),mask_id));
         if(unresolved)throw std::runtime_error("Generation ended with unresolved masks");
         bool eos=false;
-        for(int token:canvas){if(token==156892 || token==156900){eos=true;break;}if(!special.count(token))visible.push_back(token);}
+        for(int token:canvas){if(eos_ids.count(token)){eos=true;break;}if(!special.count(token))visible.push_back(token);}
         auto content=common_detokenize(vocab,visible,false);
         const auto first=content.find_first_not_of(" \t\r\n"),last=content.find_last_not_of(" \t\r\n");
         content=first==std::string::npos?"":content.substr(first,last-first+1);

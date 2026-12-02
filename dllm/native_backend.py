@@ -13,6 +13,7 @@ import time
 from measure_http import http_json
 from profile_dllm import atomic_json,source_manifest
 from runtime import MODEL_ID,MODEL_REVISION,transfer_schedule
+from model_profiles import PROFILES, dream_transfer_schedule
 
 UPSTREAM='0a1ef309cdbb9f2024f58a38fb4c42352c5db569'
 
@@ -20,7 +21,8 @@ def sha(path):
     with path.open('rb') as file:return hashlib.file_digest(file,'sha256').hexdigest()
 
 def prepare(binary,model,directory,*,cache_dir=None,tokens=64,steps=64,port=8087,
-            flash_attention='off',threads=8,cpu_only=False,max_total_tokens=512,logits_mode='full-sequence'):
+            flash_attention='off',threads=8,cpu_only=False,max_total_tokens=512,logits_mode='full-sequence',
+            profile='llada-moe',tokenizer_dir=None):
     transfer_schedule(tokens,steps)
     if not 1024<=port<=65535 or not 1<=threads<=64 or not tokens<=max_total_tokens<=8192:
         raise ValueError('Invalid native capacity/port/thread settings')
@@ -37,13 +39,21 @@ def prepare(binary,model,directory,*,cache_dir=None,tokens=64,steps=64,port=8087
         raise ValueError('Selected output-row mode requires its declared optimized build')
     for name,digest in build['source_sha256'].items():
         if sha(native/name).lower()!=digest.lower():raise ValueError('Native source changed after build: '+name)
+    selected=PROFILES[profile]
     from transformers import AutoTokenizer
-    tokenizer=AutoTokenizer.from_pretrained(MODEL_ID,revision=MODEL_REVISION,
+    tokenizer=AutoTokenizer.from_pretrained(str(tokenizer_dir) if tokenizer_dir else selected['model_id'],
+        revision=None if tokenizer_dir else selected['revision'],
         cache_dir=cache_dir,local_files_only=True,trust_remote_code=True)
+    if tokenizer.mask_token_id!=selected['mask_id']:
+        raise ValueError('Pinned profile/tokenizer mask mismatch')
     probe_directory=directory/'probes';probe_directory.mkdir()
     config={'model_path':str(model),'weight_sha256':sha(model),'port':port,'tokens':tokens,'steps':steps,
         'threads':threads,'flash_attention':flash_attention,'validation_cpu_only':cpu_only,
         'max_total_tokens':max_total_tokens,'logits_mode':logits_mode,'special_token_ids':tokenizer.all_special_ids,'probe_directory':str(probe_directory.resolve())}
+    config.update(model_id=selected['model_id'],model_revision=selected['revision'],
+                  architecture=selected['architecture'],mask_token_id=selected['mask_id'],
+                  eos_token_ids=selected['eos_ids'],logit_shift=selected['logit_shift'],sampler=selected['sampler'])
+    if profile=='dream':config['transfer_counts']=dream_transfer_schedule(tokens,steps)
     atomic_json(directory/'native-config.json',config)
     command=[str(binary),'--config',str(directory/'native-config.json')]
     atomic_json(directory/'server-launch.json',{'command':command,'source':source_manifest(),
@@ -110,9 +120,11 @@ def main():
     parser.add_argument('--threads',type=int,default=8)
     parser.add_argument('--flash-attention',choices=['auto','on','off'],default='off')
     parser.add_argument('--prepare-only',action='store_true')
+    parser.add_argument('--profile',choices=tuple(PROFILES),default='dream')
+    parser.add_argument('--tokenizer-dir',type=Path)
     parser.add_argument('--logits-mode',choices=['full-sequence','canvas','masked'],default='full-sequence')
     args=parser.parse_args()
-    options={key:getattr(args,key) for key in ('cache_dir','tokens','steps','port','threads','flash_attention','logits_mode')}
+    options={key:getattr(args,key) for key in ('cache_dir','tokens','steps','port','threads','flash_attention','logits_mode','profile','tokenizer_dir')}
     if args.prepare_only:
         print(json.dumps(prepare(args.binary,args.model,args.output_dir,**options)))
     else:

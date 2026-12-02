@@ -1,5 +1,11 @@
 # LEGO: Windows scheduling experiments
 
+The primary model pair is now **dense Dream 7B Instruct / Qwen2.5-7B-Instruct**,
+selected to remove MoE routing from the main game-scheduling experiment.
+[Migration, exact settings and qualification](docs/DREAM_QWEN_MIGRATION.md).
+The new pair activates only after its own correctness checks; historical
+Llama/LLaDA-MoE results and game plans do not qualify it.
+
 This repository contains the research artifact for **LEGO: Supporting
 LLM-Enhanced Games with One Gaming GPU** (HPCA 2026), plus a working Windows
 experiment harness using Unreal Engine 4.27.2 and upstream llama.cpp.

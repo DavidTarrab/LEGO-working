@@ -29,7 +29,16 @@ if (!$env:LEGO_VS_ROOT) {
     elseif (Test-Path -LiteralPath $vswhere) { $env:LEGO_VS_ROOT = & $vswhere -version '[16.0,17.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1 }
 }
 if (!$env:LEGO_ENGINE_ROOT) { $env:LEGO_ENGINE_ROOT = Join-Path $legoStorage 'UE427Source' }
-if (!$env:LEGO_MODEL_PATH) { $env:LEGO_MODEL_PATH = Join-Path $legoStorage 'models\model.gguf' }
+if (!$env:LEGO_MODEL_PATH) {
+    $primaryManifest=Join-Path $legoStorage 'models\primary-pair.json'
+    if (Test-Path -LiteralPath $primaryManifest) {
+        $primary=Get-Content -LiteralPath $primaryManifest -Raw | ConvertFrom-Json
+        $env:LEGO_MODEL_PATH=Join-Path $primary.models_root 'qwen\qwen-Q4_K_M.gguf'
+    } else {
+        # A missing new model must not silently select the historical Llama file.
+        $env:LEGO_MODEL_PATH=Join-Path $legoStorage 'models\dream-qwen-gguf-20261202-01\qwen\qwen-Q4_K_M.gguf'
+    }
+}
 if (!$env:LEGO_UPSTREAM_BACKEND_DIR) { $env:LEGO_UPSTREAM_BACKEND_DIR = Join-Path $legoStorage 'build\lego-inference\bin' }
 if (!$env:LEGO_PRESENTMON) { $env:LEGO_PRESENTMON = Join-Path $legoStorage 'tools\PresentMon64-1.5.2.exe' }
 Write-Host "LEGO temporary files: $env:TEMP"

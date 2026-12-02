@@ -1,5 +1,17 @@
 # Diffusion implementation record
 
+### Dense primary pair migration authorized: 2 December
+
+The user replaced the primary MoE/Llama pair with Dream7BInstruct and
+Qwen2.5-7B-Instruct to focus on scheduling without expert routing. Original
+snapshots are pinned and verified by LFS/Git hashes. New code supplies direct
+dense tensor-conversion checks and matched stock Q4_K_M; architecture-specific
+Dream prediction-row shift, mask/EOS and publisher timestep schedule; independent
+actual-logit/full-readback/control qualification; and a hash-bound primary
+activation/serve manifest. Old results stay historical, and the old MoE UAC
+launcher is disabled. See DREAM_QWEN_MIGRATION.md for limits and reproduction.
+Download/build/actual migration gates are in progress at this source checkpoint.
+
 ### Corrected game fully qualified and capture plans prepared: 2 December
 
 v7 passes fresh minimized-start, foreground success, intentional focus loss,

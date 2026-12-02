@@ -5,6 +5,10 @@
 #include <vector>
 
 namespace lego_diffusion {
+inline int prediction_row(int prompt,int position,int shift) {
+    if(prompt<1 || position<0 || (shift!=0 && shift!=1))throw std::invalid_argument("Invalid prediction alignment");
+    return prompt+position-shift;
+}
 struct Prediction { int token; double confidence; };
 inline Prediction predict(const float* logits, int vocab) {
     if (vocab<=0) throw std::invalid_argument("Empty vocabulary");

@@ -3,6 +3,9 @@
 #include <limits>
 int main() {
     using namespace lego_diffusion;
+    assert(prediction_row(5,0,1)==4);
+    assert(prediction_row(5,3,1)==7);
+    assert(prediction_row(5,0,0)==5);
     assert((transfer_schedule(10,4)==std::vector<int>{3,3,2,2}));
     const float uncertain[]={4,3.9f}, certain[]={3,-3}, tied[]={2,2};
     auto a=predict(uncertain,2), b=predict(certain,2);
