@@ -40,21 +40,23 @@ def main():
     ax.legend(frameon=False,loc='upper right');save(fig,'dream-execution-steps')
     if 'profiles' in data and 'pause' in data:
         fig,axes=plt.subplots(1,2,figsize=(10,4))
-        order=['diagnostic-on','diagnostic-off','layer-off','nodes8-off']
-        labels=['Whole step\ngraphs on','Whole step\ngraphs off','Layer\ngraphs off','8 nodes\ngraphs off']
+        persistent='pause_persistent' in data
+        pause=data['pause_persistent'] if persistent else data['pause']
+        order=['diagnostic-on','layer-off','nodes8-off'] if persistent else ['diagnostic-on','diagnostic-off','layer-off','nodes8-off']
+        labels=['Whole step\ngraphs on','Layer\ngraphs off','8 nodes\ngraphs off'] if persistent else ['Whole step\ngraphs on','Whole step\ngraphs off','Layer\ngraphs off','8 nodes\ngraphs off']
         for ax,kind in zip(axes,['gpu','ack']):
             for j,(field,label,color) in enumerate([('p50','p50','#31688e'),('p95','p95','#35b779'),('max','Observed max','#e6a23c')]):
                 values=[]
                 for name in order:
-                    if kind=='ack':d=data['pause'][name]['ack_ms']
+                    if kind=='ack':d=pause[name]['ack_ms']
                     else:
                         profile=data['profiles'][name]
                         d=profile['compute_containing_chunk_gpu_envelope_ms'] if name in ('layer-off','nodes8-off') else profile['forward_gpu_envelope_ms']
                     values.append(d[field])
-                ax.bar([i+(j-1)*.23 for i in range(4)],values,width=.23,label=label,color=color)
-            ax.set_xticks(range(4),labels);ax.set_ylabel('Milliseconds');ax.set_yscale('log');ax.grid(axis='y',alpha=.2)
+                ax.bar([i+(j-1)*.23 for i in range(len(order))],values,width=.23,label=label,color=color)
+            ax.set_xticks(range(len(order)),labels);ax.set_ylabel('Milliseconds');ax.set_yscale('log');ax.grid(axis='y',alpha=.2)
             for budget in (8.333,16.667,33.333):ax.axhline(budget,color='#999999',linewidth=.7,linestyle='--')
-            ax.set_title('Profiled GPU activity envelope' if kind=='gpu' else 'Unprofiled manual pause HTTP acknowledgement')
+            ax.set_title('Profiled GPU activity envelope' if kind=='gpu' else ('Persistent direct HTTP pause acknowledgement' if persistent else 'Manual pause HTTP acknowledgement'))
         axes[0].legend(frameon=False,fontsize=8);fig.text(.06,-.03,'GPU data: 3 requests per condition, node tracing adds overhead. Pause data: 30 trials per condition.\nDashed lines: 120/60/30 FPS frame intervals; these measurements do not establish game frame safety.',fontsize=8)
         fig.tight_layout();save(fig,'dream-execution-granularity')
 

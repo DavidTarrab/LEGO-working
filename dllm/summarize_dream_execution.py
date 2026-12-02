@@ -107,6 +107,18 @@ def summarize_pauses(root):
             'all_ids_match':all(r['completion']['ids_match'] for r in rows)}
     return result
 
+def summarize_transport(root):
+    if read(root/'status.json')['success'] is not True:raise ValueError('Transport study incomplete')
+    rows=read(root/'r01-diagnostic-on/transport-trials.json');result={}
+    if not all(r['idle'] for r in rows):raise ValueError('Transport study was not idle')
+    for mode in sorted({r['mode'] for r in rows}):
+        subset=[r for r in rows if r['mode']==mode]
+        result[mode]={'rtt_ms':distribution([r['rtt_ms'] for r in subset]),
+            'first_call_per_block_ms':distribution([r['rtt_ms'] for r in subset if r['index']==0]),
+            'subsequent_calls_ms':distribution([r['rtt_ms'] for r in subset if r['index']>0]),
+            'round_mean_ms':[statistics.mean(r['rtt_ms'] for r in subset if r['round']==i) for i in range(1,5)]}
+    return result
+
 def profile_sqlite(path,expected_requests=4):
     """Containment is safe only because each forward ends with synchronization."""
     db=sqlite3.connect(path);db.row_factory=sqlite3.Row
@@ -153,9 +165,14 @@ def profile_sqlite(path,expected_requests=4):
             forwards.append(row)
             if sequence>1:kernels.extend(ks);copies.extend(cs)
         if sequence>1:
-            for c in (r for r in ranges if r['label']=='chunk'):
+            fstarts=[f['start'] for f in fs];ordinals={}
+            for c in sorted((r for r in ranges if r['label']=='chunk'),key=lambda r:r['start']):
+                step=bisect.bisect_right(fstarts,c['start'])-1
+                if step<0 or c['end']>fs[step]['end']:raise ValueError('Chunk is outside a synchronized forward')
+                ordinal=ordinals.get(step,0);ordinals[step]=ordinal+1
                 acts=inside(c['start'],c['end'])
                 if acts:chunks.append({'host_ms':(c['end']-c['start'])/1e6,
+                    'request_sequence':sequence,'step':step,'range_index':ordinal,
                     'kernel_count':sum(r['kind']=='kernel' for r in acts),
                     'copy_bytes':sum(r.get('bytes',0) for r in acts if r['kind']=='copy'),
                     'gpu_busy_union_ms':union_ns([(r['start'],r['end']) for r in acts])/1e6,
@@ -187,6 +204,9 @@ def profile_sqlite(path,expected_requests=4):
         'compute_containing_chunk_gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in chunks if r['kernel_count']]),
         'copy_only_chunk_gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in chunks if not r['kernel_count']]),
         'graph_kernel_count':sum(bool(r.get('graphId')) for r in kernels),
+        'chunk_boundary_index':{str(i):{'gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in chunks if r['range_index']==i]),
+            'host_ms':distribution([r['host_ms'] for r in chunks if r['range_index']==i]),
+            'contains_compute':any(r['kernel_count'] for r in chunks if r['range_index']==i)} for i in sorted({r['range_index'] for r in chunks})},
         'cuda_graph_launch_calls_full_trace':sum('cudaGraphLaunch' in s for s in runtime_names),
         'cuda_graph_launch_calls_measured_requests':sum('cudaGraphLaunch' in s for s in measured_runtime),
         'cuda_graph_instantiate_calls_full_trace':sum('cudaGraphInstantiate' in s for s in runtime_names),
@@ -215,6 +235,10 @@ def main():
         if root.exists():
             if read(root/'status.json')['success'] is not True:raise ValueError(phase+' study incomplete')
             out[phase]=fn(root)
+    if (args.root/'transport-01').exists():out['transport']=summarize_transport(args.root/'transport-01')
+    if (args.root/'pause-direct-01').exists():
+        if read(args.root/'pause-direct-01/status.json')['success'] is not True:raise ValueError('Direct pause study incomplete')
+        out['pause_persistent']=summarize_pauses(args.root/'pause-direct-01')
     root=args.profile_dir or args.root/'profile-01'
     if root.exists():
         if read(root/'status.json')['success'] is not True:raise ValueError('Profile study incomplete')
@@ -224,6 +248,10 @@ def main():
     out['provenance']['diagnostic_files']=config['diagnostic_build']['files']
     out['provenance']['diagnostic_source']=config['diagnostic_build']['source']
     out['provenance']['diagnostic_cmake_sha256']=config['diagnostic_build']['cmake_sha256']
+    out['provenance']['phase_sources']={p.parent.name:read(p)['source']['git_revision'] for p in args.root.glob('*/config.json')}
+    out['provenance']['selected_profile_directory']=root.name if 'profiles' in out else None
+    exclusion=args.root/'profile01-orchestration-interruption.json'
+    if exclusion.exists():out['excluded_runs']=[read(exclusion)]
     out['gpu_telemetry']=gpu_summary(args.root/'timing-01/gpu.csv')
     gate=args.root/'qualification-01'
     out['qualification']={'success':read(gate/'status.json')['success'],'conditions':{}}
@@ -246,7 +274,7 @@ def main():
             'step_ms_nested':distribution([v for r in rows for v in r['response']['diffusion']['step_wall_ms']]),
             'forward_sum_ms':distribution([sum(r['response']['diffusion']['forward_wall_ms']) for r in rows]),
             'all_ids_match':all(r['ids_match'] for r in rows),'synthetic_only':True} for key,rows in groups.items()}
-    out['raw_file_hashes']={str(p.relative_to(args.root)).replace('\\','/'):sha(p) for p in args.root.rglob('*.json') if p.name in ('config.json','status.json','responses.json','pause-trials.json','idle-rtt.json','launch.json','process-exit.json')}
+    out['raw_file_hashes']={str(p.relative_to(args.root)).replace('\\','/'):sha(p) for p in args.root.rglob('*.json') if p.name in ('config.json','status.json','responses.json','pause-trials.json','idle-rtt.json','launch.json','process-exit.json','transport-trials.json')}
     args.output.parent.mkdir(parents=True,exist_ok=True);atomic_json(args.output,out)
 
 if __name__=='__main__':main()
