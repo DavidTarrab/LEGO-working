@@ -99,6 +99,8 @@ def freeze(args):
         validation = read(args.native_validation / 'validation.json')
         native_launch = read(args.native_validation / 'cuda/server-launch.json')
         ar_status = read(args.ar_calibration / 'status.json')
+        attention_status=read(args.native_attention_calibration/'status.json')
+        attention_config=read(args.native_attention_calibration/'config.json')
         if native_status['success'] is not True or validation['success'] is not True or validation['source']['dirty']:
             raise ValueError('Native clean validation did not complete')
         if validation['protocol'] != 'native-v2-retained-cuda-logit-reference' or (validation['tokens'], validation['steps']) != (args.tokens, args.steps):
@@ -112,6 +114,9 @@ def freeze(args):
             raise ValueError('AR calibration did not complete')
         calibration_path=args.workload_file
         calibration,calibration_digest=load_workload(calibration_path)
+        if attention_status['success'] is not True or attention_status['selected']['flash_attention']!='off' or attention_config['workload_sha256']!=calibration_digest:
+            raise ValueError('Selected native attention lacks matching calibration evidence')
+        verify_launch(file_bindings(args.native_binary,args.native_model),read(args.native_attention_calibration/'off/server/server-launch.json'))
         ar_calibration_config=read(args.ar_calibration/'config.json')
         if ar_calibration_config['workload_sha256']!=calibration_digest:
             raise ValueError('AR attention was selected with a different calibration workload')
@@ -153,6 +158,7 @@ def freeze(args):
                   'contract': CONTROLLED_CONTRACT, 'quality_target': .95,
                   'heldout': str(heldout.resolve()), 'heldout_sha256': digest,
                   'calibration_sha256':calibration_digest,'native_calibration_status_sha256':sha(args.native_calibration/'status.json'),
+                  'native_attention_calibration':attention_status['completed'],
                   'canvas_selection_rule':'Highest minimum accepted fraction across calibration rounds, then lowest mean latency',
                   'canvas_calibration_result':candidates[best],
                   'performance_workload_sha256': sha(directory / 'performance-workload.json'),
@@ -346,7 +352,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     p = commands.add_parser('freeze')
-    for name in ('native-binary', 'native-model', 'ar-binary', 'ar-model', 'native-validation', 'native-calibration', 'ar-calibration', 'gpu-sampler', 'cache-dir', 'workload-file', 'heldout-file', 'output-dir'):
+    for name in ('native-binary', 'native-model', 'ar-binary', 'ar-model', 'native-validation', 'native-calibration', 'native-attention-calibration', 'ar-calibration', 'gpu-sampler', 'cache-dir', 'workload-file', 'heldout-file', 'output-dir'):
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--tokens',type=int,required=True);p.add_argument('--steps',type=int,required=True)
     p.set_defaults(function=freeze)

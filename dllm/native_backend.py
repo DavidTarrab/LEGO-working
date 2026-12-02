@@ -50,7 +50,7 @@ def prepare(binary,model,directory,*,cache_dir=None,tokens=64,steps=64,port=8087
         'build':build,'model_weight_sha256':config['weight_sha256'],
         'runtime_file_sha256':{p.name:sha(p) for p in sorted(binary.parent.glob('*.dll'))},
         'executable_sha256':sha(binary),'configuration':config,
-        'runtime_environment':{key:os.environ.get(key) for key in ('NVIDIA_TF32_OVERRIDE','GGML_CUDA_CUBLAS_COMPUTE_TYPE','GGML_CUDA_DISABLE_GRAPHS')},
+        'runtime_environment':{key:os.environ.get(key) for key in ('NVIDIA_TF32_OVERRIDE','GGML_CUDA_CUBLAS_COMPUTE_TYPE','GGML_CUDA_DISABLE_GRAPHS','GGML_CUDA_GRAPH_DEBUG','OMP_WAIT_POLICY')},
         'scope':'CPU validation only' if cpu_only else 'native standalone/co-location backend; not renderer-controlled admission'})
     return command
 

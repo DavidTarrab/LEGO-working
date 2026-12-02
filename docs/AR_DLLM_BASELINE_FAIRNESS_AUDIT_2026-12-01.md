@@ -25,7 +25,7 @@ names. Full portable selected metadata is in
 | Aspect | AR | Diffusion | Consequence / baseline treatment |
 | --- | --- | --- | --- |
 | Checkpoint | Meta Llama 3.1 8B Instruct | inclusionAI LLaDA-MoE-7B-A1B-Instruct | Different training, instruction tuning and capability; a system comparison. |
-| Exact parameter count | 8,030,261,312 | 7,356,880,896 | Similar total storage scale; not equal compute. |
+| Learned parameter count | 8,030,261,248 | 7,356,880,896 | Similar total storage scale; not equal compute. The original AR GGUF element total also included 64 derived RoPE constants. |
 | Dense versus sparse | Dense | 64 experts, top eight selected; publisher reports about 1.4B active parameters/token | Cannot remove this difference with a launch flag. Consider additional models for broader claims. |
 | Transformer blocks | 32 | 16 | Equal layer counts would change the trained models; preserve full depth. |
 | Hidden width | 4,096 | 2,048 | Different matrix shapes and arithmetic. |

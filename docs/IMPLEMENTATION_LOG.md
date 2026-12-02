@@ -1,5 +1,68 @@
 # Diffusion implementation record
 
+### Controlled baseline: 2 December active implementation
+
+The repeated original and controlled-language canvas screens retain every tested
+configuration. On the common three-example controlled-language track, 35/35 and
+64/64 both accept 16/18 calibration cases per round; 35/35 takes about 1.111 s,
+64/64 about 2.197 s. 32/32 accepts 14/18, 40/40 14/18, 48/48 15/18 and 35/24
+15/18. The 40/48 configurations each have a natural-termination failure. This
+selects **35 positions / 35 steps**, without asserting the held-out quality target.
+Raw evidence: `controlled-three-shot-canvas-01`, clean `0729f05` at launch.
+
+The original zero-example controlled prompt exposed AR decision errors: newly
+matched Q4 accepts 9/18, the old imatrix artifact 12/18, and original BF16 with
+partial GPU placement 13/18. These are calibration diagnostics, not matched timing
+comparisons. Three shared worked examples, chosen from calibration only, improve
+AR to 18/18 while diffusion gives 16/18 at 35/35. The common three-example track
+is additional to the preserved original v2 and zero-example v3 tracks. Both models
+receive the same examples and policy; there is no constrained decoding. Six full
+examples exceed the common 512-token context and were excluded before inference.
+All 96 held-out states remain unqueried at this checkpoint; >=95% accepted is the
+predeclared target, and a failure must remain a failure.
+
+`controlled-ar-qualification-02` passes all 18 exact HF/native template/BOS checks,
+repeated raw output IDs and `cache_n=0`. Both attention settings accept 18/18;
+Flash Attention on is selected (about 211 ms versus 234 ms in this calibration).
+`native-attention-calibration-01` observes enabled/disabled attention in startup
+logs: on accepts 15/18, off 16/18, with little latency difference; retain off.
+
+The first two selective-output graph modifications were **rejected**: pruning
+projection rows changed outputs, and post-projection GGML row selection caused
+invalid indices. The accepted adaptation leaves the full upstream graph and CUDA
+kernels unchanged and copies only requested contiguous logits ranges to their
+original host offsets. CPU and CUDA copy probes are bit-exact against full
+readback. `encoder-output-validation-03`, clean `5d94c39`, matches every stock
+35/35 calibration canvas ID for full/canvas/masked modes, including actual-logit
+sampler, rendered/raw and synchronized controls. Masked mode gives about 942 ms
+versus 1,028 ms full readback on that shorter prompt; this is diagnostic, not the
+final paired performance result. Stock DLLs were restored after an early build
+output-path error; new builds are isolated and all historical hash-bound gates
+remain historical. Failed directories and the restoration record are preserved.
+
+Publisher/native CPU F32 probes match 24/24 choices, max probability difference
+2.57e-6 and max logit difference 2.48e-5. Original AR tensors and BF16 conversion
+are exact before stock uncalibrated Q4_K_M, now matching diffusion's quantization
+procedure. AR has **8,030,261,248 learned parameters**; its old GGUF element count
+included 64 derived constants. These controls do not make dense AR and sparse
+diffusion architecturally equivalent or establish reduced-precision parity.
+
+`controlled_baseline.py` now freezes artifact/source/environment/workload hashes
+and a balanced 12-case performance subset BEFORE held-out access. It evaluates
+all 96 held-out states once, then supports 12/48/96/192/384 offered APM, fixed
+5,000-ms deadline, 120-second cells, 30-second preconditioning and three adjacent
+AB/BA-counterbalanced repetitions. Offered case traces are paired and independent
+of completion; incorrect replies and overload remain in denominators. Quality
+evaluation success and meeting the quality target are separate fields.
+
+New survival foreground/scene tools and `controlled_game.py` prepare matched
+model-only, repeated render-only and unrestricted contention captures with the
+same frozen inference settings and traces. Windows foreground assistance and ETW
+elevation remain required for actual game runs. Renderer-controlled diffusion
+admission and smaller chunks remain separate work; no new scheduling claim is
+made. See `CONTROLLED_BASELINE_RUNBOOK.md`; finish fresh selected-workload gates,
+freeze, held-out evaluation and sustained runs before publishing a comparison.
+
 ### Read-only AR/diffusion baseline fairness audit
 
 The actual GGUF files and retained native migration runs were audited at
@@ -7,7 +70,8 @@ The actual GGUF files and retained native migration runs were audited at
 calibration (224 entries/125 chunks), while diffusion used ordinary stock Q4_K_M.
 Effective weight density is close, 4.8944/4.9088 bits per parameter, but quantization
 procedures and AR original snapshot/calibration provenance are not matched.
-AR has 8,030,261,312 dense parameters versus diffusion's 7,356,880,896 total, with
+AR has 8,030,261,248 learned dense parameters (the audited GGUF also holds 64
+derived constants) versus diffusion's 7,356,880,896 total, with
 different widths, layer counts, vocabularies and sparse active compute.
 
 Equal `n_predict=64` is not equal work: AR stops after 30–39 reported predictions;

@@ -150,8 +150,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--game-exe',type=Path,required=True)
     p.add_argument('--output-dir',type=Path,required=True)
+    p.add_argument('--negative-validation',type=Path,required=True)
     args=p.parse_args();ROOT=args.output_dir;NEW=args.game_exe.resolve()
     if source_manifest()['dirty']:raise ValueError('Commit source before foreground qualification')
+    negative=json.loads((args.negative_validation/'status.json').read_text())
+    negative_config=json.loads((args.negative_validation/'background-timeout/config.json').read_text())
+    if negative['success'] is not True or negative_config['game_sha256']!=hashlib.sha256(NEW.read_bytes()).hexdigest():
+        raise ValueError('Require successful minimized-start rejection for this game package')
     with socket.socket() as check:
         if check.connect_ex(('127.0.0.1',8087))==0:raise RuntimeError('Stop model jobs before game qualification')
     ROOT.mkdir(parents=True,exist_ok=False)
