@@ -1,0 +1,332 @@
+"""Freeze, qualify and measure cold-request AR/diffusion with paired offered traces.
+
+All commands create new directories. Qualification failures remain results: they
+never silently change the model, workload, quality target or selected settings.
+"""
+import argparse
+from collections import Counter
+import csv
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import random
+import statistics
+import subprocess
+import time
+from types import SimpleNamespace
+
+from ar_backend import ar_server
+from benchmark_native_migration import gpu_trace
+from measure_http import http_json, measure, request_plan
+from native_backend import native_server, sha
+from profile_dllm import atomic_json, source_manifest
+from response_contract import CONTROLLED_CONTRACT, evaluate_response, load_workload
+
+ROOT = Path(__file__).parent
+ENV_KEYS = ('NVIDIA_TF32_OVERRIDE', 'GGML_CUDA_CUBLAS_COMPUTE_TYPE',
+            'GGML_CUDA_DISABLE_GRAPHS', 'GGML_CUDA_GRAPH_DEBUG', 'OMP_WAIT_POLICY')
+
+
+def read(path):
+    return json.loads(Path(path).read_text(encoding='utf-8-sig'))
+
+
+def file_bindings(binary, model):
+    binary, model = Path(binary), Path(model)
+    return {'executable_sha256': sha(binary), 'model_weight_sha256': sha(model),
+            'runtime_file_sha256': {p.name: sha(p) for p in sorted(binary.parent.glob('*.dll'))},
+            'build_info_sha256': sha(binary.parent / 'build-info.json')}
+
+
+def verify_launch(binding, launch):
+    for key in ('executable_sha256', 'model_weight_sha256', 'runtime_file_sha256'):
+        if binding[key] != launch[key]:
+            raise ValueError('Qualification artifact changed: ' + key)
+
+
+def performance_subset(workload, seed=88613):
+    """Choose inputs before seeing outputs, balanced four per true action."""
+    rng = random.Random(seed)
+    cases = []
+    for action in ('attack', 'dodge', 'retreat'):
+        pool = [r for r in workload['cases'] if r['expected_action'] == action]
+        cases.extend(rng.sample(pool, 4))
+    rng.shuffle(cases)
+    return {key: value for key, value in workload.items() if key != 'cases'} | {'cases': cases}
+
+
+def paired_cells(rates, repetitions, seed=77191):
+    """Adjacent AB/BA pairs, alternating globally: 15 pairs differ by just one."""
+    if not rates or len(set(rates)) != len(rates) or any(type(r) is not int or not 1 <= r <= 6000 for r in rates):
+        raise ValueError('Require unique positive integer offered rates')
+    if not 1 <= repetitions <= 20:
+        raise ValueError('Invalid repetitions')
+    rng = random.Random(seed)
+    cells = []
+    for repeat in range(1, repetitions + 1):
+        order = list(rates)
+        rng.shuffle(order)
+        for rate in order:
+            pair = len(cells) // 2
+            architectures = ('native', 'ar') if pair % 2 == 0 else ('ar', 'native')
+            for architecture in architectures:
+                cells.append({'label': f'round-{repeat:02d}-apm-{rate:04d}-{architecture}',
+                              'round': repeat, 'apm': rate, 'architecture': architecture,
+                              'case_order_seed': seed + 1000 + pair,
+                              'pair': pair, 'order_in_pair': architectures.index(architecture)})
+    return cells
+
+
+def require_clean():
+    source = source_manifest()
+    if source['dirty']:
+        raise ValueError('Commit source before freezing or running the baseline')
+    return source
+
+
+def freeze(args):
+    directory = args.output_dir
+    directory.mkdir(parents=True, exist_ok=False)
+    status = {'success': None, 'phase': 'freezing-before-heldout'}
+    atomic_json(directory / 'status.json', status)
+    try:
+        source = require_clean()
+        native_status = read(args.native_validation / 'status.json')
+        validation = read(args.native_validation / 'validation.json')
+        native_launch = read(args.native_validation / 'cuda/server-launch.json')
+        ar_status = read(args.ar_calibration / 'status.json')
+        if native_status['success'] is not True or validation['success'] is not True or validation['source']['dirty']:
+            raise ValueError('Native clean validation did not complete')
+        if validation['protocol'] != 'native-v2-retained-cuda-logit-reference' or (validation['tokens'], validation['steps']) != (35, 35):
+            raise ValueError('Expected native v2 validation at frozen 35/35')
+        config = native_launch['configuration']
+        if config['logits_mode'] != 'masked' or config['flash_attention'] != 'off' or config['max_total_tokens'] != 512 or config['threads'] != 8:
+            raise ValueError('Native qualification runtime differs from selected baseline')
+        if not validation['encoder_output_qualification']['qualified_as_output_equivalent_optimization']:
+            raise ValueError('Selected readback mode has no output-equivalence qualification')
+        if ar_status['success'] is not True:
+            raise ValueError('AR calibration did not complete')
+        selected = ar_status['selected']
+        ar_launch = read(args.ar_calibration / selected['flash_attention'] / 'server/server-launch.json')
+        native_binding = file_bindings(args.native_binary, args.native_model)
+        ar_binding = file_bindings(args.ar_binary, args.ar_model)
+        verify_launch(native_binding, native_launch)
+        verify_launch(ar_binding, ar_launch)
+        if native_binding['runtime_file_sha256'] != ar_binding['runtime_file_sha256']:
+            raise ValueError('Use the same runtime DLL set for the controlled baseline')
+        for launch in (native_launch, ar_launch):
+            for key, value in launch['runtime_environment'].items():
+                if os.environ.get(key) != value:
+                    raise ValueError('Qualification environment changed: ' + key)
+        heldout = ROOT / 'workloads/fighter_controlled_heldout_v3.json'
+        workload, digest = load_workload(heldout)
+        subset = performance_subset(workload)
+        atomic_json(directory / 'performance-workload.json', subset)
+        # This file is finalized before any held-out request is constructed/sent.
+        frozen = {'schema_version': 1, 'source': source,
+                  'frozen_utc': datetime.now(timezone.utc).isoformat(),
+                  'contract': CONTROLLED_CONTRACT, 'quality_target': .95,
+                  'heldout': str(heldout.resolve()), 'heldout_sha256': digest,
+                  'performance_workload_sha256': sha(directory / 'performance-workload.json'),
+                  'performance_case_ids': [r['id'] for r in subset['cases']], 'subset_seed': 88613,
+                  'deadline_ms': 5000, 'template_date': '02 Dec 2026',
+                  'context': 512, 'threads': 8, 'outstanding_requests': 1,
+                  'cross_request_prompt_cache': False,
+                  'environment': {key: os.environ.get(key) for key in ENV_KEYS},
+                  'cache_dir': str(args.cache_dir), 'gpu_sampler': str(args.gpu_sampler.resolve()),
+                  'gpu_sampler_sha256': sha(args.gpu_sampler),
+                  'gpu': subprocess.check_output(['nvidia-smi', '--query-gpu=name,driver_version,memory.total', '--format=csv,noheader'], text=True).strip(),
+                  'native': {'binary': str(args.native_binary.resolve()), 'model': str(args.native_model.resolve()),
+                             'tokens': 35, 'steps': 35, 'logits_mode': 'masked', 'flash_attention': 'off',
+                             'binding': native_binding, 'validation_sha256': sha(args.native_validation / 'validation.json')},
+                  'ar': {'binary': str(args.ar_binary.resolve()), 'model': str(args.ar_model.resolve()),
+                         'tokens': 64, 'flash_attention': selected['flash_attention'], 'binding': ar_binding,
+                         'calibration_status_sha256': sha(args.ar_calibration / 'status.json'),
+                         'calibration_result': selected},
+                  'rates': [12, 48, 96, 192, 384], 'seconds': 120, 'repetitions': 3,
+                  'preconditioning_seconds': 30,
+                  'cell_plan': paired_cells([12, 48, 96, 192, 384], 3),
+                  'acceptance': 'Natural EOS, exact controlled-language format, correct action and true branch explanation; no held-out retuning',
+                  'scope': 'Standalone optimized implementations; game contention/admission require separate captures'}
+        atomic_json(directory / 'frozen.json', frozen)
+        status.update(success=True, phase='frozen', frozen_sha256=sha(directory / 'frozen.json'), heldout_evaluated=False)
+    except BaseException as exc:
+        status.update(success=False, error=f'{type(exc).__name__}: {exc}')
+        raise
+    finally:
+        atomic_json(directory / 'status.json', status)
+
+
+def verify_frozen(directory):
+    frozen = read(directory / 'frozen.json')
+    ready = read(directory / 'status.json')
+    if ready['success'] is not True or sha(directory / 'frozen.json') != ready['frozen_sha256']:
+        raise ValueError('Freeze did not complete or was changed')
+    source = require_clean()
+    if source != frozen['source']:
+        raise ValueError('Source changed after freeze; preserve this configuration and freeze a new one')
+    for key, value in frozen['environment'].items():
+        if os.environ.get(key) != value:
+            raise ValueError('Frozen environment changed: ' + key)
+    for architecture in ('ar', 'native'):
+        config = frozen[architecture]
+        if file_bindings(config['binary'], config['model']) != config['binding']:
+            raise ValueError('Frozen runtime changed: ' + architecture)
+    if sha(Path(frozen['heldout'])) != frozen['heldout_sha256'] or sha(directory / 'performance-workload.json') != frozen['performance_workload_sha256']:
+        raise ValueError('Frozen workload changed')
+    if sha(Path(frozen['gpu_sampler'])) != frozen['gpu_sampler_sha256']:
+        raise ValueError('GPU sampler changed')
+    return frozen
+
+
+def owned_server(frozen, architecture, directory):
+    config = frozen[architecture]
+    options = {'flash_attention': config['flash_attention'], 'threads': frozen['threads']}
+    if architecture == 'native':
+        return native_server(Path(config['binary']), Path(config['model']), directory,
+                             cache_dir=frozen['cache_dir'], tokens=config['tokens'], steps=config['steps'],
+                             logits_mode=config['logits_mode'], max_total_tokens=frozen['context'], **options)
+    return ar_server(Path(config['binary']), Path(config['model']), directory, context=frozen['context'], **options)
+
+
+def client_args(frozen, architecture, uri, output, workload, seconds=120, apm=12, seed=1):
+    config = frozen[architecture]
+    return SimpleNamespace(server=uri, output_dir=output, seconds=seconds, apm=apm,
+                           deadline_ms=frozen['deadline_ms'], case_order_seed=seed,
+                           tokens=config['tokens'], steps=config.get('steps'),
+                           template_date=frozen['template_date'], workload_file=workload,
+                           prompt_format='model-chat', prompt='unused', warmup=1, window_file=None)
+
+
+def check_response(architecture, response):
+    if architecture == 'ar':
+        if not response.get('tokens') or response['timings'].get('cache_n') != 0:
+            raise ValueError('Missing AR output IDs or unexpected cross-request cache reuse')
+    elif not response.get('diffusion', {}).get('canvas_ids'):
+        raise ValueError('Missing native canvas IDs')
+
+
+def qualify(args):
+    frozen = verify_frozen(args.frozen_dir)
+    directory = args.output_dir
+    directory.mkdir(parents=True, exist_ok=False)
+    status = {'success': None, 'phase': 'heldout', 'completed': []}
+    atomic_json(directory / 'status.json', status)
+    atomic_json(directory / 'config.json', {'frozen_sha256': sha(args.frozen_dir / 'frozen.json'),
+                                           'order': ['ar', 'native'], 'purpose': 'Held-out quality evaluation, not latency comparison'})
+    try:
+        for architecture in ('ar', 'native'):
+            block = directory / architecture
+            block.mkdir()
+            with owned_server(frozen, architecture, block / 'server') as (uri, health):
+                options = client_args(frozen, architecture, uri, block, Path(frozen['heldout']))
+                plan = request_plan(options, health)
+                atomic_json(block / 'request-plan.json', plan)
+                rows = []
+                for case in plan['cases']:
+                    started = time.perf_counter_ns()
+                    response = http_json(uri + '/completion', case['request'])
+                    check_response(architecture, response)
+                    rows.append({'case_id': case['case_id'], 'response': response,
+                                 'application_latency_ms': (time.perf_counter_ns() - started) / 1e6,
+                                 'evaluation': evaluate_response(response, case['expected_action'], plan['workload_contract'])})
+                    atomic_json(block / 'responses.json', rows)
+                    status.update(phase=architecture, actions=len(rows))
+                    atomic_json(directory / 'status.json', status)
+                result = {'architecture': architecture, 'actions': len(rows),
+                          'valid': sum(r['evaluation']['valid'] for r in rows),
+                          'complete': sum(r['evaluation']['complete'] for r in rows)}
+                result['accepted_fraction'] = result['valid'] / result['actions']
+                result['quality_target_met'] = result['accepted_fraction'] >= frozen['quality_target']
+                status['completed'].append(result)
+                atomic_json(directory / 'status.json', status)
+                print(json.dumps(result), flush=True)
+        status.update(success=True, phase='complete', matched_quality_target_met=all(r['quality_target_met'] for r in status['completed']),
+                      paper_ready=False, interpretation='Completed evaluation can fail the quality target; do not retune on these outputs')
+    except BaseException as exc:
+        status.update(success=False, error=f'{type(exc).__name__}: {exc}')
+        raise
+    finally:
+        atomic_json(directory / 'status.json', status)
+
+
+def verify_offered_pair(first, second):
+    for key in ('requested_apm', 'seconds', 'deadline_ms', 'offered_case_ids', 'case_order_seed'):
+        if first[key] != second[key]:
+            raise ValueError('Paired offered traces differ: ' + key)
+
+
+def matrix(args):
+    frozen = verify_frozen(args.frozen_dir)
+    qualification = read(args.qualification / 'status.json')
+    if qualification['success'] is not True or read(args.qualification / 'config.json')['frozen_sha256'] != sha(args.frozen_dir / 'frozen.json'):
+        raise ValueError('Require completed held-out qualification bound to this freeze')
+    directory = args.output_dir
+    directory.mkdir(parents=True, exist_ok=False)
+    status = {'success': None, 'completed': [], 'phase': 'starting'}
+    atomic_json(directory / 'status.json', status)
+    atomic_json(directory / 'config.json', {'frozen_sha256': sha(args.frozen_dir / 'frozen.json'), 'frozen': frozen,
+                                          'heldout_result': qualification,
+                                          'gpu_scope': 'Whole-device NVML every 200 ms; not kernel causality or per-process energy',
+                                          'warmup': 'One retained completed reply before 30-s preconditioning and one before the 120-s measurement; identical protocol'})
+    try:
+        previous = None
+        for cell in frozen['cell_plan']:
+            if (directory / 'STOP').exists():
+                raise RuntimeError('STOP requested: drained current cell and stopped before another launch')
+            # Keep every launch manifest clean and identical to the frozen source.
+            if require_clean() != frozen['source']:
+                raise ValueError('Source changed during matrix')
+            block = directory / cell['label']
+            block.mkdir()
+            status.update(phase=cell['label'])
+            atomic_json(directory / 'status.json', status)
+            with owned_server(frozen, cell['architecture'], block / 'server') as (uri, health), gpu_trace(Path(frozen['gpu_sampler']), block):
+                for name, seconds in (('preconditioning', frozen['preconditioning_seconds']), ('measurement', frozen['seconds'])):
+                    options = client_args(frozen, cell['architecture'], uri, block / name,
+                                          args.frozen_dir / 'performance-workload.json', seconds, cell['apm'], cell['case_order_seed'])
+                    measure(options)
+                    summary = read(block / name / 'summary.json')
+                    if summary['success'] is not True:
+                        raise ValueError('Client failed; preserve cell')
+                    with (block / name / 'responses.jsonl').open() as responses:
+                        for line in responses:
+                            check_response(cell['architecture'], json.loads(line)['response'])
+                actual = read(block / 'measurement/config.json')
+                if previous and previous['pair'] == cell['pair']:
+                    verify_offered_pair(previous['client'], actual)
+                previous = {'pair': cell['pair'], 'client': actual}
+            result = cell | read(block / 'measurement/summary.json')
+            status['completed'].append(result)
+            atomic_json(directory / 'status.json', status)
+            print(json.dumps(result), flush=True)
+        status.update(success=True, phase='complete', matched_quality_target_met=qualification['matched_quality_target_met'], paper_ready=False,
+                      scope='Standalone offered-load results; no game or renderer-admission claim')
+    except BaseException as exc:
+        status.update(success=False, error=f'{type(exc).__name__}: {exc}')
+        raise
+    finally:
+        atomic_json(directory / 'status.json', status)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    p = commands.add_parser('freeze')
+    for name in ('native-binary', 'native-model', 'ar-binary', 'ar-model', 'native-validation', 'ar-calibration', 'gpu-sampler', 'cache-dir', 'output-dir'):
+        p.add_argument('--' + name, type=Path, required=True)
+    p.set_defaults(function=freeze)
+    for name, function in (('qualify', qualify), ('matrix', matrix)):
+        p = commands.add_parser(name)
+        p.add_argument('--frozen-dir', type=Path, required=True)
+        p.add_argument('--output-dir', type=Path, required=True)
+        if name == 'matrix':
+            p.add_argument('--qualification', type=Path, required=True)
+        p.set_defaults(function=function)
+    args = parser.parse_args()
+    args.function(args)
+
+
+if __name__ == '__main__':
+    main()

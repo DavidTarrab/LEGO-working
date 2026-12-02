@@ -55,6 +55,19 @@ def controlled_action_prompt(state):
             +reasons+'\nDo not change or add words to the sentence. Choose using this input state:\n'+json.dumps(values))
 
 
+def calibration_examples_prompt(state, examples):
+    """Common worked examples, selected from calibration inputs, never test outputs."""
+    prefix=controlled_action_prompt(state)
+    marker='Do not change or add words to the sentence. Choose using this input state:\n'
+    instruction,query=prefix.split(marker)
+    demonstrations=[]
+    for example in examples:
+        action=expected_action(example)
+        values={'health_points':example['health'],'enemy_health_points':example['enemy_health'],'enemy_distance_m':example['distance_m']}
+        demonstrations.append('Example input: '+json.dumps(values)+'\nACTION: '+action+'\nREASON: '+CONTROLLED_REASONS[action])
+    return instruction+'\nWorked examples (apply health first, regardless of enemy health or distance):\n'+'\n\n'.join(demonstrations)+'\n\n'+marker+query
+
+
 def load_workload(path):
     raw=path.read_bytes()
     value=json.loads(raw.decode('utf-8-sig'))
@@ -64,6 +77,15 @@ def load_workload(path):
     cases=value.get('cases')
     if not isinstance(cases,list) or not cases or len({r['id'] for r in cases})!=len(cases):
         raise ValueError('Require nonempty unique case IDs')
+    examples=value.get('calibration_examples')
+    if examples is not None:
+        if contract!=CONTROLLED_CONTRACT or not isinstance(examples,list) or not examples:
+            raise ValueError('Examples require the controlled-language contract')
+        for example in examples:
+            if set(example)!= {'health','enemy_health','distance_m'} or any(type(v) not in (int,float) for v in example.values()):
+                raise ValueError('Invalid calibration example')
+            if not 0<=example['health']<=100 or not 0<=example['enemy_health']<=100 or not 0<=example['distance_m']<=100:
+                raise ValueError('Calibration example outside benchmark range')
     for case in cases:
         state=case['state']
         if not isinstance(case['id'],str) or not case['id']:
@@ -75,6 +97,7 @@ def load_workload(path):
         if case.get('expected_action')!=expected_action(state):
             raise ValueError('Fixture oracle differs from declared policy')
         case['prompt']=(controlled_action_prompt if contract==CONTROLLED_CONTRACT else action_prompt if contract==CONTRACT else action_prompt_v1)(state)
+        if examples is not None:case['prompt']=calibration_examples_prompt(state,examples)
     return value,hashlib.sha256(raw).hexdigest()
 
 
