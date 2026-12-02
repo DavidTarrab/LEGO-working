@@ -113,7 +113,7 @@ def pause_trial(uri,case,reference,contract,delay):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('manifest','qualification','diagnostic-bin','output-dir','gpu-sampler'):p.add_argument('--'+k,type=Path,required=True)
-    p.add_argument('--phase',choices=('qualify','timing','ranges','pause','profile'),required=True)
+    p.add_argument('--phase',choices=('qualify','timing','ranges','pause','profile','shape'),required=True)
     p.add_argument('--gate',type=Path);p.add_argument('--nsys',type=Path)
     args=p.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     state={'success':None,'phase':args.phase,'completed':[]};atomic_json(args.output_dir/'status.json',state)
@@ -131,10 +131,20 @@ def main():
         plan=read(args.qualification/'dream/request-plan.json');cases=plan['cases']
         references={r['case_id']:r['response']['diffusion']['canvas_ids'] for r in read(args.qualification/'dream/responses.json')}
         chosen=selected_cases(cases)
+        shapes=[]
+        if args.phase=='shape':
+            from transformers import AutoTokenizer
+            tokenizer=AutoTokenizer.from_pretrained(str(Path(m['sources_root'])/'dream'),local_files_only=True,trust_remote_code=True)
+            for n in (64,128,256,448):
+                prompt=' x'*n;ids=tokenizer.encode(prompt,add_special_tokens=False)
+                if len(ids)!=n:raise ValueError('Synthetic shape does not have exact requested input count')
+                shapes.append({'case_id':'shape-'+str(n),'expected_action':'attack','synthetic_prompt_tokens':n,
+                               'input_ids':ids,'request':cases[0]['request']|{'prompt':prompt}})
         record={'source':source,'primary_manifest_sha256':sha(args.manifest),'qualification_plan_sha256':sha(args.qualification/'dream/request-plan.json'),
                 'diagnostic_build':read(args.diagnostic_bin/'measurement-build.json'),'conditions':CONDITIONS,'orders':balanced_orders(),
                 'selected_cases':[c['case_id'] for c in chosen],'gpu':subprocess.check_output(['nvidia-smi','--query-gpu=name,driver_version,memory.total','--format=csv,noheader'],text=True).strip(),
-                'utc_start':datetime.now(timezone.utc).isoformat(),'phase':args.phase}
+                'utc_start':datetime.now(timezone.utc).isoformat(),'phase':args.phase,
+                'shapes':shapes,'settings':m['settings'],'model_bindings':m['bindings']['models']}
         atomic_json(args.output_dir/'config.json',record)
         if args.phase!='qualify':
             if args.gate is None or read(args.gate/'status.json')['success'] is not True:raise ValueError('Require successful all-condition qualification')
@@ -147,6 +157,8 @@ def main():
             for r,order in enumerate(balanced_orders()):
                 shuffled=chosen.copy();random.Random(20261202+r).shuffle(shuffled)
                 jobs.extend((r,c,shuffled) for c in order)
+        elif args.phase=='shape':
+            jobs=[(r,c,shapes) for r in range(3) for c in (('original-on','layer-off') if r%2==0 else ('layer-off','original-on'))]
         else:jobs=[(0,c,chosen[:3]) for c in ('diagnostic-on','diagnostic-off','layer-off','nodes8-off')]
         with gpu_trace(args.gpu_sampler,args.output_dir):
             for r,condition,items in jobs:
@@ -156,9 +168,17 @@ def main():
                 with launch(args,condition,block,retain=args.phase=='ranges',nvtx=args.phase=='profile',profiler=profile) as (uri,health):
                     rows=[]
                     def take(case,kind):
+                        if args.phase=='shape' and case['case_id'] not in references:
+                            if condition!='original-on':raise ValueError('Establish each shape reference with unchanged original worker first')
+                            response=http_json(uri+'/completion',case['request'])
+                            atomic_json(block/(case['case_id']+'-reference.json'),response)
+                            references[case['case_id']]=response['diffusion']['canvas_ids']
+                            atomic_json(args.output_dir/'shape-reference-ids.json',{k:v for k,v in references.items() if k.startswith('shape-')})
                         row=completion(uri,case,references,plan['workload_contract']);row['kind']=kind
                         rows.append(row);atomic_json(block/'responses.json',rows)
                         if not row['ids_match']:raise AssertionError(row['error']+': '+case['case_id'])
+                        if 'synthetic_prompt_tokens' in case and row['response']['diffusion']['prompt_tokens']!=case['synthetic_prompt_tokens']:
+                            raise AssertionError('Server synthetic prompt length differs')
                         return row
                     if args.phase=='qualify':
                         for c in items:take(c,'qualification')
@@ -185,6 +205,9 @@ def main():
                     elif args.phase in ('ranges','profile'):
                         take(items[0],'warmup')
                         for c in items:take(c,'diagnostic')
+                    elif args.phase=='shape':
+                        take(chosen[0],'warmup')
+                        for c in items:take(c,'synthetic-shape')
                     elif args.phase=='pause':
                         take(items[0],'warmup')
                         idle=[]
