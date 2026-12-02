@@ -1,6 +1,9 @@
 // Native model execution uses the unmodified upstream LLaDA-MoE GGML/CUDA graph.
 // The small sampler implements the validated publisher single-block greedy rule.
 #include "ReferenceSampler.h"
+#ifdef LEGO_ENCODER_OUTPUT_API
+#include "EncoderOutputApi.h"
+#endif
 #include "llama.h"
 #include "ggml-backend.h"
 #include "chat.h"
@@ -13,6 +16,7 @@
 #include <filesystem>
 #include <iostream>
 #include <mutex>
+#include <numeric>
 #include <set>
 #include <thread>
 
@@ -98,7 +102,7 @@ public:
           {"all_layers_gpu_requested",!cpu},{"parameter_count",llama_model_n_params(model)},{"model_bytes",llama_model_size(model)},
           {"weight_sha256",config.value("weight_sha256",std::string())},{"flash_attention_requested",fa},
           {"cuda_graphs_compiled",true},{"prompt_format","pinned-instruct-chat-template"},{"sampler","llada-reference-low-confidence-single-block-greedy-native-v1"},
-          {"cache",false},{"logits_rows","full-sequence-encoder"},{"scheduling","manual-cooperative-step-boundaries"},
+          {"cache",false},{"supports_rendered_prompt",true},{"logits_rows",config.value("logits_mode",std::string("full-sequence"))},{"scheduling","manual-cooperative-step-boundaries"},
           {"max_total_tokens",max_total},{"threads",cp.n_threads},{"confidence_reduction","parallel-cpu-float64-softmax"},
           {"precision_note","GGUF precision differs from preserved NF4; exact IDs across quantizations not assumed"}};
     }
@@ -113,7 +117,7 @@ public:
         return {{"formatted_prompt",formatted},{"input_ids",ids}};
     }
     json generate(const json& request){
-        const std::set<std::string> allowed={"prompt","n_predict","steps","skip_layers","temperature","seed","cache_prompt","stream","probe"};
+        const std::set<std::string> allowed={"prompt","prompt_format","n_predict","steps","skip_layers","temperature","seed","cache_prompt","stream","probe","logits_mode"};
         if(!request.is_object())throw std::invalid_argument("Request must be an object");
         for(auto it=request.begin();it!=request.end();++it)if(!allowed.count(it.key()))throw std::invalid_argument("Unsupported field: "+it.key());
         int tokens=integer(request,"n_predict",default_tokens),steps=integer(request,"steps",default_steps);
@@ -122,9 +126,22 @@ public:
         if(integer(request,"skip_layers",0)!=0 || !request.value("temperature",json(0)).is_number() || request.value("temperature",json(0)).get<double>()!=0 || request.value("stream",false) || request.value("cache_prompt",false))throw std::invalid_argument("Only full-depth deterministic, uncached, nonstreaming generation is validated");
         if(!request.contains("prompt") || !request["prompt"].is_string() || request["prompt"].get<std::string>().find_first_not_of(" \t\r\n")==std::string::npos)throw std::invalid_argument("Nonempty prompt required");
         std::unique_lock<std::mutex> lock(owner,std::try_to_lock);if(!lock.owns_lock())throw std::runtime_error("Only one model request is allowed");
+        auto mode=request.value("logits_mode",config.value("logits_mode",std::string("full-sequence")));
+        if(mode!="full-sequence" && mode!="canvas" && mode!="masked")throw std::invalid_argument("Unknown logits_mode");
+#ifdef LEGO_ENCODER_OUTPUT_API
+        if(!lego_llama_encoder_output_mask(ctx,mode!="full-sequence"))throw std::runtime_error("Encoder output selection API rejected context");
+#else
+        if(mode!="full-sequence")throw std::invalid_argument("Selective encoder outputs require the opt-in optimized build");
+#endif
         gate.begin();struct Finish{Gate& gate;~Finish(){gate.finish();}} finish{gate};
         const uint64_t sequence=++request_sequence;
-        auto token_start=Clock::now();auto prepared=tokenize(request["prompt"].get<std::string>());
+        auto token_start=Clock::now();json prepared;
+        auto format=request.value("prompt_format",std::string("user-message"));
+        if(format=="user-message")prepared=tokenize(request["prompt"].get<std::string>());
+        else if(format=="rendered-instruct-template"){
+            auto rendered=request["prompt"].get<std::string>();
+            prepared={{"formatted_prompt",rendered},{"input_ids",common_tokenize(vocab,rendered,false,true)}};
+        }else throw std::invalid_argument("Unknown prompt_format");
         auto input=prepared["input_ids"].get<std::vector<llama_token>>();int prompt=int(input.size()),total=prompt+tokens;
         if(total>max_total)throw std::invalid_argument("Sequence exceeds single full-attention batch capacity");
         if(std::find(input.begin(),input.end(),156895)!=input.end())throw std::invalid_argument("Prompt contains mask token");
@@ -132,12 +149,14 @@ public:
         double token_ms=ms(token_start);
         auto start=Clock::now();std::vector<llama_token> x=input;x.resize(total,156895);
         common_batch batch(ctx);
-        std::vector<double> times,forward_times,sampling_times;double wait=0;json probe=json::array(),first_canvas;
+        std::vector<double> times,forward_times,sampling_times;std::vector<int> logits_rows;double wait=0;json probe=json::array(),first_canvas;
         int vocabulary=llama_vocab_n_tokens(vocab);
         for(int step=0;step<steps;++step){
             wait+=gate.checkpoint();auto tick=Clock::now();
             batch.clear();
-            for(int i=0;i<total;++i)batch.add(x[i],i,0,true);
+            int requested_rows=0;
+            for(int i=0;i<total;++i){bool output=mode=="full-sequence" || (i>=prompt && (mode=="canvas" || x[i]==156895));batch.add(x[i],i,0,output);requested_rows+=output;}
+            logits_rows.push_back(requested_rows);
             if(llama_process(ctx,LLAMA_PROCESS_TYPE_ENCODE,batch.get())!=0)throw std::runtime_error("Native diffusion forward failed");
             llama_synchronize(ctx);double forward=ms(tick);auto sampling=Clock::now();
             std::vector<int> masked;std::vector<lego_diffusion::Prediction> predictions(tokens);
@@ -184,9 +203,12 @@ public:
           {"steps_requested",steps},{"executed_forwards",steps},{"step_wall_ms",times},{"transfer_counts",schedule},
           {"generation_wall_ms",elapsed},{"tokenization_ms",token_ms},{"admission_wait_ms",wait},{"unresolved_masks",unresolved},
           {"stop_reason",eos?"eos":"length"},{"generated_tokens",visible.size()},{"backend_variant","llama-cpp-cuda-v1"},
-          {"forward_wall_ms",forward_times},{"sampling_wall_ms",sampling_times},{"timing_source","diffusion-host-wall-v1"}};
+          {"forward_wall_ms",forward_times},{"sampling_wall_ms",sampling_times},{"logits_mode",mode},
+          {"logits_rows_per_forward",logits_rows},{"logical_logit_readback_bytes",uint64_t(vocabulary)*4*std::accumulate(logits_rows.begin(),logits_rows.end(),uint64_t(0))},
+          {"timing_source","diffusion-host-wall-v1"}};
         if(request.value("probe",false)){diffusion["first_pass_predictions"]=probe;diffusion["first_step_canvas_ids"]=first_canvas;}
-        return {{"content",content},{"model",info["model_id"]},{"model_metadata",info},{"diffusion",diffusion},{"skip_layers",0},
+        auto request_info=info;request_info["logits_rows"]=mode;
+        return {{"content",content},{"model",info["model_id"]},{"model_metadata",request_info},{"diffusion",diffusion},{"skip_layers",0},
           {"timing_source","diffusion-host-wall-v1"},{"timings",{{"prompt_n",prompt},{"prompt_ms",token_ms},{"predicted_n",visible.size()},
           {"predicted_ms",elapsed},{"predicted_per_second",elapsed?1000*visible.size()/elapsed:0}}}};
     }

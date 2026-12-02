@@ -70,3 +70,44 @@ omitting it preserves the historical arrival-period behavior. The controlled
 comparison will use 5,000 ms for both systems, independently of offered APM.
 AR requests explicitly disable inert filters/penalties and request raw token IDs.
 AR retains its causal within-request cache and disables cross-request reuse.
+
+## 2 December progress
+
+The controlled v3 calibration completed two rounds at `97d3e24`: 35/35, 48/48
+and 64/64 each accepted 17/18 replies per round; 35/35 is fastest at about 1.046 s.
+The 35/24 candidate accepted 15/18 and failed natural termination for one case.
+The provisional budget is 35/35, with the final engine configuration still to be
+validated before any held-out responses are accessed. The remaining 35/35 error
+is health 26/distance 3.01 (attack instead of dodge). Calibration timings are
+engineering observations, not the final sustained paired baseline.
+
+Publisher CPU float32 layer streaming completed, and its manual sequence was
+checked against a tiny full publisher forward. Native F32 CPU reference then
+matched all 24 choices, maximum winning-probability discrepancy 2.57e-6 and
+maximum logit difference 2.48e-5. This supports the model equations/conversion on
+those probes. Native BF16 and publisher BF16 arithmetic still need their scoped
+comparison; exact cross-precision equality is not asserted. Full-residency HF
+CUDA BF16 exited during shard loading without a Python exception; its failed
+directory remains. The layer-streamed CUDA BF16 diagnostic succeeded with peak
+allocated CUDA memory about 850 MB and is not a throughput benchmark. The
+reproducible temporary F32 GGUF was released after its successful gate, with hash
+and disposition recorded; originals, raw logits and failures remain intact.
+
+All four downloaded AR weight shards and the original config/vocabulary/index
+match official Meta hashes. A pinned public mirror tokenizer configuration is an
+explicit variant because the official tokenizer configuration requires access.
+The new BF16 AR GGUF passed exact checks for all 291 source tensors after the
+declared Q/K layout permutation, plus an independent HF check of 64 derived RoPE
+factors. The learned parameter count is 8,030,261,248; earlier GGUF-element totals
+also counted those 64 constants. Uncalibrated stock Q4_K_M SHA-256:
+`5d6d45573a5605c13a7dfdf5b60eb08ae738546aac2af26d5c98cdb4a6bcb656`.
+The initial converter failure (missing SentencePiece) remains preserved; version
+0.2.1 was installed in the portable environment and pinned before the successful retry.
+
+An **experimental opt-in** encoder adaptation now generates source copies for
+final-output row selection. It retains full noncausal transformer states and uses
+stock GGML row selection/projection; no custom CUDA kernels. Default/full mode
+preserves normal encoder semantics. The pristine upstream checkout is untouched.
+Build output is isolated from stock executable/DLL files, and verified stock source
+inputs were archived alongside that original build. This adaptation is not yet
+compiled, validated, selected or credited with any performance improvement.

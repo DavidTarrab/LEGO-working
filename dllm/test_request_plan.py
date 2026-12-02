@@ -35,3 +35,11 @@ class RequestPlanTests(unittest.TestCase):
         with patch('measure_http.http_json',return_value={'error':'not implemented'}):
             with self.assertRaises(ValueError):
                 request_plan(self.args(),{'status':'ok'})
+
+    def test_native_template_preparation_matches_ar_timing_boundary_when_supported(self):
+        with patch('measure_http.http_json',return_value={'formatted_prompt':'<native-chat>'}) as apply:
+            plan=request_plan(self.args(),{'timing_source':'diffusion-host-wall-v1','model':{'supports_rendered_prompt':True}})
+        self.assertEqual(apply.call_count,6)
+        self.assertEqual(plan['cases'][0]['request']['prompt'],'<native-chat>')
+        self.assertEqual(plan['cases'][0]['request']['prompt_format'],'rendered-instruct-template')
+        self.assertNotIn('return_tokens',plan['cases'][0]['request'])

@@ -108,15 +108,22 @@ def request_plan(args, health):
     requests=[]
     for case in cases:
         prompt=case['prompt']
+        rendered_native=False
         if mode=='model-chat' and not diffusion:
-            rendered=http_json(args.server.rstrip('/')+'/apply-template',{
+            template_body={
                 'messages':[{'role':'system','content':SYSTEM},{'role':'user','content':prompt}],
-                'add_generation_prompt':True})
+                'add_generation_prompt':True}
+            if getattr(args,'template_date',None):template_body['chat_template_kwargs']={'date_string':args.template_date}
+            rendered=http_json(args.server.rstrip('/')+'/apply-template',template_body)
             prompt=rendered.get('prompt')
             if not isinstance(prompt,str) or not prompt.strip() or prompt==case['prompt']:
                 raise ValueError('AR server did not apply its model chat template')
+        elif mode=='model-chat' and diffusion and health.get('model',{}).get('supports_rendered_prompt'):
+            rendered=http_json(args.server.rstrip('/')+'/tokenize',{'prompt':prompt})
+            prompt=rendered['formatted_prompt'];rendered_native=True
         body={'prompt':prompt,'n_predict':args.tokens,'temperature':0,'seed':1,
               'cache_prompt':False,'stream':False}
+        if rendered_native:body['prompt_format']='rendered-instruct-template'
         if not diffusion:
             body.update(return_tokens=True,top_k=0,top_p=1.0,min_p=0.0,repeat_penalty=1.0,
                         presence_penalty=0.0,frequency_penalty=0.0)
@@ -124,7 +131,7 @@ def request_plan(args, health):
             body['steps']=args.steps
         requests.append({'case_id':case['id'],'expected_action':case['expected_action'],'request':body})
     return {'cases':requests,'workload_sha256':digest,'workload_contract':workload['contract'] if workload else None,
-            'prompt_format':mode,'first_user_prompt':cases[0]['prompt']}
+            'prompt_format':mode,'template_date':getattr(args,'template_date',None),'first_user_prompt':cases[0]['prompt']}
 
 
 def measure(args):
@@ -179,6 +186,7 @@ def measure(args):
                   "deadline_ms":deadline_ms,"deadline_mode":"fixed-application" if fixed_deadline is not None else "legacy-arrival-period",
                   "seconds": args.seconds, "tokens": args.tokens, "prompt": plan['first_user_prompt'],
                   "prompt_format":plan['prompt_format'],"workload_sha256":plan['workload_sha256'],
+                  "template_date":plan['template_date'],
                   "workload_contract":plan['workload_contract'],"request_plan":plan['cases'],
                   "response_evaluator_version":('4.0-controlled' if plan['workload_contract']==CONTROLLED_CONTRACT else EVALUATOR_VERSION if plan['workload_contract']==CONTRACT else
                                                 '1' if plan['workload_contract'] else None),
@@ -319,6 +327,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=30)
     parser.add_argument("--apm", type=int, default=100)
     parser.add_argument("--deadline-ms",type=float,help="Fixed application deadline independent of offered APM; omission preserves historical arrival-period deadlines")
+    parser.add_argument("--template-date",help="Freeze optional model-template date_string for reproducible rendered prompts")
     parser.add_argument("--tokens", type=int, default=16)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--prompt", default=VALIDATION_PROMPT)
