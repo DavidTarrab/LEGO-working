@@ -29,6 +29,7 @@ def main():
     p.add_argument('--workload',type=Path,default=Path(__file__).parent/'workloads/fighter_action_reason_v2.json')
     p.add_argument('--candidates',nargs='+',default=['35:35','40:40','48:48','64:64','35:24','40:24','48:32','64:32'])
     p.add_argument('--repetitions',type=int,default=2)
+    p.add_argument('--logits-mode',choices=['full-sequence','canvas','masked'],default='full-sequence')
     args=p.parse_args();choices=candidates(args.candidates)
     if not 1<=args.repetitions<=5:raise ValueError('Invalid repetition count')
     source=source_manifest()
@@ -44,10 +45,10 @@ def main():
             order.append(selected)
         atomic_json(args.output_dir/'config.json',{'source':source,'candidates':choices,'orders':order,
             'workload_sha256':workload_hash,'repetitions':args.repetitions,'flash_attention':'off',
-            'warmups_per_candidate_per_round':1,'quality_gate':'No automatic promotion; require natural termination, correct action, factual grammatical explanation review; no held-out access during selection',
+            'logits_mode':args.logits_mode,'warmups_per_candidate_per_round':1,'quality_gate':'No automatic promotion; require natural termination, correct action, factual grammatical explanation review; no held-out access during selection',
             'selection_rule':'Report complete/correct/semantic-review frontier; fastest configuration meeting the declared final quality target wins, not just a parser pass'})
         with native_server(args.binary,args.model,args.output_dir/'server',cache_dir=args.cache_dir,
-                           tokens=64,steps=64,flash_attention='off') as (uri,health):
+                           tokens=64,steps=64,flash_attention='off',logits_mode=args.logits_mode) as (uri,health):
             for repeat,selected in enumerate(order,1):
                 for tokens,steps in selected:
                     directory=args.output_dir/f'round-{repeat:02d}-canvas-{tokens}-steps-{steps}'

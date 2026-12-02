@@ -19,6 +19,9 @@ param(
     [int]$ResY = 1080,
     [int]$FPS = 60,
     [string]$WorkloadFile,
+    [ValidateRange(0,3600000)][double]$DeadlineMs = 0,
+    [int]$CaseOrderSeed,
+    [string]$TemplateDate,
     [ValidateSet('legacy-compat','model-chat')][string]$PromptFormat = 'legacy-compat'
 )
 $ErrorActionPreference = 'Stop'
@@ -46,6 +49,9 @@ try {
     # Retain the actual external warmup; the client counts only this matching record.
     $warmupRecord = Join-Path $root 'warmup.json'
     $requestOptions=@('--prompt-format',$PromptFormat)
+    if ($DeadlineMs -gt 0) {$requestOptions+=@('--deadline-ms',$DeadlineMs)}
+    if ($PSBoundParameters.ContainsKey('CaseOrderSeed')) {$requestOptions+=@('--case-order-seed',$CaseOrderSeed)}
+    if ($TemplateDate) {$requestOptions+=@('--template-date',('"'+$TemplateDate+'"'))}
     if ($WorkloadFile) {$requestOptions+=@('--workload-file',('"'+[IO.Path]::GetFullPath($WorkloadFile)+'"'))}
     if ($DiffusionSteps) {$requestOptions+=@('--steps',$DiffusionSteps)}
     $warmupArgs=@(('"'+(Join-Path $legoRoot 'dllm\measure_http.py')+'"'),'--server',$ServerUri,'--tokens',$Tokens,
@@ -109,6 +115,7 @@ try {
     $responses=Get-Content -LiteralPath (Join-Path $run 'summary.json') -Raw | ConvertFrom-Json
     @{success=$true; capture_valid=(-not $SkipPresentMon); sampled_focus_valid=$focusValid;
       valid_for_frame_comparison=(!$SkipPresentMon -and $focusValid); purpose=$Purpose;
+      valid_for_quality_qualified_apm=(!$SkipPresentMon -and $focusValid -and $responses.success -eq $true -and ($responses.actions+$responses.skipped_arrivals) -eq $responses.offered_arrivals);
       valid_for_completed_response_comparison=(!$SkipPresentMon -and $focusValid -and $responses.complete_response_comparison_eligible -eq $true);
       interpretation='unrestricted co-location; not game-controlled diffusion scheduling'} |
         ConvertTo-Json | Set-Content (Join-Path $root 'status.json') -Encoding UTF8

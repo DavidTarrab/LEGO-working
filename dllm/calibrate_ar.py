@@ -16,6 +16,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--binary',type=Path,required=True);p.add_argument('--model',type=Path,required=True)
     p.add_argument('--tokenizer-dir',type=Path,required=True);p.add_argument('--output-dir',type=Path,required=True)
+    p.add_argument('--workload-file',type=Path,default=Path(__file__).parent/'workloads/fighter_controlled_calibration_v3.json')
     args=p.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     status={'success':None,'completed':[]};atomic_json(args.output_dir/'status.json',status)
     try:
@@ -23,7 +24,7 @@ def main():
         if source['dirty']:raise ValueError('Commit source before AR qualification')
         from transformers import AutoTokenizer
         tokenizer=AutoTokenizer.from_pretrained(str(args.tokenizer_dir),local_files_only=True)
-        workload_path=Path(__file__).parent/'workloads/fighter_controlled_calibration_v3.json'
+        workload_path=args.workload_file
         workload,digest=load_workload(workload_path)
         atomic_json(args.output_dir/'config.json',{'source':source,'model_sha256':sha(args.model),
             'tokenizer_json_sha256':sha(args.tokenizer_dir/'tokenizer.json'),'tokenizer_config_sha256':sha(args.tokenizer_dir/'tokenizer_config.json'),
