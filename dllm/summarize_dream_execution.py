@@ -102,6 +102,8 @@ def summarize_pauses(root):
             'ack_ms':distribution([r['ack_ms'] for r in rows]),'resume_rtt_ms':distribution([r['resume_rtt_ms'] for r in rows]),
             'idle_resume_rtt_ms':distribution(read(block/'idle-rtt.json')),'hold_ms':distribution([r['hold_ms'] for r in rows]),
             'acknowledged_completed_outer_steps':[r['pause']['completed_chunks'] for r in rows],
+            'inner_range_holds':sum(r['completion']['response']['diffusion'].get('measurement',{}).get('inner_admission_wait_ms',0)>50 for r in rows),
+            'outer_step_holds':sum(r['completion']['response']['diffusion']['admission_wait_ms']>50 for r in rows),
             'all_ids_match':all(r['completion']['ids_match'] for r in rows)}
     return result
 

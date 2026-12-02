@@ -105,6 +105,8 @@ def pause_trial(uri,case,reference,contract,delay):
             resume_start=time.perf_counter_ns();resumed=http_json(uri+'/control',{'action':'resume'});resume_end=time.perf_counter_ns()
             response=future.result(timeout=180)
             return {'delay_s':delay,'active':active,'pause':paused,'held':held,'resume':resumed,
+                    'control_start_qpc_ns':start,'control_ack_qpc_ns':ack,
+                    'resume_start_qpc_ns':resume_start,'resume_end_qpc_ns':resume_end,
                     'ack_ms':(ack-start)/1e6,'hold_ms':(resume_start-ack)/1e6,'resume_rtt_ms':(resume_end-resume_start)/1e6,
                     'success':paused['paused'] and held['paused'] and paused['completed_chunks']==held['completed_chunks'] and response['ids_match'],
                     'completion':response}
