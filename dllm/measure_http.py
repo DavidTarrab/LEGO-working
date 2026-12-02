@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 
 from profile_dllm import atomic_json, source_manifest
 from runtime import VALIDATION_PROMPT
-from response_contract import SYSTEM, CONTRACT, EVALUATOR_VERSION, load_workload, evaluate_response
+from response_contract import SYSTEM, CONTRACT, CONTROLLED_CONTRACT, EVALUATOR_VERSION, load_workload, evaluate_response
 
 
 class QpcClock:
@@ -117,6 +117,9 @@ def request_plan(args, health):
                 raise ValueError('AR server did not apply its model chat template')
         body={'prompt':prompt,'n_predict':args.tokens,'temperature':0,'seed':1,
               'cache_prompt':False,'stream':False}
+        if not diffusion:
+            body.update(return_tokens=True,top_k=0,top_p=1.0,min_p=0.0,repeat_penalty=1.0,
+                        presence_penalty=0.0,frequency_penalty=0.0)
         if args.steps is not None:
             body['steps']=args.steps
         requests.append({'case_id':case['id'],'expected_action':case['expected_action'],'request':body})
@@ -134,6 +137,10 @@ def measure(args):
         if health.get("status") != "ok":
             raise ValueError("Server not ready")
         plan=request_plan(args,health)
+        fixed_deadline=getattr(args,'deadline_ms',None)
+        if fixed_deadline is not None and (not math.isfinite(fixed_deadline) or fixed_deadline<=0):
+            raise ValueError('Deadline must be positive and finite')
+        deadline_ms=fixed_deadline if fixed_deadline is not None else 60000/args.apm
         body=plan['cases'][0]['request']
         warmup_output=getattr(args,'warmup_output',None)
         if warmup_output:
@@ -169,10 +176,11 @@ def measure(args):
                   "diffusion_steps": body.get("steps", health.get("default_steps")),
                   "skip_layers": health.get("default_skip_layers"),
                   "latency_origin": "scheduled-arrival", "requested_apm": args.apm,
+                  "deadline_ms":deadline_ms,"deadline_mode":"fixed-application" if fixed_deadline is not None else "legacy-arrival-period",
                   "seconds": args.seconds, "tokens": args.tokens, "prompt": plan['first_user_prompt'],
                   "prompt_format":plan['prompt_format'],"workload_sha256":plan['workload_sha256'],
                   "workload_contract":plan['workload_contract'],"request_plan":plan['cases'],
-                  "response_evaluator_version":(EVALUATOR_VERSION if plan['workload_contract']==CONTRACT else
+                  "response_evaluator_version":('4.0-controlled' if plan['workload_contract']==CONTROLLED_CONTRACT else EVALUATOR_VERSION if plan['workload_contract']==CONTRACT else
                                                 '1' if plan['workload_contract'] else None),
                   "parallel_requests": 1, "cache_prompt": False, "server_health": health,
                   "source": source_manifest(), "start_utc": utc.isoformat(),
@@ -219,7 +227,7 @@ def measure(args):
                 check=evaluate_response(response,case['expected_action'],plan['workload_contract'])
                 last_complete = clock.now()
                 latency = 1000 * (last_complete - scheduled) / clock.frequency
-                deadline = 60000 / args.apm
+                deadline = deadline_ms
                 deadline_misses += latency > deadline
                 completed += 1
                 case_counts[case['case_id']]+=1
@@ -291,7 +299,7 @@ def measure(args):
                    "all_workload_cases_observed":all(case_counts.values()),
                    "complete_response_comparison_eligible":bool(plan['workload_contract'] and completed and complete_count==completed and all(case_counts.values())),
                    "all_responses_policy_correct":bool(plan['workload_contract'] and completed and valid_count==completed),
-                   "explanation_semantics_scored":False,
+                   "explanation_semantics_scored":plan['workload_contract']==CONTROLLED_CONTRACT,
                    "arrival_window_seconds": args.seconds, "drain_seconds": max(0, elapsed-args.seconds)}
         atomic_json(args.output_dir / "summary.json", summary)
         status.update(summary)
@@ -310,6 +318,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seconds", type=int, default=30)
     parser.add_argument("--apm", type=int, default=100)
+    parser.add_argument("--deadline-ms",type=float,help="Fixed application deadline independent of offered APM; omission preserves historical arrival-period deadlines")
     parser.add_argument("--tokens", type=int, default=16)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--prompt", default=VALIDATION_PROMPT)

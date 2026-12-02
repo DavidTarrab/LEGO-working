@@ -70,6 +70,7 @@ def main():
                     result={'round':repeat,'tokens':tokens,'steps':steps,'actions':len(rows),
                         'complete':sum(r['evaluation']['complete'] for r in rows),
                         'correct_action':sum(r['evaluation']['policy_correct'] for r in rows),
+                        'valid':sum(r['evaluation']['valid'] for r in rows),
                         'requested_style':sum(r['evaluation']['requested_word_style_met'] for r in rows),
                         'mean_application_latency_ms':statistics.mean(r['application_latency_ms'] for r in rows),
                         'quality_qualified':False,'reason':'Requires separately retained explanation review and held-out validation'}

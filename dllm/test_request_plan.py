@@ -20,6 +20,9 @@ class RequestPlanTests(unittest.TestCase):
         self.assertEqual(plan['prompt_format'],'model-chat')
         self.assertEqual(len(plan['workload_sha256']),64)
         self.assertEqual(plan['cases'][0]['request']['prompt'],'<model-chat-prompt>')
+        self.assertTrue(plan['cases'][0]['request']['return_tokens'])
+        self.assertEqual(plan['cases'][0]['request']['top_k'],0)
+        self.assertEqual(plan['cases'][0]['request']['top_p'],1)
 
     def test_diffusion_keeps_user_prompt_for_its_pinned_server_template(self):
         with patch('measure_http.http_json') as apply:

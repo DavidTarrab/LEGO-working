@@ -10,6 +10,26 @@ from response_contract import evaluate_response, expected_action
 
 
 class ResponseContractTests(unittest.TestCase):
+    def test_controlled_explanation_must_match_actual_branch_and_not_just_action(self):
+        from response_contract import CONTROLLED_CONTRACT,CONTROLLED_REASONS
+        response={'content':'ACTION: attack\nREASON: '+CONTROLLED_REASONS['retreat'],'stop_type':'eos'}
+        result=evaluate_response(response,'attack',CONTROLLED_CONTRACT)
+        self.assertTrue(result['complete']);self.assertTrue(result['policy_correct'])
+        self.assertFalse(result['valid']);self.assertFalse(result['explanation_correct'])
+        response['content']='ACTION: attack\nREASON: '+CONTROLLED_REASONS['attack']
+        self.assertTrue(evaluate_response(response,'attack',CONTROLLED_CONTRACT)['valid'])
+        response['stop_type']='limit'
+        self.assertFalse(evaluate_response(response,'attack',CONTROLLED_CONTRACT)['valid'])
+
+    def test_controlled_test_split_does_not_reuse_policy_relevant_calibration_states(self):
+        from create_controlled_workloads import datasets
+        values=datasets()
+        pairs=lambda rows:{(r['state']['health'],r['state']['distance_m']) for r in rows}
+        self.assertFalse(pairs(values['calibration']['cases']) & pairs(values['heldout']['cases']))
+        self.assertEqual(len(values['heldout']['cases']),96)
+        for action in ('retreat','attack','dodge'):
+            self.assertEqual(sum(r['expected_action']==action for r in values['heldout']['cases']),32)
+
     def test_paced_ledger_keeps_invalid_completions_out_of_valid_apm(self):
         from runtime import CooperativeGate, GenerationResult
         from dllm_server import LegoServer

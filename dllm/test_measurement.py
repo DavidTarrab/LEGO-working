@@ -10,6 +10,26 @@ from measure_http import game_origin, validate_warmup_record
 
 
 class MeasurementTests(unittest.TestCase):
+    def test_fixed_deadline_does_not_shrink_when_offered_rate_exceeds_service(self):
+        from measure_http import measure
+        clock=SimpleNamespace(frequency=1000,ticks=0)
+        clock.now=lambda:clock.ticks
+        def sleep(seconds):clock.ticks+=round(seconds*1000)
+        def http(uri,value=None,**kwargs):
+            if uri.endswith('/health'):return {'status':'ok','model':{'model_id':'stub-not-performance-evidence'},'timing_source':'diffusion-host-wall-v1'}
+            clock.ticks+=150
+            return {'content':'dodge','timings':{'prompt_n':1,'prompt_ms':0,'predicted_n':1,'predicted_ms':150,'predicted_per_second':6.67}}
+        with tempfile.TemporaryDirectory() as temporary:
+            out=Path(temporary)/'fixed'
+            with patch('measure_http.QpcClock',return_value=clock),patch('measure_http.http_json',side_effect=http),patch('measure_http.time.sleep',side_effect=sleep):
+                measure(SimpleNamespace(output_dir=out,server='http://stub',tokens=16,steps=None,prompt='stub',
+                    workload_file=None,prompt_format='legacy-compat',warmup=0,window_file=None,seconds=1,apm=600,deadline_ms=300))
+            result=json.loads((out/'summary.json').read_text());config=json.loads((out/'config.json').read_text())
+            self.assertGreater(result['skipped_arrivals'],0)
+            self.assertEqual(result['deadline_misses'],0)
+            self.assertEqual(config['deadline_ms'],300)
+            self.assertEqual(config['deadline_mode'],'fixed-application')
+
     def test_native_gate_required_and_old_packages_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary)/'measurement.json'

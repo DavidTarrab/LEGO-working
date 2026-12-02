@@ -5,7 +5,13 @@ import re
 
 CONTRACT = 'fighter-action-reason-v2'
 LEGACY_CONTRACT = 'fighter-action-reason-v1'
+CONTROLLED_CONTRACT = 'fighter-action-reason-v3-controlled'
 EVALUATOR_VERSION = '3.0'
+CONTROLLED_REASONS = {
+    'retreat': 'My health is at most 25 points.',
+    'attack': 'My health exceeds 25 points and the enemy is within 3 meters.',
+    'dodge': 'My health exceeds 25 points and the enemy is beyond 3 meters.',
+}
 SYSTEM = 'You are a helpful AI assistant.'
 RULE = ('Benchmark policy: if health is at most 25, choose retreat. Otherwise, '
         'if enemy distance is at most 3 meters, choose attack. Otherwise choose dodge.')
@@ -39,11 +45,21 @@ def action_prompt(state):
             'Do not use Markdown or add any other text. Apply the policy to this input state:\n'+json.dumps(values))
 
 
+def controlled_action_prompt(state):
+    values={'health_points':state['health'],'enemy_health_points':state['enemy_health'],'enemy_distance_m':state['distance_m']}
+    reasons='\n'.join(f'{action}: {reason}' for action,reason in CONTROLLED_REASONS.items())
+    return ('Apply this policy in order: if health_points <= 25 choose retreat; '
+            'otherwise if enemy_distance_m <= 3 choose attack; otherwise choose dodge.\n'
+            'Return exactly two lines, no Markdown. First: ACTION: followed by the chosen lowercase action.\n'
+            'Second: REASON: followed by the exact complete sentence for that action from this list:\n'
+            +reasons+'\nDo not change or add words to the sentence. Choose using this input state:\n'+json.dumps(values))
+
+
 def load_workload(path):
     raw=path.read_bytes()
     value=json.loads(raw.decode('utf-8-sig'))
     contract=value.get('contract')
-    if contract not in (CONTRACT,LEGACY_CONTRACT) or value.get('policy')!=(RULE_V2 if contract==CONTRACT else RULE):
+    if contract not in (CONTRACT,LEGACY_CONTRACT,CONTROLLED_CONTRACT) or value.get('policy')!=(RULE if contract==LEGACY_CONTRACT else RULE_V2):
         raise ValueError('Unknown response contract or policy')
     cases=value.get('cases')
     if not isinstance(cases,list) or not cases or len({r['id'] for r in cases})!=len(cases):
@@ -58,7 +74,7 @@ def load_workload(path):
             raise ValueError('State outside frozen benchmark range')
         if case.get('expected_action')!=expected_action(state):
             raise ValueError('Fixture oracle differs from declared policy')
-        case['prompt']=(action_prompt if contract==CONTRACT else action_prompt_v1)(state)
+        case['prompt']=(controlled_action_prompt if contract==CONTROLLED_CONTRACT else action_prompt if contract==CONTRACT else action_prompt_v1)(state)
     return value,hashlib.sha256(raw).hexdigest()
 
 
@@ -74,18 +90,20 @@ def evaluate_response(response, expected=None, contract=CONTRACT):
         return {'terminated_by_eos':eos,'length_limited':limited,'valid':None,
                 'scope':'completion-metadata-only; no declared response contract'}
     content=response.get('content','').strip()
-    if contract==CONTRACT:
+    if contract in (CONTRACT,CONTROLLED_CONTRACT):
         content='\n'.join(line.strip() for line in content.splitlines())
-    flags=re.IGNORECASE if contract==CONTRACT else 0
+    flags=re.IGNORECASE if contract in (CONTRACT,CONTROLLED_CONTRACT) else 0
     match=re.fullmatch(r'ACTION: (dodge|attack|retreat)\r?\nREASON: ([^\r\n]+\.)',content,flags=flags)
     words=re.findall(r"\b[\w'-]+\b",match.group(2)) if match else []
     style_valid=bool(match and 3<=len(words)<=40 and not match.group(2).endswith('..'))
     # A complete multi-sentence reply is not truncation merely because it exceeds
     # a requested style budget. Keep that deviation visible as a separate axis.
-    format_valid=bool(match and len(words)>=3 and not match.group(2).endswith('..')) if contract==CONTRACT else style_valid
+    format_valid=(bool(match and match.group(2) in CONTROLLED_REASONS.values()) if contract==CONTROLLED_CONTRACT else
+                  bool(match and len(words)>=3 and not match.group(2).endswith('..')) if contract==CONTRACT else style_valid)
     header=re.match(r'ACTION: (dodge|attack|retreat)(?:\n|$)',content,flags=flags)
-    action=(header.group(1).lower() if header else None) if contract==CONTRACT else (match.group(1) if match else None)
+    action=(header.group(1).lower() if header else None) if contract in (CONTRACT,CONTROLLED_CONTRACT) else (match.group(1) if match else None)
     correct=action==expected
+    explanation_correct=(bool(match and match.group(2)==CONTROLLED_REASONS.get(expected)) if contract==CONTROLLED_CONTRACT else None)
     reasons=[]
     if not eos or limited:
         reasons.append('not naturally terminated by EOS')
@@ -93,10 +111,13 @@ def evaluate_response(response, expected=None, contract=CONTRACT):
         reasons.append('incomplete or invalid action-and-sentence format')
     if not correct:
         reasons.append('action violates declared benchmark policy')
-    return {'contract':contract,'evaluator_version':EVALUATOR_VERSION if contract==CONTRACT else '1',
+    if explanation_correct is False:
+        reasons.append('controlled explanation differs from the true policy branch')
+    return {'contract':contract,'evaluator_version':'4.0-controlled' if contract==CONTROLLED_CONTRACT else EVALUATOR_VERSION if contract==CONTRACT else '1',
             'terminated_by_eos':eos,'length_limited':limited,'complete':bool(eos and not limited and format_valid),
             'format_valid':format_valid,'requested_word_style_met':style_valid,'explanation_word_count':len(words),
             'action':action,'expected_action':expected,
             'policy_correct':correct,'valid':not reasons,'rejection_reasons':reasons,
-            'explanation_semantics_scored':False,
-            'scope':'format, natural termination and explicit policy compliance; not gameplay optimality'}
+            'explanation_semantics_scored':contract==CONTROLLED_CONTRACT,'explanation_correct':explanation_correct,
+            'scope':('exact controlled-language branch explanation and action; not open-ended language quality or gameplay optimality' if contract==CONTROLLED_CONTRACT else
+                     'format, natural termination and explicit policy compliance; not gameplay optimality')}
