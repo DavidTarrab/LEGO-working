@@ -41,11 +41,11 @@ text=replace(text,'ggml_backend_tensor_get_async(backend_res, t_logits, logits.d
     'ggml_backend_tensor_get_async(backend_res, t_logits, logits.data, 0, requested_outputs*n_vocab*sizeof(float));')
 (output/'llama-context.cpp').write_text(text,encoding='utf-8')
 model_original=(upstream/'src/models/llada-moe.cpp').read_text(encoding='utf-8')
-model=replace(model_original,'    cur = inpL;\n\n    cur = build_norm(cur,',
-    '    cur = inpL;\n    // Attention/transformer states retain all tokens. Only final output rows are selected.\n    if (n_outputs != n_tokens) cur = ggml_get_rows(ctx0, cur, inp_out_ids);\n\n    cur = build_norm(cur,')
+model=replace(model_original,'    cur = build_lora_mm(model.output, cur, model.output_s);\n\n    cb(cur, "result_output", -1);',
+    '    cur = build_lora_mm(model.output, cur, model.output_s);\n    // Preserve stock full-projection arithmetic/kernel shape. Select only readback rows.\n    if (n_outputs != n_tokens) cur = ggml_get_rows(ctx0, cur, inp_out_ids);\n\n    cb(cur, "result_output", -1);')
 (output/'llada-moe.cpp').write_text(model,encoding='utf-8')
 manifest={'upstream_source_sha256':{'llama-context.cpp':hashlib.sha256((upstream/'src/llama-context.cpp').read_bytes()).hexdigest(),
     'llada-moe.cpp':hashlib.sha256((upstream/'src/models/llada-moe.cpp').read_bytes()).hexdigest()},
     'generated_source_sha256':{name:hashlib.sha256((output/name).read_bytes()).hexdigest() for name in ('llama-context.cpp','llada-moe.cpp')},
-    'scope':'Opt-in encoder final-output row selection; full transformer/noncausal states and stock GGML/CUDA kernels preserved'}
+    'scope':'Opt-in encoder readback row selection after unchanged full projection; stock GGML/CUDA kernels preserved'}
 (output/'patch-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
