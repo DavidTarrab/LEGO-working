@@ -18,7 +18,7 @@ def manual_forward(model,hidden,position_ids):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--cache-dir',required=True);p.add_argument('--output-dir',type=Path,required=True)
-    p.add_argument('--mode',choices=['cpu-f32-stream','cuda-bf16'],required=True)
+    p.add_argument('--mode',choices=['cpu-f32-stream','cuda-bf16-stream','cuda-bf16'],required=True)
     args=p.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     status={'success':None,'phase':'initializing','completed_layers':0}
     atomic_json(args.output_dir/'status.json',status)
@@ -63,6 +63,9 @@ def main():
             publisher_class=get_class_from_dynamic_module('modeling_lladamoe.LLaDAMoEModelLM',MODEL_ID,
                 revision=MODEL_REVISION,cache_dir=args.cache_dir,local_files_only=True)
             torch.set_default_dtype(torch.float32)
+            device='cuda:0' if args.mode=='cuda-bf16-stream' else 'cpu'
+            dtype=torch.bfloat16 if args.mode=='cuda-bf16-stream' else torch.float32
+            if device.startswith('cuda') and not torch.cuda.is_available():raise RuntimeError('CUDA reference requires CUDA')
             # First validate the manual layer sequence against the full publisher
             # forward on a tiny random CPU model. This is not model-quality evidence.
             config=AutoConfig.from_pretrained(MODEL_ID,**kwargs)
@@ -81,6 +84,7 @@ def main():
             status['manual_layer_sequence_matches_full_publisher_forward']=True
             config._attn_implementation='eager'
             with init_empty_weights():model=publisher_class(config).eval()
+            model.model.rotary_emb.to(device)
             snapshot=Path(snapshot_download(MODEL_ID,revision=MODEL_REVISION,cache_dir=args.cache_dir,local_files_only=True))
             mapping=json.loads((snapshot/'model.safetensors.index.json').read_text())['weight_map']
             with ExitStack() as stack,torch.inference_mode():
@@ -88,27 +92,29 @@ def main():
                 def load(prefix):
                     for name,file in mapping.items():
                         if name.startswith(prefix):
-                            set_module_tensor_to_device(model,name,'cpu',value=files[file].get_tensor(name).float())
+                            set_module_tensor_to_device(model,name,device,value=files[file].get_tensor(name),dtype=dtype)
                 load('model.embed_tokens.')
-                hidden=[model.model.embed_tokens(torch.tensor([row['canvas']])) for row in inputs]
+                hidden=[model.model.embed_tokens(torch.tensor([row['canvas']],device=device)) for row in inputs]
                 model.model.embed_tokens.to_empty(device='meta')
-                positions=[torch.arange(len(row['canvas']))[None,:] for row in inputs]
+                positions=[torch.arange(len(row['canvas']),device=device)[None,:] for row in inputs]
                 rotations=[model.model.rotary_emb(x,pos) for x,pos in zip(hidden,positions)]
-                for index,x in enumerate(hidden):np.save(args.output_dir/f'probe-{index}-hidden-0.npy',x[0].numpy())
+                for index,x in enumerate(hidden):np.save(args.output_dir/f'probe-{index}-hidden-0.npy',x[0].float().cpu().numpy())
                 for layer,module in enumerate(model.model.layers):
                     load(f'model.layers.{layer}.')
                     for index in range(len(inputs)):
                         hidden[index]=module(hidden[index],position_ids=positions[index],position_embeddings=rotations[index],use_cache=False)[0]
-                        np.save(args.output_dir/f'probe-{index}-hidden-{layer+1}.npy',hidden[index][0].numpy())
+                        np.save(args.output_dir/f'probe-{index}-hidden-{layer+1}.npy',hidden[index][0].float().cpu().numpy())
                     module.to_empty(device='meta')
-                    status.update(phase='cpu-reference',completed_layers=layer+1)
+                    status.update(phase='streamed-reference',completed_layers=layer+1)
                     atomic_json(args.output_dir/'status.json',status)
                     print(json.dumps({'completed_layers':layer+1}),flush=True)
                 load('model.norm.');load('lm_head.')
                 for index,x in enumerate(hidden):
                     normalized=model.model.norm(x)
-                    np.save(args.output_dir/f'probe-{index}-normalized.npy',normalized[0].numpy())
-                    np.save(args.output_dir/f'probe-{index}-logits.npy',model.lm_head(normalized[:,-8:])[0].numpy())
+                    np.save(args.output_dir/f'probe-{index}-normalized.npy',normalized[0].float().cpu().numpy())
+                    np.save(args.output_dir/f'probe-{index}-logits.npy',model.lm_head(normalized[:,-8:])[0].float().cpu().numpy())
+            if device.startswith('cuda'):status['peak_cuda_allocated_bytes']=torch.cuda.max_memory_allocated()
+            status['residency']='one publisher layer at a time; diagnostic only'
         status.update(success=True,phase='complete')
     except BaseException as exc:
         status.update(success=False,error=f'{type(exc).__name__}: {exc}');raise
