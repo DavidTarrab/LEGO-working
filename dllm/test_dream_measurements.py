@@ -4,8 +4,21 @@ from pathlib import Path
 import unittest
 
 from measure_dream_execution import balanced_orders, selected_cases, CONDITIONS
+from summarize_dream_execution import distribution, union_ns, paired_bootstrap
 
 class DreamMeasurementsTests(unittest.TestCase):
+    def test_interval_union_and_nested_tail_conventions(self):
+        self.assertEqual(union_ns([(4,9),(1,5),(12,13),(2,3)]),9)
+        self.assertEqual(union_ns([]),0)
+        with self.assertRaises(ValueError):union_ns([(2,1)])
+        d=distribution(list(range(1,101)))
+        self.assertEqual((d['p50'],d['p95'],d['p99_descriptive']),(50,95,99))
+
+    def test_bootstrap_resamples_paired_blocks(self):
+        d=paired_bootstrap([1,2,3],[2,4,6])
+        self.assertAlmostEqual(d['percent_change'],100)
+        self.assertEqual(d['paired_round_bootstrap_95_percentile_interval'],[100,100])
+
     def test_counterbalance(self):
         orders=balanced_orders();names={c[0] for c in CONDITIONS}
         self.assertEqual(len(orders),6)
