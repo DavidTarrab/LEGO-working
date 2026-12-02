@@ -208,19 +208,22 @@ def gpu_summary(path):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--profile-dir',type=Path)
     args=p.parse_args();out={'schema_version':1,'study':'Dream dense execution granularity; standalone only','timing':summarize_timing(args.root/'timing-01')}
     for phase,fn in [('ranges',summarize_ranges),('pause',summarize_pauses)]:
         root=args.root/(phase+'-01')
         if root.exists():
             if read(root/'status.json')['success'] is not True:raise ValueError(phase+' study incomplete')
             out[phase]=fn(root)
-    root=args.root/'profile-01'
+    root=args.profile_dir or args.root/'profile-01'
     if root.exists():
         if read(root/'status.json')['success'] is not True:raise ValueError('Profile study incomplete')
         out['profiles']={b.name[4:]:profile_sqlite(b/'trace.sqlite') for b in sorted(root.glob('r*')) if b.is_dir()}
     config=read(args.root/'timing-01/config.json')
     out['provenance']={k:config[k] for k in ('source','primary_manifest_sha256','qualification_plan_sha256','gpu','orders','selected_cases','utc_start','settings','model_bindings') if k in config}
     out['provenance']['diagnostic_files']=config['diagnostic_build']['files']
+    out['provenance']['diagnostic_source']=config['diagnostic_build']['source']
+    out['provenance']['diagnostic_cmake_sha256']=config['diagnostic_build']['cmake_sha256']
     out['gpu_telemetry']=gpu_summary(args.root/'timing-01/gpu.csv')
     gate=args.root/'qualification-01'
     out['qualification']={'success':read(gate/'status.json')['success'],'conditions':{}}
@@ -243,7 +246,7 @@ def main():
             'step_ms_nested':distribution([v for r in rows for v in r['response']['diffusion']['step_wall_ms']]),
             'forward_sum_ms':distribution([sum(r['response']['diffusion']['forward_wall_ms']) for r in rows]),
             'all_ids_match':all(r['ids_match'] for r in rows),'synthetic_only':True} for key,rows in groups.items()}
-    out['raw_file_hashes']={str(p.relative_to(args.root)).replace('\\','/'):sha(p) for p in args.root.rglob('*.json') if p.name in ('config.json','status.json','responses.json','pause-trials.json','idle-rtt.json')}
+    out['raw_file_hashes']={str(p.relative_to(args.root)).replace('\\','/'):sha(p) for p in args.root.rglob('*.json') if p.name in ('config.json','status.json','responses.json','pause-trials.json','idle-rtt.json','launch.json','process-exit.json')}
     args.output.parent.mkdir(parents=True,exist_ok=True);atomic_json(args.output,out)
 
 if __name__=='__main__':main()
