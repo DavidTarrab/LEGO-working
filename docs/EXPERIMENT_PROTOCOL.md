@@ -75,6 +75,16 @@ do not average per-run percentiles and call them a pooled tail.
 
 ## Native quantized diffusion qualification
 
+The [2 December controlled baseline](CONTROLLED_BASELINE_RESULTS_2026-12-02.md)
+uses independently verified original BF16 weights quantized to stock Q4_K_M
+without imatrix for both models. Its shared three-example controlled-language
+task and 95% held-out target were frozen before test outputs. Both fail the
+target; complete replies and useful APM must not be relabeled equal-quality
+success. Repeated frozen test outputs establish reproducibility, not extra
+independent samples. Future tuning requires separate development data and a
+new blind evaluation. Game qualification/capture after control-only source
+changes must bind a new continuation freeze proving unchanged model service.
+
 The selected native baseline uses Q4_K_M and the stock llama.cpp CUDA encoder;
 the preserved publisher-validated PyTorch baseline uses NF4/BF16. Exact original
 tensor-to-unquantized-GGUF conversion and native/HF tokenization are checked before

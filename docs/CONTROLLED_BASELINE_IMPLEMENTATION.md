@@ -1,5 +1,11 @@
 # Controlled AR/diffusion baseline implementation
 
+The completed outcomes are in the
+[2 December results report](CONTROLLED_BASELINE_RESULTS_2026-12-02.md).
+Thirty standalone trials finished with 4,489 complete replies; both systems
+failed the frozen 95% held-out target. Read the current handoff before using
+historical commands below. Game-controlled diffusion admission remains pending.
+
 The user authorized finding the diffusion canvas sweet spot first, then completing
 the seven baseline areas discussed in the fairness audit. This document tracks
 the work without conflating engineering execution, quality qualification and game

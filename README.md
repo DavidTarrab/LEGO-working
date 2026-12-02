@@ -15,6 +15,12 @@ Implementation progress and reproducible commands are recorded in
 [the checked diffusion runtime guide](dllm/README.md), and
 [the paper experiment protocol](docs/EXPERIMENT_PROTOCOL.md).
 
+[The controlled baseline results](docs/CONTROLLED_BASELINE_RESULTS_2026-12-02.md)
+report the selected 35-position diffusion budget and thirty standalone trials.
+All 4,489 completions were fully formed; both systems failed the frozen 95%
+held-out correctness target. These results do not establish equal quality or
+renderer-controlled diffusion scheduling.
+
 The supported experiment runs a real Unreal scene and a full LLM on one GPU,
 comparing unrestricted inference with inter-frame and intra-frame admission.
 It produces frame-time, latency, deadline, GPU-utilization and chunk reports.

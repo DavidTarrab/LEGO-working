@@ -1,5 +1,34 @@
 # Diffusion implementation record
 
+### Completed standalone matrix and corrected game build: 2 December
+
+The detailed [controlled baseline report](CONTROLLED_BASELINE_RESULTS_2026-12-02.md)
+and selected portable JSON/SVG/PNG record all 30 corrected 120s trials:
+4,489/4,489 complete natural-EOS responses, no completed-request deadline misses,
+and full coarse-device telemetry coverage. Useful APM at offered 12/48/96/192/384
+is AR 11/44/88/176/175.17 and diffusion 10/40/38.83/39.65/44.37 (three-trial means).
+Skipped offers remain losses; this periodic no-queue grid does not estimate
+maximum hardware capacity. Frozen03 source ac5e980 is an explicitly verified
+continuation of the original pre-test service. Repeated 192 held-out outputs
+match exactly; they are not new independent samples. The original quality result
+remains AR 91/96, diffusion 76/96; both fail 95%. A previously frozen six-example
+calibration at 1024 context scored 17/18 and 16/18 and was rejected before any
+successor held-out access. No primary model/prompt/budget was retuned.
+
+v4 survival foreground and visual/load qualification passed at actual 1920x1080,
+219 actors/seven pawns, original Landscape_Map/GameMode and 100/150/200% scales.
+These are scene/coarse-load checks, not FPS or unrestricted contention results.
+Input review found firing/jumping could still change the scene during focus
+clicks. Source f08fbb3 disables controller/pawn input processing and makes the
+scene/plan gates require its actual metadata field; matching model controls now
+check all request settings. Exact-hash patches remove contradictory gamepad
+axis mappings. The first v5 build failed before compilation under the sandbox
+profile; its logs remain. A normal-profile retry successfully built/cooked/
+packaged v5. Four backed-up foliage assets were explicitly resaved with
+IgnoreChangelist and a four-of-four check; runtime NavCollision resolution still
+requires inspection. Fresh same-package minimized/foreground/scene gates are
+required before capture. No renderer-controlled diffusion admission exists.
+
 ### Controlled baseline: 2 December active implementation
 
 Original held-out evaluation `controlled-heldout-01` completed all192 naturally
