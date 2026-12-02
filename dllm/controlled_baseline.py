@@ -4,6 +4,8 @@ All commands create new directories. Qualification failures remain results: they
 never silently change the model, workload, quality target or selected settings.
 """
 import argparse
+import ast
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
@@ -54,7 +56,7 @@ def performance_subset(workload, seed=88613):
 
 
 def paired_cells(rates, repetitions, seed=77191):
-    """Adjacent AB/BA pairs, alternating globally: 15 pairs differ by just one."""
+    """Adjacent AB/BA pairs; alternate first architecture within EVERY rate."""
     if not rates or len(set(rates)) != len(rates) or any(type(r) is not int or not 1 <= r <= 6000 for r in rates):
         raise ValueError('Require unique positive integer offered rates')
     if not 1 <= repetitions <= 20:
@@ -66,7 +68,7 @@ def paired_cells(rates, repetitions, seed=77191):
         rng.shuffle(order)
         for rate in order:
             pair = len(cells) // 2
-            architectures = ('native', 'ar') if pair % 2 == 0 else ('ar', 'native')
+            architectures = ('native', 'ar') if (repeat+rates.index(rate))%2 else ('ar', 'native')
             for architecture in architectures:
                 cells.append({'label': f'round-{repeat:02d}-apm-{rate:04d}-{architecture}',
                               'round': repeat, 'apm': rate, 'architecture': architecture,
@@ -86,6 +88,32 @@ def capture_source_bindings():
     tools=ROOT.parent/'tools'
     return {p.relative_to(ROOT.parent).as_posix():sha(p) for p in sorted(tools.rglob('*'))
             if p.is_file() and p.suffix.lower() in ('.ps1','.mjs','.py','.cpp','.h','.txt')}
+
+
+def fixed_service_continuation(previous, current, previous_revision):
+    """Prove that an orchestration repair did not select new settings on test data."""
+    fields=('contract','quality_target','heldout_sha256','calibration_sha256','performance_workload_sha256',
+            'performance_case_ids','subset_seed','deadline_ms','template_date','context','threads',
+            'outstanding_requests','cross_request_prompt_cache','environment','native','ar','cache_dir','gpu',
+            'gpu_sampler_sha256','rates','seconds','repetitions','preconditioning_seconds')
+    if any(previous[key]!=current[key] for key in fields):
+        raise ValueError('Continuation changed the pre-test selected model/service configuration')
+    inference=('ar_backend.py','native_backend.py','measure_http.py','response_contract.py','runtime.py',
+               'moe_routing.py','benchmark_native_migration.py')
+    for name in inference:
+        if previous['source']['source_sha256'][name]!=current['source']['source_sha256'][name]:
+            raise ValueError('Continuation changed inference/measurement code: '+name)
+    old_code=subprocess.check_output(['git','show',previous_revision+':dllm/controlled_baseline.py'],cwd=ROOT.parent,text=True)
+    def functions(code):
+        return {node.name:ast.dump(node,include_attributes=False) for node in ast.parse(code).body if isinstance(node,ast.FunctionDef)}
+    old,new=functions(old_code),functions((ROOT/'controlled_baseline.py').read_text())
+    for name in ('client_args','owned_server','check_response','performance_subset'):
+        if old[name]!=new[name]:raise ValueError('Continuation changed service request/selection code: '+name)
+    selected={key:current[key] for key in fields}
+    return {'unchanged_service_sha256':hashlib.sha256(json.dumps(selected,sort_keys=True).encode()).hexdigest(),
+            'unchanged_fields':list(fields),'unchanged_inference_modules':list(inference),
+            'unchanged_request_functions':['client_args','owned_server','check_response','performance_subset'],
+            'scope':'Same pre-test-selected models/service; orchestration/status/reporting repair only. No test-set retuning.'}
 
 
 def freeze(args):
@@ -182,6 +210,14 @@ def freeze(args):
                   'cell_plan': paired_cells([12, 48, 96, 192, 384], 3),
                   'acceptance': 'Natural EOS, exact controlled-language format, correct action and true branch explanation; no held-out retuning',
                   'scope': 'Standalone optimized implementations; game contention/admission require separate captures'}
+        if args.prior_frozen_dir:
+            original=read(args.prior_frozen_dir/'frozen.json')
+            prior_status=read(args.prior_frozen_dir/'status.json')
+            if prior_status['success'] is not True or original['source']['dirty'] or prior_status['frozen_sha256']!=sha(args.prior_frozen_dir/'frozen.json'):
+                raise ValueError('Original pre-test freeze changed')
+            proof=fixed_service_continuation(original,frozen,original['source']['git_revision'])
+            frozen['continuation_of_pretest_freeze']=proof|{'parent_frozen_sha256':sha(args.prior_frozen_dir/'frozen.json'),
+                'original_service_frozen_utc':original['frozen_utc'],'original_source_revision':original['source']['git_revision']}
         atomic_json(directory / 'frozen.json', frozen)
         status.update(success=True, phase='frozen', frozen_sha256=sha(directory / 'frozen.json'), heldout_evaluated=False)
     except BaseException as exc:
@@ -250,9 +286,15 @@ def qualify(args):
     directory.mkdir(parents=True, exist_ok=False)
     status = {'success': None, 'phase': 'heldout', 'completed': []}
     atomic_json(directory / 'status.json', status)
-    atomic_json(directory / 'config.json', {'frozen_sha256': sha(args.frozen_dir / 'frozen.json'),
-                                           'order': ['ar', 'native'], 'purpose': 'Held-out quality evaluation, not latency comparison'})
+    reference=getattr(args,'reference_qualification',None)
     try:
+        if reference:
+            if read(reference/'status.json')['success'] is not True or read(reference/'config.json')['frozen_sha256']!=frozen.get('continuation_of_pretest_freeze',{}).get('parent_frozen_sha256'):
+                raise ValueError('Repeated evaluation is not bound to the original pre-test service')
+        atomic_json(directory / 'config.json', {'frozen_sha256': sha(args.frozen_dir / 'frozen.json'),
+                                               'order': ['ar', 'native'], 'purpose': 'Held-out quality evaluation, not latency comparison',
+                                               'repeat_of_original_status_sha256':sha(reference/'status.json') if reference else None,
+                                               'independent_quality_sample':not bool(reference)})
         for architecture in ('ar', 'native'):
             block = directory / architecture
             block.mkdir()
@@ -276,6 +318,15 @@ def qualify(args):
                           'complete': sum(r['evaluation']['complete'] for r in rows)}
                 result['accepted_fraction'] = result['valid'] / result['actions']
                 result['quality_target_met'] = result['accepted_fraction'] >= frozen['quality_target']
+                if reference:
+                    original={r['case_id']:r for r in read(reference/architecture/'responses.json')}
+                    if set(original)!={r['case_id'] for r in rows}:raise ValueError('Repeated evaluation case set changed')
+                    def ids(response):return response['diffusion']['canvas_ids'] if architecture=='native' else response['tokens']
+                    for row in rows:
+                        before=original[row['case_id']]
+                        if ids(before['response'])!=ids(row['response']) or before['response']['content']!=row['response']['content'] or before['evaluation']!=row['evaluation']:
+                            raise AssertionError('Original/repeated fixed-service outputs differ: '+row['case_id'])
+                    result.update(original_output_ids_and_scores_match=True,repeated_same_cases_not_new_quality_samples=True)
                 status['completed'].append(result)
                 atomic_json(directory / 'status.json', status)
                 print(json.dumps(result), flush=True)
@@ -355,6 +406,7 @@ def main():
     for name in ('native-binary', 'native-model', 'ar-binary', 'ar-model', 'native-validation', 'native-calibration', 'native-attention-calibration', 'ar-calibration', 'gpu-sampler', 'cache-dir', 'workload-file', 'heldout-file', 'output-dir'):
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--tokens',type=int,required=True);p.add_argument('--steps',type=int,required=True)
+    p.add_argument('--prior-frozen-dir',type=Path,help='Prove unchanged pre-test service when repairing orchestration/reporting after evaluation')
     p.set_defaults(function=freeze)
     for name, function in (('qualify', qualify), ('matrix', matrix)):
         p = commands.add_parser(name)
@@ -362,6 +414,7 @@ def main():
         p.add_argument('--output-dir', type=Path, required=True)
         if name == 'matrix':
             p.add_argument('--qualification', type=Path, required=True)
+        else:p.add_argument('--reference-qualification',type=Path,help='Require exact output-ID/content/score repeat of the original fixed-service evaluation')
         p.set_defaults(function=function)
     args = parser.parse_args()
     args.function(args)

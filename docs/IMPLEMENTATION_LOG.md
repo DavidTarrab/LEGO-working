@@ -2,6 +2,30 @@
 
 ### Controlled baseline: 2 December active implementation
 
+Original held-out evaluation `controlled-heldout-01` completed all192 naturally
+terminated, fully formed replies: AR91/96 accepted (94.79%), diffusion76/96
+(79.17%). **Both fail the frozen>=95% target**; no model, prompt, canvas or target
+retuning follows. These are negative-quality service results, not a qualified
+equal-quality baseline.
+
+The first matrix retained six drained cells before a planned stop for per-rate
+order repair: global balancing had left48APM native-first in all rounds. Saving
+STOP status hit a Windows file-sharing error; stderr/process failure and the
+original status snapshot remain. Matrix-01 is excluded from the final complete
+matrix. The planner now alternates order within every rate; atomic JSON retries
+transient sharing errors and exposes permanent failures. Actual Windows handle
+tests pass. The reporting CSV-name mismatch was also fixed before restart.49
+Python tests cover order, metadata failure/recovery and actual client/report
+layout. A continuation freeze proves unchanged pre-test service/settings and
+requires exact repeats of original IDs/content/scores before restarting. Repeats
+are not additional independent quality samples.
+
+Direct-worker Nsight diagnostic `native-graph-profile-02` observes1,130 inference
+kernel records and103CUDA graph launch calls over three35-step requests. Actual
+replay is established in this separate profiled run. Profile-01 traced Python
+startup only and is explicitly excluded for inference claims. Profiled times
+never enter performance results.
+
 The repeated original and controlled-language canvas screens retain every tested
 configuration. On the common three-example controlled-language track, 35/35 and
 64/64 both accept 16/18 calibration cases per round; 35/35 takes about 1.111 s,

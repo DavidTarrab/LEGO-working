@@ -64,7 +64,7 @@ accepted on 96 states, a point-estimate gate; report its Wilson interval too.
 8. Run `controlled_baseline.py matrix --frozen-dir ... --qualification ...
    --output-dir NEW`. It retains 30 measured cells: five offered rates
    (12,48,96,192,384 APM), three repetitions, two systems. Adjacent AR/diffusion
-   pairs alternate order; rate order is seeded per repetition. Each pair receives
+   pairs alternate first system within every offered rate; rate order is seeded per repetition. Each pair receives
    the same arrival-independent case trace. There is one outstanding request,
    no queue, cold cross-request cache and a fixed 5,000-ms application deadline.
    Each cell has one retained warmup, 30 s of preconditioning, a second retained
@@ -75,12 +75,23 @@ accepted on 96 states, a point-estimate gate; report its Wilson interval too.
    raw ledgers allow coarse progress checks. A `STOP` marker in the matrix root
    stops before the next cell after the current cell drains. A stopped/failed
    matrix remains incomplete; use a new directory for a fresh full matrix.
+   Windows status replacement retries transient sharing errors for at most25
+   attempts; permanent errors remain failures. Monitors should read status files
+   briefly with read/write/delete sharing and parse after disposing the stream.
 10. Export with `summarize_controlled_baseline.py`. It checks clean source and
     all-offered accounting, exports portable selected evidence, per-run latency
     distributions, sample standard deviations, quality uncertainty and device
     telemetry, and writes standalone SVG/PNG figures. Show the observed range
     of three run means; do not treat repeated deterministic cases as independent
     quality samples or average trial percentiles into a pooled tail estimate.
+
+An orchestration repair after quality evaluation cannot become test-set tuning.
+`freeze --prior-frozen-dir ORIGINAL` proves unchanged selected service parameters,
+models/binaries/DLLs, workloads/subset, core inference sources and the request/
+selection functions before making a continuation freeze. `qualify
+--reference-qualification ORIGINAL` requires exact repeated output IDs, content
+and scores for every original case. Report the repeats as the same96 states,
+not an enlarged independent quality sample. Keep original and interrupted runs.
 
 Useful throughput is **correct AND complete AND on-time replies / full elapsed
 window including drain**, expressed per minute. Also report complete on-time APM,

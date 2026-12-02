@@ -54,6 +54,19 @@ def gpu_summary(path,window,offset):
     return result
 
 
+def load_trial(block,cell,offset):
+    run=block/'measurement'
+    config=read(run/'config.json');summary=read(run/'summary.json')
+    if config['source']['dirty'] or config['deadline_mode']!='fixed-application' or summary['actions']+summary['skipped_arrivals']!=summary['offered_arrivals']:
+        raise ValueError('Invalid clean-source/deadline/offered ledger')
+    with (run/'llm.csv').open(newline='') as file:rows=list(csv.DictReader(file))
+    if len(rows)!=summary['actions']:raise ValueError('Completed CSV row count differs from summary')
+    return cell|summary|{'latency_ms':distribution([float(r['latency_ms']) for r in rows]),
+        'service_ms':distribution([float(r['service_ms']) for r in rows]),
+        'output_tokens':distribution([int(r['generated_tokens']) for r in rows]),
+        'gpu':gpu_summary(block/'gpu.csv',read(run/'measurement.json'),offset)}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('frozen-dir','qualification','matrix','native-calibration','ar-calibration','output-dir'):
@@ -78,15 +91,7 @@ def main():
         quality.append(record)
     trials=[]
     for cell in frozen['cell_plan']:
-        block=args.matrix/cell['label'];run=block/'measurement'
-        config=read(run/'config.json');summary=read(run/'summary.json')
-        if config['source']['dirty'] or config['deadline_mode']!='fixed-application' or summary['actions']+summary['skipped_arrivals']!=summary['offered_arrivals']:
-            raise ValueError('Invalid clean-source/deadline/offered ledger')
-        with (run/'actions.csv').open(newline='') as file:rows=list(csv.DictReader(file))
-        trials.append(cell|summary|{'latency_ms':distribution([float(r['latency_ms']) for r in rows]),
-            'service_ms':distribution([float(r['service_ms']) for r in rows]),
-            'output_tokens':distribution([int(r['generated_tokens']) for r in rows]),
-            'gpu':gpu_summary(block/'gpu.csv',read(run/'measurement.json'),matrix_config['gpu_utc_offset'])})
+        trials.append(load_trial(args.matrix/cell['label'],cell,matrix_config['gpu_utc_offset']))
     groups=[]
     for rate in frozen['rates']:
         for architecture in ('ar','native'):
@@ -108,6 +113,8 @@ def main():
         'ar_attention_calibration':read(args.ar_calibration/'status.json')['completed'],
         'heldout':quality,'trials':trials,'groups':groups,
         'matched_quality_target_met':qualified['matched_quality_target_met'],'paper_ready':False,
+        'continuation_of_pretest_freeze':frozen.get('continuation_of_pretest_freeze'),
+        'quality_evaluation_config':read(args.qualification/'config.json'),
         'limits':['The acceptance task uses three common worked examples and fixed factual sentences; it does not measure open-ended prose or gameplay optimality.',
             'Quality target is a point-estimate gate on 96 held-out states; Wilson intervals are shown and can cross the target.',
             'The fixed 12-case balanced performance subset was frozen before any held-out outputs; no favorable-case selection.',

@@ -17,7 +17,17 @@ from moe_routing import BACKENDS
 def atomic_json(path: Path, value):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    # Windows readers/antivirus can momentarily open the destination without
+    # FILE_SHARE_DELETE. Preserve atomic replacement and the temporary file on
+    # permanent failure; never silently turn a logging failure into success.
+    for attempt in range(25):
+        try:
+            temporary.replace(path)
+            break
+        except PermissionError as exc:
+            if getattr(exc,'winerror',None) not in (5,32,33) or attempt==24:
+                raise
+            time.sleep(.02)
 
 
 def source_manifest():
