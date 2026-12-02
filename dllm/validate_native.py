@@ -80,6 +80,7 @@ def main():
     parser.add_argument('--output-dir',type=Path,required=True)
     parser.add_argument('--tokens',type=int,default=64)
     parser.add_argument('--steps',type=int,default=64)
+    parser.add_argument('--flash-attention',choices=['auto','on','off'],default='off')
     args=parser.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     status={'success':None,'phase':'portable-native-tests'}
     atomic_json(args.output_dir/'status.json',status)
@@ -89,7 +90,7 @@ def main():
         subprocess.run([str(args.binary.with_name('lego-diffusion-sampler-test.exe'))],check=True)
         from transformers import AutoTokenizer
         tokenizer=AutoTokenizer.from_pretrained(MODEL_ID,revision=MODEL_REVISION,cache_dir=args.cache_dir,local_files_only=True,trust_remote_code=True)
-        options={'cache_dir':args.cache_dir,'tokens':args.tokens,'steps':args.steps}
+        options={'cache_dir':args.cache_dir,'tokens':args.tokens,'steps':args.steps,'flash_attention':args.flash_attention}
         cpu=[]
         status['phase']='cpu-reference-probes';atomic_json(args.output_dir/'status.json',status)
         with native_server(args.binary,args.model,args.output_dir/'cpu-reference',cpu_only=True,**options) as (uri,health):

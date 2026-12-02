@@ -20,7 +20,7 @@ def sha(path):
     with path.open('rb') as file:return hashlib.file_digest(file,'sha256').hexdigest()
 
 def prepare(binary,model,directory,*,cache_dir=None,tokens=64,steps=64,port=8087,
-            flash_attention='auto',threads=8,cpu_only=False,max_total_tokens=512):
+            flash_attention='off',threads=8,cpu_only=False,max_total_tokens=512):
     transfer_schedule(tokens,steps)
     if not 1024<=port<=65535 or not 1<=threads<=64 or not tokens<=max_total_tokens<=8192:
         raise ValueError('Invalid native capacity/port/thread settings')
@@ -103,7 +103,7 @@ def main():
     parser.add_argument('--steps',type=int,default=64)
     parser.add_argument('--port',type=int,default=8087)
     parser.add_argument('--threads',type=int,default=8)
-    parser.add_argument('--flash-attention',choices=['auto','on','off'],default='auto')
+    parser.add_argument('--flash-attention',choices=['auto','on','off'],default='off')
     parser.add_argument('--prepare-only',action='store_true')
     args=parser.parse_args()
     options={key:getattr(args,key) for key in ('cache_dir','tokens','steps','port','threads','flash_attention')}

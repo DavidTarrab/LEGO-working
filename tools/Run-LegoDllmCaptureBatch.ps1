@@ -6,6 +6,10 @@ param(
     [string]$OutputDirectory,
     [string]$ValidationDirectory,
     [string]$GameExe,
+    [ValidateSet('llama-cpp','pytorch')][string]$DiffusionEngine = 'llama-cpp',
+    [string]$NativeModel,
+    [string]$NativeBinary,
+    [ValidateSet('auto','on','off')][string]$NativeFlashAttention = 'off',
     [ValidateSet('publisher-eager','cpu-route-plan-v1')][string]$BackendVariant = 'publisher-eager',
     [ValidateRange(1,2048)][int]$Tokens = 64,
     [ValidateRange(1,2048)][int]$DiffusionSteps = 64,
@@ -44,20 +48,36 @@ if (!$ValidationDirectory) { throw 'Provide the completed clean validation batch
 $validation = Join-Path $ValidationDirectory 'status.json'
 $ready = Get-Content -LiteralPath $validation -Raw | ConvertFrom-Json
 if ($ready.success -ne $true) { throw 'The clean correctness/profile batch is not complete; do not overlap its timings.' }
-$validatedConfig = Get-Content -LiteralPath (Join-Path $ValidationDirectory 'profile\config.json') -Raw | ConvertFrom-Json
-if ($validatedConfig.source.dirty -ne $false) { throw 'Validation must record a clean source revision.' }
-$validatedBackend = if ($validatedConfig.model.backend_variant) { $validatedConfig.model.backend_variant } else { 'publisher-eager' }
-if ($validatedBackend -ne $BackendVariant) { throw 'Selected backend differs from the completed validation batch.' }
-if ($validatedConfig.tokens -ne $Tokens -or $validatedConfig.steps -notcontains $DiffusionSteps) {throw 'Canvas length and diffusion steps must match completed CUDA validation.'}
-foreach ($critical in @('runtime.py','moe_routing.py','dllm_server.py')) {
-    if ((Get-FileHash -LiteralPath (Join-Path $source ('dllm\'+$critical))).Hash -ne $validatedConfig.source.source_sha256.$critical) {throw 'Inference code changed after validation; repeat the correctness gate.'}
+if ($DiffusionEngine -eq 'llama-cpp') {
+    if (!$NativeModel) {throw 'Provide the validated native diffusion GGUF explicitly.'}
+    if (!$NativeBinary) {$NativeBinary=Join-Path $storage 'build\llama-diffusion\bin\lego-diffusion-worker.exe'}
+    $validatedConfig=Get-Content -LiteralPath (Join-Path $ValidationDirectory 'validation.json') -Raw | ConvertFrom-Json
+    if ($validatedConfig.success -ne $true -or $validatedConfig.source.dirty -ne $false -or $validatedConfig.protocol -ne 'native-v2-retained-cuda-logit-reference') {throw 'Provide the successful clean native v2 validation.'}
+    if ($validatedConfig.tokens -ne $Tokens -or $validatedConfig.steps -ne $DiffusionSteps -or $validatedConfig.model.flash_attention_requested -ne $NativeFlashAttention) {throw 'Native canvas/step/attention settings differ from validation.'}
+    if ((Get-FileHash -LiteralPath $NativeModel).Hash -ne $validatedConfig.model_weight_sha256 -or (Get-FileHash -LiteralPath $NativeBinary).Hash -ne $validatedConfig.executable_sha256) {throw 'Native executable or GGUF differs from validation.'}
+    foreach($entry in $validatedConfig.build.source_sha256.PSObject.Properties) {
+        if ((Get-FileHash -LiteralPath (Join-Path $source ('tools\native-diffusion\'+$entry.Name))).Hash -ne $entry.Value) {throw 'Native source changed after validation.'}
+    }
+    $selectedBackend='llama-cpp-cuda-v1'
+    $arServer=Join-Path (Split-Path $NativeBinary) 'llama-server.exe'
+} else {
+    $validatedConfig = Get-Content -LiteralPath (Join-Path $ValidationDirectory 'profile\config.json') -Raw | ConvertFrom-Json
+    if ($validatedConfig.source.dirty -ne $false) { throw 'Validation must record a clean source revision.' }
+    $validatedBackend = if ($validatedConfig.model.backend_variant) { $validatedConfig.model.backend_variant } else { 'publisher-eager' }
+    if ($validatedBackend -ne $BackendVariant) { throw 'Selected backend differs from the completed validation batch.' }
+    if ($validatedConfig.tokens -ne $Tokens -or $validatedConfig.steps -notcontains $DiffusionSteps) {throw 'Canvas length and diffusion steps must match completed CUDA validation.'}
+    foreach ($critical in @('runtime.py','moe_routing.py','dllm_server.py')) {
+        if ((Get-FileHash -LiteralPath (Join-Path $source ('dllm\'+$critical))).Hash -ne $validatedConfig.source.source_sha256.$critical) {throw 'Inference code changed after validation; repeat the correctness gate.'}
+    }
+    $selectedBackend=$BackendVariant
+    $arServer=Join-Path $storage 'llama-bin\llama-server.exe'
 }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path (Split-Path $storage) ('runs\dllm-20261123\frames-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')) }
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Choose a new capture batch directory.' }
 $null = New-Item -ItemType Directory -Path $OutputDirectory
 $game = if ($GameExe) { [IO.Path]::GetFullPath($GameExe) } else { Join-Path $storage 'packaged-lego\WindowsNoEditor\DialogueDemo\Binaries\Win64\DialogueDemo.exe' }
 $presentMon = Join-Path $storage 'tools\PresentMon-2.6.0-x64.exe'
-foreach ($required in @($game, $presentMon, (Join-Path $storage 'llama-bin\llama-server.exe'), (Join-Path $storage 'models\model.gguf'))) {
+foreach ($required in @($game, $presentMon, $arServer, (Join-Path $storage 'models\model.gguf'))) {
     if (!(Test-Path -LiteralPath $required)) { throw "Capture prerequisite missing: $required" }
 }
 $server = $null
@@ -67,11 +87,18 @@ try {
     foreach ($architecture in @('diffusion','autoregressive')) {
         $serverDir = Join-Path $OutputDirectory $architecture
         $null = New-Item -ItemType Directory -Path $serverDir
-        if ($architecture -eq 'diffusion') {
+        if ($architecture -eq 'diffusion' -and $DiffusionEngine -eq 'llama-cpp') {
+            $nativeLaunch=Join-Path $serverDir 'native-launch'
+            & $env:LEGO_PYTHON (Join-Path $source 'dllm\native_backend.py') --prepare-only --binary $NativeBinary --model $NativeModel `
+                --cache-dir (Join-Path $env:HF_HOME 'hub') --output-dir $nativeLaunch --tokens $Tokens --steps $DiffusionSteps --flash-attention $NativeFlashAttention
+            if($LASTEXITCODE){throw 'Native server preparation failed.'}
+            $executable=$NativeBinary
+            $arguments=@('--config',('"'+(Join-Path $nativeLaunch 'native-config.json')+'"'))
+        } elseif ($architecture -eq 'diffusion') {
             $executable = $env:LEGO_PYTHON
             $arguments = @('-u',('"'+(Join-Path $source 'dllm\dllm_server.py')+'"'),'--cache-dir',('"'+(Join-Path $env:HF_HOME 'hub')+'"'),'--local-files-only','--steps',$DiffusionSteps,'--tokens',$Tokens,'--port','8087','--backend-variant',$BackendVariant)
         } else {
-            $executable = Join-Path $storage 'llama-bin\llama-server.exe'
+            $executable = $arServer
             $arguments = @('-m',('"'+(Join-Path $storage 'models\model.gguf')+'"'),'-ngl','99','-c','2048','-np','1','--host','127.0.0.1','--port','8087')
         }
         if (Get-NetTCPConnection -LocalPort 8087 -State Listen -ErrorAction SilentlyContinue) { throw 'Port 8087 is in use; refusing to reuse an unrelated server.' }
@@ -79,10 +106,10 @@ try {
         # actual GGUF bytes before any timed control or game measurement starts.
         $modelWeightHash = if ($architecture -eq 'autoregressive') {
             (Get-FileHash -LiteralPath (Join-Path $storage 'models\model.gguf') -Algorithm SHA256).Hash
-        } else { $null }
+        } elseif ($DiffusionEngine -eq 'llama-cpp') {(Get-FileHash -LiteralPath $NativeModel).Hash} else { $null }
         @{architecture=$architecture; executable=$executable; executable_sha256=(Get-FileHash -LiteralPath $executable).Hash;
           model_weight_sha256=$modelWeightHash;
-          backend_variant=$(if ($architecture -eq 'diffusion') {$BackendVariant} else {'llama-server-native'});
+          backend_variant=$(if ($architecture -eq 'diffusion') {$selectedBackend} else {'llama-server-native'});
           arguments=$arguments; interpretation='preliminary unrestricted system comparison, not an architecture-only or scheduled result'} |
             ConvertTo-Json -Depth 8 | Set-Content (Join-Path $serverDir 'server-launch.json') -Encoding UTF8
         $server = Start-Process -FilePath $executable -WindowStyle Hidden -PassThru -ArgumentList $arguments `

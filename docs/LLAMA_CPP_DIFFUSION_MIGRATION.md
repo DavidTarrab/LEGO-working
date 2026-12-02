@@ -70,3 +70,13 @@ Native quality/latency characterization must finish before selecting deployment
 settings or claiming a speedup. Report the fixed-budget migration separately
 from tuning the number of denoising steps, and disclose precision and quality
 differences. A native implementation does not itself establish game admission.
+
+The six-case calibration selected Q4_K_M, Flash Attention **off**, 64 positions
+and 64 steps for repeated comparison. Automatic Flash Attention reduced policy
+accuracy to 2/6 versus 4/6 with it disabled. At 32 steps the structural parser
+accepted all six replies, but manual inspection found malformed wording, so that
+faster candidate is not promoted. The capture launcher defaults to llama.cpp;
+`-DiffusionEngine pytorch` explicitly preserves the historical path. Native
+captures require an explicit GGUF and matching clean native validation and use
+the AR server from the same isolated build directory. Scene/foreground gates
+remain pending independently of this backend migration.
