@@ -52,8 +52,12 @@ envelope, busy union and host forward duration separately. Residual host time is
 not a measurement of CPU execution alone. Profiler timings are perturbed and
 never substituted for the ordinary comparison. Check profiled output IDs too.
 
-Measure manual HTTP pause acknowledgement at randomized phases (same seed and
-case), retain idle control RTT, a 100 ms hold and resumed canvas equivalence.
+Measure 30 manual HTTP pause acknowledgements per condition at seeded, shuffled
+stratified phases spanning the warmed request duration with a 250 ms completion
+margin, beginning after one completed step. Cycle the first three selected cases;
+retain actual acknowledged outer-step indices, idle control RTT, a 100 ms hold
+and resumed canvas equivalence. These are HTTP request-to-response times, not a
+direct timestamp of the GPU becoming idle, and the phase jitter remains visible.
 Whole-step and finer checkpoint conditions remain standalone manual controls.
 Report missing pauses/timeouts as failures, not discarded samples. No pause
 latency is proof that a game frame met a deadline.

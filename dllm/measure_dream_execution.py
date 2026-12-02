@@ -209,14 +209,19 @@ def main():
                         take(chosen[0],'warmup')
                         for c in items:take(c,'synthetic-shape')
                     elif args.phase=='pause':
-                        take(items[0],'warmup')
+                        warmup=take(items[0],'warmup')
                         idle=[]
                         for _ in range(100):
                             t=time.perf_counter_ns();http_json(uri+'/control',{'action':'resume'});idle.append((time.perf_counter_ns()-t)/1e6)
                         atomic_json(block/'idle-rtt.json',idle)
                         trials=[];rng=random.Random(20261202)
-                        for i in range(30):
-                            trials.append(pause_trial(uri,items[i%3],references,plan['workload_contract'],rng.uniform(0,.2)))
+                        fractions=[(i+rng.random())/30 for i in range(30)];rng.shuffle(fractions)
+                        # Span the request rather than sampling only its first few
+                        # steps. A margin retains a live request even with jitter.
+                        delay_window=max(.05,warmup['response']['diffusion']['generation_wall_ms']/1000-.25)
+                        for i,fraction in enumerate(fractions):
+                            trials.append(pause_trial(uri,items[i%3],references,plan['workload_contract'],fraction*delay_window))
+                            trials[-1].update(stratified_phase_fraction=fraction,delay_window_s=delay_window)
                             atomic_json(block/'pause-trials.json',trials)
                             if not trials[-1]['success']:raise AssertionError('Manual pause did not freeze progress or changed output')
                 if args.phase=='profile':
