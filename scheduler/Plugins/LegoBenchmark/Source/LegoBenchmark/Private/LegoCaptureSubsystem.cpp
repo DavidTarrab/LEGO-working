@@ -23,30 +23,11 @@
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 #include "UObject/UnrealType.h"
-#if WITH_EDITOR
-#include "NavCollision.h"
-#endif
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"
 #endif
 
-class FLegoBenchmarkModule : public IModuleInterface
-{
-public:
-    virtual void StartupModule() override
-    {
-#if WITH_EDITOR
-        // UE4 registers static-mesh navigation construction in the NavCollision
-        // CDO. Initialize it before commandlets load meshes; otherwise meshes
-        // can cook with a null navigation object and try to construct it at run
-        // time, when collision cooking is unavailable. Preserve navigation and
-        // its normal cooked data rather than disabling it to hide the error.
-        GetMutableDefault<UNavCollision>();
-        UE_LOG(LogTemp, Display, TEXT("LEGO initialized navigation collision defaults before asset cooking"));
-#endif
-    }
-};
-IMPLEMENT_MODULE(FLegoBenchmarkModule, LegoBenchmark)
+IMPLEMENT_MODULE(FDefaultModuleImpl, LegoBenchmark)
 
 namespace
 {
