@@ -1,5 +1,34 @@
 # Diffusion implementation record
 
+### Read-only AR/diffusion baseline fairness audit
+
+The actual GGUF files and retained native migration runs were audited at
+`13b24e1`; no new inference or setting changes. AR metadata declares imatrix
+calibration (224 entries/125 chunks), while diffusion used ordinary stock Q4_K_M.
+Effective weight density is close, 4.8944/4.9088 bits per parameter, but quantization
+procedures and AR original snapshot/calibration provenance are not matched.
+AR has 8,030,261,312 dense parameters versus diffusion's 7,356,880,896 total, with
+different widths, layer counts, vocabularies and sparse active compute.
+
+Equal `n_predict=64` is not equal work: AR stops after 30–39 reported predictions;
+diffusion always runs 64 full forwards, even for an 18-token visible answer.
+Pinned encoder code requests all 250 x 157,184 float32 logits each pass: calculated
+149.90 MiB/pass, 9.37 GiB/request, not a measured PCIe counter. Sampling takes
+about 0.321 s separately. These are optimization opportunities, not demonstrated
+new gains. Input embeddings also use stock CPU placement despite full layer
+offload; actual CUDA replay is not proved by GGML graph-reuse counters.
+
+[The audit](AR_DLLM_BASELINE_FAIRNESS_AUDIT_2026-12-01.md) compares model/runtime/
+workload/measurement aspects and orders corrective controls. Further findings:
+AR context 2048 versus 512, implicit attention/threads/batch defaults, AR raw output
+IDs not requested, AR template date preamble, six reused calibration tasks, and
+fresh native AR/diffusion APM comparison still absent. The client ties deadline
+to arrival period, and overload can skip different case subsets. The game capture
+launcher does not inherit the migration pilot's balanced model ordering.
+Meaningful complete-system APM requires common task/quality/SLA/load/resource
+controls, not disabling AR KV reuse or forcing identical trained architecture.
+Portable metadata evidence is saved alongside the audit; raw source remains local.
+
 ### Native llama.cpp migration: validated sampler, 16.32x standalone speedup
 
 The selected production baseline is now stock llama.cpp/GGML CUDA, pinned to
