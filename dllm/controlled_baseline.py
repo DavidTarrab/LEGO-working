@@ -4,14 +4,11 @@ All commands create new directories. Qualification failures remain results: they
 never silently change the model, workload, quality target or selected settings.
 """
 import argparse
-from collections import Counter
-import csv
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import random
-import statistics
 import subprocess
 import time
 from types import SimpleNamespace
@@ -85,6 +82,12 @@ def require_clean():
     return source
 
 
+def capture_source_bindings():
+    tools=ROOT.parent/'tools'
+    return {p.relative_to(ROOT.parent).as_posix():sha(p) for p in sorted(tools.rglob('*'))
+            if p.is_file() and p.suffix.lower() in ('.ps1','.mjs','.py','.cpp','.h','.txt')}
+
+
 def freeze(args):
     directory = args.output_dir
     directory.mkdir(parents=True, exist_ok=False)
@@ -98,8 +101,8 @@ def freeze(args):
         ar_status = read(args.ar_calibration / 'status.json')
         if native_status['success'] is not True or validation['success'] is not True or validation['source']['dirty']:
             raise ValueError('Native clean validation did not complete')
-        if validation['protocol'] != 'native-v2-retained-cuda-logit-reference' or (validation['tokens'], validation['steps']) != (35, 35):
-            raise ValueError('Expected native v2 validation at frozen 35/35')
+        if validation['protocol'] != 'native-v2-retained-cuda-logit-reference' or (validation['tokens'], validation['steps']) != (args.tokens, args.steps):
+            raise ValueError('Native v2 validation does not match selected canvas/steps')
         config = native_launch['configuration']
         if config['logits_mode'] != 'masked' or config['flash_attention'] != 'off' or config['max_total_tokens'] != 512 or config['threads'] != 8:
             raise ValueError('Native qualification runtime differs from selected baseline')
@@ -107,6 +110,22 @@ def freeze(args):
             raise ValueError('Selected readback mode has no output-equivalence qualification')
         if ar_status['success'] is not True:
             raise ValueError('AR calibration did not complete')
+        calibration_path=args.workload_file
+        calibration,calibration_digest=load_workload(calibration_path)
+        ar_calibration_config=read(args.ar_calibration/'config.json')
+        if ar_calibration_config['workload_sha256']!=calibration_digest:
+            raise ValueError('AR attention was selected with a different calibration workload')
+        canvas_config=read(args.native_calibration/'config.json')
+        canvas_status=read(args.native_calibration/'status.json')
+        if canvas_status['success'] is not True or canvas_config['workload_sha256']!=calibration_digest or canvas_config['logits_mode']!='masked':
+            raise ValueError('Native canvas selection lacks matching calibration evidence')
+        candidates={}
+        for row in canvas_status['completed']:
+            candidates.setdefault((row['tokens'],row['steps']),[]).append(row)
+        best=max(candidates,key=lambda k:(min(r['valid']/r['actions'] for r in candidates[k]),
+            -sum(r['mean_application_latency_ms'] for r in candidates[k])/len(candidates[k])))
+        if best!=(args.tokens,args.steps):
+            raise ValueError('Selected canvas differs from predeclared max-quality, then minimum-latency calibration rule')
         selected = ar_status['selected']
         ar_launch = read(args.ar_calibration / selected['flash_attention'] / 'server/server-launch.json')
         native_binding = file_bindings(args.native_binary, args.native_model)
@@ -119,15 +138,23 @@ def freeze(args):
             for key, value in launch['runtime_environment'].items():
                 if os.environ.get(key) != value:
                     raise ValueError('Qualification environment changed: ' + key)
-        heldout = ROOT / 'workloads/fighter_controlled_heldout_v3.json'
+        heldout = args.heldout_file
         workload, digest = load_workload(heldout)
+        if workload.get('calibration_examples')!=calibration.get('calibration_examples') or workload.get('contract')!=calibration['contract']:
+            raise ValueError('Calibration and held-out service definitions differ')
+        calibration_pairs={(r['state']['health'],r['state']['distance_m']) for r in calibration['cases']}
+        if any((r['state']['health'],r['state']['distance_m']) in calibration_pairs for r in workload['cases']):
+            raise ValueError('Calibration and held-out health/distance pairs overlap')
         subset = performance_subset(workload)
         atomic_json(directory / 'performance-workload.json', subset)
         # This file is finalized before any held-out request is constructed/sent.
-        frozen = {'schema_version': 1, 'source': source,
+        frozen = {'schema_version': 1, 'source': source,'capture_source_sha256':capture_source_bindings(),
                   'frozen_utc': datetime.now(timezone.utc).isoformat(),
                   'contract': CONTROLLED_CONTRACT, 'quality_target': .95,
                   'heldout': str(heldout.resolve()), 'heldout_sha256': digest,
+                  'calibration_sha256':calibration_digest,'native_calibration_status_sha256':sha(args.native_calibration/'status.json'),
+                  'canvas_selection_rule':'Highest minimum accepted fraction across calibration rounds, then lowest mean latency',
+                  'canvas_calibration_result':candidates[best],
                   'performance_workload_sha256': sha(directory / 'performance-workload.json'),
                   'performance_case_ids': [r['id'] for r in subset['cases']], 'subset_seed': 88613,
                   'deadline_ms': 5000, 'template_date': '02 Dec 2026',
@@ -138,7 +165,7 @@ def freeze(args):
                   'gpu_sampler_sha256': sha(args.gpu_sampler),
                   'gpu': subprocess.check_output(['nvidia-smi', '--query-gpu=name,driver_version,memory.total', '--format=csv,noheader'], text=True).strip(),
                   'native': {'binary': str(args.native_binary.resolve()), 'model': str(args.native_model.resolve()),
-                             'tokens': 35, 'steps': 35, 'logits_mode': 'masked', 'flash_attention': 'off',
+                             'tokens': args.tokens, 'steps': args.steps, 'logits_mode': 'masked', 'flash_attention': 'off',
                              'binding': native_binding, 'validation_sha256': sha(args.native_validation / 'validation.json')},
                   'ar': {'binary': str(args.ar_binary.resolve()), 'model': str(args.ar_model.resolve()),
                          'tokens': 64, 'flash_attention': selected['flash_attention'], 'binding': ar_binding,
@@ -158,14 +185,16 @@ def freeze(args):
         atomic_json(directory / 'status.json', status)
 
 
-def verify_frozen(directory):
+def verify_frozen(directory, *, allow_publication_revision=False):
     frozen = read(directory / 'frozen.json')
     ready = read(directory / 'status.json')
     if ready['success'] is not True or sha(directory / 'frozen.json') != ready['frozen_sha256']:
         raise ValueError('Freeze did not complete or was changed')
     source = require_clean()
-    if source != frozen['source']:
+    if source != frozen['source'] and not (allow_publication_revision and source['source_sha256']==frozen['source']['source_sha256']):
         raise ValueError('Source changed after freeze; preserve this configuration and freeze a new one')
+    if capture_source_bindings()!=frozen['capture_source_sha256']:
+        raise ValueError('Capture/measurement source changed after freeze')
     for key, value in frozen['environment'].items():
         if os.environ.get(key) != value:
             raise ValueError('Frozen environment changed: ' + key)
@@ -177,6 +206,8 @@ def verify_frozen(directory):
         raise ValueError('Frozen workload changed')
     if sha(Path(frozen['gpu_sampler'])) != frozen['gpu_sampler_sha256']:
         raise ValueError('GPU sampler changed')
+    if subprocess.check_output(['nvidia-smi','--query-gpu=name,driver_version,memory.total','--format=csv,noheader'],text=True).strip()!=frozen['gpu']:
+        raise ValueError('GPU/driver changed after freeze')
     return frozen
 
 
@@ -269,6 +300,7 @@ def matrix(args):
     atomic_json(directory / 'config.json', {'frozen_sha256': sha(args.frozen_dir / 'frozen.json'), 'frozen': frozen,
                                           'heldout_result': qualification,
                                           'gpu_scope': 'Whole-device NVML every 200 ms; not kernel causality or per-process energy',
+                                          'gpu_utc_offset':datetime.now().astimezone().strftime('%z'),
                                           'warmup': 'One retained completed reply before 30-s preconditioning and one before the 120-s measurement; identical protocol'})
     try:
         previous = None
@@ -314,8 +346,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     p = commands.add_parser('freeze')
-    for name in ('native-binary', 'native-model', 'ar-binary', 'ar-model', 'native-validation', 'ar-calibration', 'gpu-sampler', 'cache-dir', 'output-dir'):
+    for name in ('native-binary', 'native-model', 'ar-binary', 'ar-model', 'native-validation', 'native-calibration', 'ar-calibration', 'gpu-sampler', 'cache-dir', 'workload-file', 'heldout-file', 'output-dir'):
         p.add_argument('--' + name, type=Path, required=True)
+    p.add_argument('--tokens',type=int,required=True);p.add_argument('--steps',type=int,required=True)
     p.set_defaults(function=freeze)
     for name, function in (('qualify', qualify), ('matrix', matrix)):
         p = commands.add_parser(name)

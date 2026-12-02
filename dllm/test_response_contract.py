@@ -10,6 +10,19 @@ from response_contract import evaluate_response, expected_action
 
 
 class ResponseContractTests(unittest.TestCase):
+    def test_shared_examples_are_identical_across_splits_and_not_heldout_labels(self):
+        from response_contract import load_workload,calibration_examples_prompt
+        root=Path(__file__).parent/'workloads'
+        cal,_=load_workload(root/'fighter_controlled_calibration_v4_three_shot.json')
+        held,_=load_workload(root/'fighter_controlled_heldout_v4_three_shot.json')
+        self.assertEqual(cal['calibration_examples'],held['calibration_examples'])
+        self.assertEqual(len(cal['calibration_examples']),3)
+        states=[r['state'] for r in cal['cases']]
+        self.assertTrue(all(r in states for r in cal['calibration_examples']))
+        self.assertTrue(all(r not in [v['state'] for v in held['cases']] for r in cal['calibration_examples']))
+        self.assertIn('Worked examples',held['cases'][0]['prompt'])
+        self.assertEqual(held['cases'][0]['prompt'],calibration_examples_prompt(held['cases'][0]['state'],cal['calibration_examples']))
+
     def test_controlled_explanation_must_match_actual_branch_and_not_just_action(self):
         from response_contract import CONTROLLED_CONTRACT,CONTROLLED_REASONS
         response={'content':'ACTION: attack\nREASON: '+CONTROLLED_REASONS['retreat'],'stop_type':'eos'}

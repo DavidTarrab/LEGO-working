@@ -83,6 +83,7 @@ def main():
     parser.add_argument('--flash-attention',choices=['auto','on','off'],default='off')
     parser.add_argument('--logits-mode',choices=['full-sequence','canvas','masked'],default='full-sequence')
     parser.add_argument('--encoder-validation',type=Path)
+    parser.add_argument('--workload-file',type=Path,default=Path(__file__).parent/'workloads/fighter_action_reason_v2.json')
     args=parser.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
     status={'success':None,'phase':'portable-native-tests'}
     atomic_json(args.output_dir/'status.json',status)
@@ -93,9 +94,12 @@ def main():
         if args.logits_mode!='full-sequence':
             if not args.encoder_validation:raise ValueError('Selective outputs require completed stock-output qualification')
             ready=json.loads((args.encoder_validation/'status.json').read_text())
+            qualified_config=json.loads((args.encoder_validation/'config.json').read_text())
             launch=json.loads((args.encoder_validation/'adapted/server-launch.json').read_text())
             if ready['success'] is not True or launch['executable_sha256']!=sha(args.binary) or launch['model_weight_sha256']!=sha(args.model):
                 raise ValueError('Encoder qualification does not bind the selected binary/model')
+            if (qualified_config['tokens'],qualified_config['steps'])!=(args.tokens,args.steps) or qualified_config['workload_sha256']!=load_workload(args.workload_file)[1]:
+                raise ValueError('Encoder qualification does not bind the selected canvas/workload')
             encoder_gate=next((r for r in ready['modes'] if r['mode']==args.logits_mode),None)
             if not encoder_gate or encoder_gate['qualified_as_output_equivalent_optimization'] is not True:
                 raise ValueError('Selected encoder mode failed stock-output equivalence')
@@ -111,7 +115,7 @@ def main():
         atomic_json(args.output_dir/'cpu-probes.json',cpu)
         status['phase']='cuda-validation';atomic_json(args.output_dir/'status.json',status)
         with native_server(args.binary,args.model,args.output_dir/'cuda',**options) as (uri,health):
-            fixture=Path(__file__).parent/'workloads/fighter_action_reason_v2.json'
+            fixture=args.workload_file
             workload,workload_hash=load_workload(fixture)
             tokenizer_checks=[]
             for prompt in [VALIDATION_PROMPT,*PROBES,'A café: 你好!\nWhitespace  check.',*[r['prompt'] for r in workload['cases']]]:
