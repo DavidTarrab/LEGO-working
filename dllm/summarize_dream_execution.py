@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import random
+import re
 import sqlite3
 import statistics
 
@@ -46,11 +47,15 @@ def summarize_timing(root):
         if not block.is_dir():continue
         condition=block.name[4:];rows=[r for r in read(block/'responses.json') if r['kind']=='timed']
         if len(rows)!=6 or not all(r['ids_match'] for r in rows):raise ValueError('Incomplete/changed timed cell')
+        log=(block/'stderr.log').read_text(encoding='utf-8',errors='replace')
+        if 'offloaded 29/29 layers to GPU' not in log or not re.search(r'flash_attn\s*=\s*enabled',log):
+            raise ValueError('Actual full CUDA placement/Flash Attention not confirmed: '+block.name)
         result.setdefault(condition,[]).append((block.name[:3],rows))
     output={}
     for condition,blocks in result.items():
         rows=[r for _,rs in blocks for r in rs];ds=[r['response']['diffusion'] for r in rows]
         output[condition]={
+            'actual_cuda_layers':'29/29','actual_flash_attention':'enabled',
             'http_ms':distribution([r['http_ms'] for r in rows]),
             'generation_ms':distribution([d['generation_wall_ms'] for d in ds]),
             'forward_sum_ms':distribution([sum(d['forward_wall_ms']) for d in ds]),
@@ -149,6 +154,8 @@ def profile_sqlite(path,expected_requests=4):
             for c in (r for r in ranges if r['label']=='chunk'):
                 acts=inside(c['start'],c['end'])
                 if acts:chunks.append({'host_ms':(c['end']-c['start'])/1e6,
+                    'kernel_count':sum(r['kind']=='kernel' for r in acts),
+                    'copy_bytes':sum(r.get('bytes',0) for r in acts if r['kind']=='copy'),
                     'gpu_busy_union_ms':union_ns([(r['start'],r['end']) for r in acts])/1e6,
                     'gpu_envelope_ms':(max(r['end'] for r in acts)-min(r['start'] for r in acts))/1e6})
             requests_out.append({'sequence':sequence,'nvtx_request_ms':(request['end']-request['start'])/1e6})
@@ -159,15 +166,21 @@ def profile_sqlite(path,expected_requests=4):
     copy_groups={}
     for r in copies:
         key=str(r['copyKind']);copy_groups.setdefault(key,[]).append(r)
+    copy_labels={}
+    if 'ENUM_CUDA_MEMCPY_OPER' in tables:
+        copy_labels={str(r['id']):dict(r).get('label',dict(r).get('name')) for r in db.execute('select * from ENUM_CUDA_MEMCPY_OPER')}
     result={'requests':requests_out,'forward_count':len(fs),'forwards':fs,
         'forward_host_ms':distribution([r['host_ms'] for r in fs]),
         'forward_gpu_busy_union_ms':distribution([r['gpu_busy_union_ms'] for r in fs]),
         'forward_gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in fs]),
         'kernel_ms_nested':distribution([(r['end']-r['start'])/1e6 for r in kernels]),
         'longest_kernel_names':sorted(({'name':name,'ms':distribution(v)} for name,v in groups.items()),key=lambda x:x['ms']['max'],reverse=True)[:12],
-        'copy_groups':{k:{'count':len(v),'bytes':sum(r['bytes'] for r in v),'sum_ms':sum(r['end']-r['start'] for r in v)/1e6} for k,v in copy_groups.items()},
+        'copy_groups':{k:{'label':copy_labels.get(k,'unavailable'),'count':len(v),'bytes':sum(r['bytes'] for r in v),'sum_ms':sum(r['end']-r['start'] for r in v)/1e6} for k,v in copy_groups.items()},
         'chunk_host_ms':distribution([r['host_ms'] for r in chunks]),
         'chunk_gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in chunks]),
+        'compute_containing_chunk_gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in chunks if r['kernel_count']]),
+        'copy_only_chunk_gpu_envelope_ms':distribution([r['gpu_envelope_ms'] for r in chunks if not r['kernel_count']]),
+        'graph_kernel_count':sum(bool(r.get('graphId')) for r in kernels),
         'cuda_graph_launch_calls_full_trace':sum('cudaGraphLaunch' in s for s in runtime_names),
         'cuda_graph_instantiate_calls_full_trace':sum('cudaGraphInstantiate' in s for s in runtime_names),
         'scope':'Three requests after one warmup, profiled/node graph tracing, not benchmark timings',
