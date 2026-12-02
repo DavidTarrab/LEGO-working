@@ -6,5 +6,9 @@ public class LegoBenchmark : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
         PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Json" });
+        if (Target.bBuildEditor)
+        {
+            PrivateDependencyModuleNames.Add("NavigationSystem");
+        }
     }
 }
