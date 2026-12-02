@@ -1,5 +1,24 @@
 # Diffusion implementation record
 
+### Dream/Qwen replacement complete: 2 December
+
+The new dense primary pair is converted, GPU-qualified and activated. Both have
+7,615,616,512 parameters/339 exact-verified original tensors, matched stockQ4_K_M
+withoutimatrix, actual29/29CUDAoffload and FlashAttention enabled. Both18/18
+calibration replies fullyformed; Qwen15/18 and Dream16/18 policy-correct. Native/HF
+and shared input IDs allmatch. All18 Dream full/masked canvases, retained-logit
+sampler/preceding-row alignment/schedule, repeats, pause/hold/resume, cancellation,
+recovery and invalidbudgets pass. ARallcache_n0. Primaryservepath selects both
+newmodels and cleansup normally. NoGPU/model jobs remain. Detailed settings,
+hashes, source d290359 and selected evidence are in DREAM_QWEN_MIGRATION.md.
+
+Calibration latency214.4ms/2406.2ms is diagnostic, not achievedAPM oroldpair
+speedup. Sampled device memory5554/5720MiB includes background/startup and is not
+proof ofsimultaneousgamefit. No fresh blind test, gamecapture orrendereradmission
+was run. The old MoEpilot is superseded. The final activation derives shared-ID
+agreement after both stages; provisional per-AR metadata is corrected without
+changing original rawqualifications, models, requests, IDs or scores.
+
 ### Dense primary pair migration authorized: 2 December
 
 The user replaced the primary MoE/Llama pair with Dream7BInstruct and

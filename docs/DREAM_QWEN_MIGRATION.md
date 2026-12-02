@@ -9,6 +9,53 @@ The maintained settings are [primary_pair.json](../dllm/configs/primary_pair.jso
 Only a successful new migration qualification may activate the private runtime
 manifest at shared storage `models/primary-pair.json`.
 
+## Completed migration
+
+Qualification at clean source `d290359` completed successfully and the new pair
+is activated. Both have exactly **7,615,616,512 learned parameters**,339 tensors,
+and exact original-to-BF16 tensor/template verification before stock Q4_K_M.
+The [portable migration evidence](results/dream-qwen-migration-2026-12-02.json)
+contains hashes, raw selected calibration texts/IDs, controls and memory samples.
+
+| Observed migration check | Qwen AR | Dream diffusion |
+| --- | ---: | ---: |
+| Fully formed, naturally ended calibration replies | 18/18 | 18/18 |
+| Correct action and explanation | 15/18 | 16/18 |
+| Exact HF/native tokenized calibration prompts | 18/18 | 18/18 |
+| Actual CUDA model-layer offload | 29/29 | 29/29 |
+| Actual Flash Attention | Enabled | Enabled |
+| Diagnostic mean application latency | 214.4ms | 2,406.2ms |
+| Maximum sampled whole-device memory | 5,554.18MiB | 5,720.24MiB |
+
+All18 rendered input-ID sequences are also identical across the two systems.
+AR measured/warmup/repeat responses all report cache_n=0. All18 Dream full versus
+masked-readback canvases match; the first-pass independent actual-logit reference
+checks64 preceding rows, token choices, confidence and transfer counts. Repeated
+IDs match. Pause acknowledged after two synchronized steps; progress stays frozen
+during the hold; resume, stop while held and recovery all pass. Unqualified Dream
+budgets are rejected. The actual primary manifest/serve code was also exercised
+for both members, selecting the correct new GGUF and cleaning up owned processes.
+
+These are calibration/correctness diagnostics, **not achieved APM, a latency
+speedup against the old models, equal-quality evidence or a blind test**. NVML
+sample maxima include the display/background device load and model startup;
+they do not prove exact peak allocation or game/model co-location. No games were
+launched in this migration and no scheduling implementation was added.
+
+Qwen Q4 SHA256:
+`6945cbccb48b74cc3d1023a144db4cf150d80173754ac9f5c3a805ec67f1a026`.
+Dream Q4 SHA256:
+`d11c987286501fe8eb302440d532aa97ecb14f9c6dee2727f480127c78e70871`.
+Their files are4,683,074,080 and4,683,073,632 bytes respectively. Original BF16
+snapshots remain private; temporary derived BF16 GGUFs were released only after
+successful exact verification, quantization and hash recording.
+
+The initial per-AR shared-input status was emitted before the Dream stage checked
+the pair. Final activation derives shared-input agreement from both retained
+tokenizer-check files, and future qualification updates both flags after that
+check. Original qualification/initial activation records are preserved; this
+metadata correction changes no model, request, output or timing.
+
 | Property | AR | Diffusion |
 | --- | --- | --- |
 | Model | Qwen/Qwen2.5-7B-Instruct | Dream-org/Dream-v0-Instruct-7B |

@@ -86,6 +86,7 @@ def main():
                     ar_checks=json.loads((args.output_dir/'qwen/tokenizer-checks.json').read_text())
                     if [(r['case_id'],r['hf_ids']) for r in ar_checks]!=[(r['case_id'],r['hf_ids']) for r in checks]:
                         raise AssertionError('The primary pair does not receive identical rendered input IDs')
+                    status['completed'][0]['shared_prompt_ids_match']=True
                 request=plan['cases'][0]['request']
                 warmup=http_json(uri+'/completion',request);atomic_json(block/'warmup.json',warmup)
                 for case in plan['cases']:
@@ -138,7 +139,7 @@ def main():
                 result={'architecture':architecture,'actions':len(rows),'complete':sum(r['evaluation']['complete'] for r in rows),
                         'valid':sum(r['evaluation']['valid'] for r in rows),'tokenizer_checks':len(checks),
                         'repeat_ids_match':True,'diagnostic_mean_application_ms':statistics.mean(r['application_latency_ms'] for r in rows),
-                        'shared_prompt_ids_match':architecture=='dream',
+                        'shared_prompt_ids_match':True if architecture=='dream' else None,
                         'model_sha256':sha(model)}
                 status['completed'].append(result);atomic_json(args.output_dir/'status.json',status)
         status.update(success=True,phase='complete',interpretation='Migration execution/correctness qualification; calibration scores remain descriptive, not a blind quality gate')

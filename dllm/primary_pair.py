@@ -33,6 +33,11 @@ def activate(args):
         raise ValueError('Primary migration requires every calibration response to be fully formed and naturally ended')
     if read(args.qualification/'dream/controls.json')['success'] is not True or read(args.qualification/'dream/sampler-validation.json')['success'] is not True:
         raise ValueError('Dream sampler/control qualification missing')
+    qwen_inputs=read(args.qualification/'qwen/tokenizer-checks.json')
+    dream_inputs=read(args.qualification/'dream/tokenizer-checks.json')
+    shared_inputs=[(r['case_id'],r['hf_ids'],r['native_ids']) for r in qwen_inputs]==[(r['case_id'],r['hf_ids'],r['native_ids']) for r in dream_inputs]
+    if not shared_inputs or not qwen_inputs or not all(r['match'] and r['hf_ids']==r['native_ids'] for r in qwen_inputs+dream_inputs):
+        raise ValueError('Qualified primary tokenized inputs differ')
     current=bindings(args.binary_dir,args.models_root)
     for name in ('qwen','dream'):
         launch=read(args.qualification/name/'server/server-launch.json')
@@ -43,10 +48,12 @@ def activate(args):
             raise ValueError('Runtime libraries changed after qualification')
     if args.manifest.exists():raise ValueError('Preserve the previous primary manifest; choose a new manifest explicitly')
     atomic_json(args.manifest,{'schema_version':1,'pair':settings['pair'],'settings_sha256':sha(SETTINGS),
+        'activation_source':source_manifest(),
         'settings':settings,'binary_dir':str(args.binary_dir.resolve()),'models_root':str(args.models_root.resolve()),
         'sources_root':str(args.sources_root.resolve()),'bindings':current,'qualification':str(args.qualification.resolve()),
         'qualification_status_sha256':sha(args.qualification/'status.json'),'migration_qualified':True,
-        'calibration_scores':state['completed'],'heldout_quality_qualified':False,'paper_ready':False,
+        'calibration_scores':[r|{'shared_prompt_ids_match':True} for r in state['completed']],
+        'shared_prompt_ids_match':True,'heldout_quality_qualified':False,'paper_ready':False,
         'scope':'New primary dense pair. Scheduling/admission and fresh blind response quality remain separate milestones.'})
     print(json.dumps({'activated':True,'pair':settings['pair'],'paper_ready':False}))
 
