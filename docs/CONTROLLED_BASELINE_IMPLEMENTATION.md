@@ -111,3 +111,37 @@ preserves normal encoder semantics. The pristine upstream checkout is untouched.
 Build output is isolated from stock executable/DLL files, and verified stock source
 inputs were archived alongside that original build. This adaptation is not yet
 compiled, validated, selected or credited with any performance improvement.
+
+## Selected common-prompt configuration and executable baseline
+
+The additional three-example track uses the same calibration demonstrations for
+both systems, with no constrained decoding. `controlled-three-shot-canvas-01`
+repeats six candidates: 35/35 and64/64 accept16/18 per round, all complete,
+about1.111s and2.197s. 32/32 and40/40 accept14,48/48 and35/24 accept15;40/48
+also each have one termination failure. Select35/35. Alternative boundary/mixed
+example sets did not improve the lesser of the two systems' accepted counts and
+remain excluded. The held-out target stays>=95%; no held-out responses were used
+in these decisions.
+
+`controlled-ar-qualification-02` selects Flash Attention on,18/18, with exact
+HF/native template/BOS IDs, deterministic output IDs and cold cache confirmed.
+`native-attention-calibration-02` selects off:16/18 versus15/18 on. The isolated
+build's selected-copy optimization is now validated against every stock canvas ID
+on the common prompt in `encoder-output-validation-04`, including sampler,
+rendered/raw and controls. Masked readback diagnostics average1.102s versus1.264s
+full readback; preserve these as diagnostic timings. Fresh35/35 native v2 gate
+`controlled-native-qualification-02` passes. Rejected projection/row-selection
+variants and stock DLL restoration evidence remain retained.
+
+The F32 probe result supports conversion/model equations. Same-weight BF16 CUDA
+publisher/native predictions agree21/24, maximum winning-probability difference
+.12766, so reduced-precision backend parity is still unproved. Publisher F32 CPU
+versus its own BF16 CUDA also differs (22/24,.17116); this observation does not
+establish a root cause or waive the discrepancy. Do not call v2 publisher parity.
+
+The maintained freeze/quality/matrix/report and game qualification/capture tools
+are described in `CONTROLLED_BASELINE_RUNBOOK.md`. They are implemented; actual
+held-out, sustained matrix, positive game/scene and ETW results must be recorded
+separately as they complete. The user is available to help later with foreground;
+request fresh readiness immediately before launching games. Renderer admission
+remains unimplemented.
