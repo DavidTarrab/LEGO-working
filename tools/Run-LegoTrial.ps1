@@ -100,7 +100,7 @@ $metadata = [ordered]@{ mode=$Mode; purpose=$Purpose; seconds=$Seconds; requeste
     start_utc=[DateTime]::UtcNow.ToString('o'); gpu_utc_offset=[DateTimeOffset]::Now.ToString('zzz'); insights=[bool]$Insights; presentmon_enabled=($Mode -ne 'LlmOnly' -and !$SkipPresentMon);
     scene=$Map; capture_controller=$CaptureController; screen_percentage=$ScreenPercentage; camera_yaw_rate=$CameraYawRate;
     camera=$(if($CaptureController -eq 'world-subsystem'){'locked capture camera; elapsed-time yaw; actual pose in render/measurement.json'}else{'template initial camera, no scripted movement'});
-    focus='sampled at approximately 1 Hz in focus.csv'; extra_game_arguments=$ExtraGameArguments;
+    focus='sampled at approximately 2 Hz in focus.csv'; extra_game_arguments=$ExtraGameArguments;
     backend_build=(Get-Content -LiteralPath (Join-Path $env:LEGO_UPSTREAM_BACKEND_DIR 'build-info.json') -Raw | ConvertFrom-Json) }
 $metadata.background_compilers = @(Get-Process -Name cl,link,UnrealBuildTool -ErrorAction SilentlyContinue | Select-Object ProcessName,Id)
 $metadata.gpu = @(& nvidia-smi '--query-gpu=name,driver_version,memory.total' '--format=csv,noheader')
@@ -194,7 +194,10 @@ try {
     $metadata.presentmon_v2 = [bool]$PresentMonV2
     $metadata | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $trial 'experiment.json') -Encoding UTF8
     $deadline = [DateTime]::UtcNow.AddSeconds($Seconds + 300)
-    while (!$gameProcess.WaitForExit(1000)) {
+    # A nominal 1 s wait plus probe overhead can leave only one observation in
+    # the fixed 2 s audit lead-in. Sample twice per second; retain the same
+    # minimum observation count, maximum gap and native foreground gate.
+    while (!$gameProcess.WaitForExit(500)) {
         if (Test-Path -LiteralPath (Join-Path $trial 'CANCEL')) { throw 'Owned trial cancellation requested; cleaning up game and capture processes.' }
         $gameProcess.Refresh()
         $focusRows.Add(('{0},{1},{2}' -f [DateTime]::UtcNow.ToString('o'),([LegoWindowProbeV2]::ForegroundProcess() -eq $gameProcess.Id),([LegoWindowProbeV2]::IsIconic($gameProcess.MainWindowHandle))))

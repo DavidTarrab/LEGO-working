@@ -10,6 +10,10 @@ Use the qualified v7 survival package, Landscape_Map, original GameMode,
 1920×1080, 60 FPS cap, fixed clock/health, input processing disabled, seed 1,
 camera yaw 3 degrees/second and 20 seconds of scene warmup. The native foreground
 gate and independent foreground/minimized observations remain mandatory.
+New captures sample foreground state about twice per second. A nominal
+one-second wait plus probe overhead can leave only one observation in the
+fixed two-second audit lead-in; the eligibility criteria remain unchanged
+(at least two lead-in observations, no bad observations, maximum 1.5 s gap).
 First collect short game-only diagnostic captures at 100% and 200% screen
 percentage using Nsight CUDA/NVTX/DX12/WDDM and the separate minimal DXGI
 presentation capture. Verify nonempty, PID-filtered GPU workloads and frame

@@ -689,3 +689,21 @@ capture as successful performance data.
 No renderer-controlled diffusion admission exists yet. The next engineering task
 is profiling and bounded chunk execution followed by the native control bridge;
 500 ms whole steps cannot provide useful fine-grained headroom scheduling.
+
+### Game contention pilot: focus-sampling correction
+
+The first ordinary pilot retained a valid 90-second game-only control, then
+stopped because the operator was away and the Qwen window never reached the
+foreground gate. A fresh operator-ready retry completed all 24 Qwen requests
+and the game reported no focus losses. Its unchanged fixed-window audit still
+correctly rejected the capture: nominal one-second sampling accumulated enough
+probe overhead to leave just one observation inside the two-second pre-arrival
+lead-in (the preceding observation was approximately 9 ms outside it).
+Both failed directories remain preserved under the private dense-game run root.
+
+The runner now samples at approximately 2 Hz, providing margin for the same
+minimum two-observation rule. No eligibility criterion, native focus gate,
+model setting, measurement origin or response evidence was changed. New plans
+must bind the updated capture-tool hash; the rejected retry is not promoted to
+an eligible comparison. Ordinary replicated contention and combined model/game
+GPU profiling are still outstanding; no renderer admission policy was added.
