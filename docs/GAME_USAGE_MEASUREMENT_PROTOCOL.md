@@ -68,6 +68,39 @@ No percentile or maximum from a few traces is a certified execution bound. Use
 round-level variation, retain individual runs, and explain profiling overhead,
 dynamic clocks, background activity, queue coverage and remaining uncertainties.
 
+### Analysis of interrupted and continued ordinary batches
+
+`node dllm/summarize_primary_contention.mjs BATCH --partial --output-dir NEW_DIR`
+selects only complete matched rounds for an explicitly interim analysis.
+`python dllm/audit_primary_contention.py BATCH --partial --output NEW_JSON`
+independently checks retained responses, IDs, ledgers and QPC arithmetic. Neither
+command changes the original batch's failed status. Keep an unpaired successful
+cell auxiliary, and retain rejected capture directories.
+
+Before continuing a failed round, freeze a selection JSON with a `rounds` array
+of `{ "round": 1, "batch_dir": "BATCH_DIRECTORY" }` entries. Each logical round
+must come entirely from one batch and contain one render, AR and Dream cell.
+Use `--selection-manifest FROZEN_JSON` instead of the positional batch for both
+analyzers. Repeat the entire interrupted third round; do not mix its old partial
+cells with a later control. The analyzers require matching model/game/workload
+settings, critical service sources and capture tools. The reviewed continuation
+allows changes only to `tools/Run-LegoTrial.ps1` and the two added
+`Audit-LegoProfileWindow` tool/test files. It requires an explicitly justified
+`allow_capture_metadata_continuation: true` and a
+`capture_metadata_continuation_bindings` mapping from every changed path to its
+`previous_sha256` and `continuation_sha256` (null for previously absent files).
+Other capture changes and unbound changes are refused.
+This declaration records a reviewed measurement-only continuation, not general
+permission to change numerical execution or weaken eligibility criteria.
+
+Frame analysis crops genuine QPC intervals and compares active/drain and
+resident-idle camera phases with the same round's render control. AI simulation
+continues before and during measurement: phase matching does not establish
+bitwise world-state replay. Pool raw intervals for pooled percentiles and keep
+per-round percentiles separately. Preserve the raw server output-token counters:
+Qwen includes final EOS while Dream's visible output-ID count excludes it.
+Normalize EOS/special-token accounting before any token-length comparison.
+
 ### Trace integrity repair and separate instrumentation conditions
 
 The 3 December follow-up found CUPTI original-graph/node-ID errors when tracing
@@ -115,6 +148,15 @@ well as kernels, rejects profiler error diagnostics, and optionally accepts an
 explicit complete QPC subset through `--window-file`. That subset must be inside
 the unchanged native game window with the same frequency. Verify actual CUDA
 coverage before making a combined model/game timing claim.
+
+`node tools/Audit-LegoProfileWindow.mjs TRIAL ACTIVE_WINDOW NEW_JSON` applies the
+existing frame-stream coverage and independent/native foreground gates to that
+subset. It preserves the original native window and writes derived frame files.
+Combined profiler integrity also requires actual game-PID DX12/DXGI and model-PID
+CUDA activity. System-wide CUDA may omit model NVTX; zero forward annotations
+are an explicit scope limit, while incomplete annotations or incomplete
+graph/direct-kernel accounting are rejected. Use a new `--output` when re-auditing
+an existing profile, and preserve its original audit.
 
 ## Isolated native state-notification primitive
 

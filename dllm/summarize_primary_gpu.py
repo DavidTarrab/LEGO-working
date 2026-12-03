@@ -39,9 +39,10 @@ def analyze(directory,manifest,manifest_path=None):
     if integrity['success'] is not True:raise ValueError('Independent trace integrity gate failed')
     if cfg['manifest_sha256']!=sha(manifest_path or STORAGE/'models/primary-pair.json') or cfg['bindings']!=manifest['bindings']:raise ValueError('Primary binding changed')
     if sha(directory/'driver-source.py')!=cfg['driver_script_sha256']:raise ValueError('Driver snapshot changed')
-    runtime=read(directory/'runtime-verified.json')
+    combined=cfg['mode']=='combined'
+    runtime=read(directory/('runtime.json' if combined else 'runtime-verified.json'))
     if runtime['placement']!=['29','29']:raise ValueError('Full GPU placement missing')
-    name=cfg['architecture'];pid=read(directory/'target-process.json')['model_pid']
+    name=cfg['architecture'];pid=read(directory/('processes.json' if combined else 'target-process.json'))['model_pid']
     window=read(directory/'active-window.json');frequency=window['qpc_frequency']
     responses=[json.loads(x) for x in (directory/'responses.jsonl').read_text().splitlines()]
     warmups=read(directory/'warmups.json')
@@ -51,7 +52,8 @@ def analyze(directory,manifest,manifest_path=None):
         ids=r['response']['tokens'] if name=='qwen' else r['response']['diffusion']['canvas_ids']
         if ids!=refs[r['case_id']]:raise ValueError('Reference output mismatch')
         if name=='qwen' and r['response']['timings']['cache_n']!=0:raise ValueError('AR cache reused')
-    dbfile=directory/'trace.sqlite';db=sqlite3.connect(dbfile.as_uri()+'?mode=ro',uri=True);db.row_factory=sqlite3.Row
+    dbfile=directory/'trial/gpu-timeline.sqlite' if combined else directory/'trace.sqlite'
+    db=sqlite3.connect(dbfile.as_uri()+'?mode=ro',uri=True);db.row_factory=sqlite3.Row
     db.execute('pragma temp_store=MEMORY')
     tables={r[0] for r in db.execute("select name from sqlite_master where type='table'")}
     origin=db.execute('select systemClockNs from TARGET_INFO_SESSION_START_TIME').fetchone()[0]
@@ -79,12 +81,12 @@ def analyze(directory,manifest,manifest_path=None):
         request_rows.append({'case_id':r['case_id'],'http_ms':(b-a)/1e6,**activity_summary(acts)})
     forwards=[];request_spans=[(ns(r['start_qpc_ticks']),ns(r['end_qpc_ticks']),r['case_id']) for r in responses]
     if name=='dream':
-        if 'NVTX_EVENTS' not in tables:raise ValueError('Dream trace lacks forward annotations')
         spans=[]
-        for r in db.execute('select * from NVTX_EVENTS where end is not null and ((globalTid>>24)&16777215)=? and start>=? and end<=?',(pid,begin,end)):
-            label=r['text'] or strings.get(r['textId'],'')
-            if label=='forward':spans.append((r['start'],r['end']))
-        if len(spans)!=32*len(responses):raise ValueError('Missing complete synchronized Dream forward ranges')
+        if 'NVTX_EVENTS' in tables:
+            for r in db.execute('select * from NVTX_EVENTS where end is not null and ((globalTid>>24)&16777215)=? and start>=? and end<=?',(pid,begin,end)):
+                label=r['text'] or strings.get(r['textId'],'')
+                if label=='forward':spans.append((r['start'],r['end']))
+        if len(spans)!=32*len(responses) and not (combined and not spans):raise ValueError('Missing complete synchronized Dream forward ranges')
         request_starts=[r[0] for r in request_spans];step_counts={}
         for a,b in sorted(spans):
             acts=inside(a,b)
@@ -93,7 +95,7 @@ def analyze(directory,manifest,manifest_path=None):
             if request_index<0 or b>request_spans[request_index][1]:raise ValueError('Forward outside client request interval')
             step=step_counts.get(request_index,0);step_counts[request_index]=step+1
             forwards.append({'case_id':request_spans[request_index][2],'request_index':request_index,'step_index':step,'host_ms':(b-a)/1e6,**activity_summary(acts)})
-        if sorted(step_counts.values())!=[32]*len(responses):raise ValueError('Per-request forward counts differ')
+        if spans and sorted(step_counts.values())!=[32]*len(responses):raise ValueError('Per-request forward counts differ')
     groups={};copies={}
     for a,b,kind,label,size in activities:
         if kind=='kernel':groups.setdefault(label,[]).append((b-a)/1e6)
@@ -104,7 +106,9 @@ def analyze(directory,manifest,manifest_path=None):
     copy_labels={str(r['id']):r['label'] if 'label' in r.keys() else r['name'] for r in db.execute('select * from ENUM_CUDA_MEMCPY_OPER')} if 'ENUM_CUDA_MEMCPY_OPER' in tables else {}
     result={'architecture':name,'trace':directory.name,'ordinary_performance':False,'requests':len(responses),'warmup_requests':len(warmups),
       'graph_granularity':cfg['graph_granularity'],'graphs_disabled':cfg['graphs_disabled'],'integrity_audit':integrity,
+      'mode':cfg['mode'],'forward_nvtx_coverage_complete':bool(forwards) if name=='dream' else None,
       'kernel_statistics_scope':'Direct launches outside replay graphs only' if cfg['graph_granularity']=='graph' else 'All individual kernels in the graph-disabled diagnostic',
+      'copy_traffic_scope':'Separately traced copies only; replay graph internals are opaque' if cfg['graph_granularity']=='graph' else 'Individual-kernel/copy diagnostic with graph replay disabled',
       'active_seconds_with_drain':(end-begin)/1e9,'reference_ids_exact':True,'runtime':runtime,'requests_gpu':request_rows,
       'request_http_ms':dist([r['http_ms'] for r in request_rows]),'request_gpu_union_ms':dist([r['gpu_union_ms'] for r in request_rows]),
       'request_kernel_union_ms':dist([r['kernel_union_ms'] for r in request_rows]),

@@ -16932,5 +16932,13 @@
     "transport-01/r01-diagnostic-on/process-exit.json": "ade7da92ad0966bcd495153454b2abf138c43c47552be56ff3daa31c03539bc0",
     "transport-01/r01-diagnostic-on/responses.json": "1c792540bf0ff8820d051cb069672a79a5aff6b8cd772a7d3fe39180e4203357",
     "transport-01/r01-diagnostic-on/transport-trials.json": "b38e1d05870640e72d6675369788cbe58f18cbf7bbda538ffd12a5d44387576e"
+  },
+  "diagnostic_followup_2026_12_03": {
+    "historical_numerical_fields_preserved": true,
+    "graphs_on_node_trace_severity_3_errors": 1858,
+    "diagnostic": "CUPTI GetGraphId(data.originalGraph) / GetGraphNodeId(data.originalNode): CUPTI_ERROR_INVALID_PARAMETER",
+    "scope": "The graphs-on node trace is not error-free validated GPU timing evidence. Ordinary 216 timings, exact IDs and manual-pause results did not use Nsight and are separate evidence. Graphs-off layer/node traces have no severity-3 diagnostics.",
+    "replacement_method": "Graph-level tracing with replay on, separate node-level tracing with replay off; do not calculate replay speedup across different tracing granularities.",
+    "followup_report": "GAME_CONTENTION_MEASUREMENTS_2026-12-03.md"
   }
 }

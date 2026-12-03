@@ -1,5 +1,41 @@
 # Diffusion implementation record
 
+### 3 December: interim game findings, independent reproduction and handoff
+
+The [game measurement report](GAME_CONTENTION_MEASUREMENTS_2026-12-03.md) publishes
+two complete matched ordinary rounds, the eight-session clean standalone GPU
+matrix, two game-load probes and the isolated native state-signal benchmark.
+AR achieves 48 completed / 40.25 useful on-time APM; Dream 10.02 / 2.69 at the
+same 48 offered APM/five-second deadline. Mean co-run service is 479.56/5,426.77 ms
+and case-adjusted slowdown 2.243×/2.271×. Active frame p99 is 17.574/28.695 ms.
+Unequal GPU duty, known calibration quality, AI simulation during different focus
+waits and only two repetitions remain explicit limits. No new scheduler exists.
+
+Portable ordinary summarization and independent raw-row auditing reproduce all
+selected numbers from unchanged raw inputs, including 521 responses, QPC
+arithmetic, IDs, quality and offered ledgers. The final public GPU summarizer also
+reproduces all selected numerical fields of the eight traces. New profile-window
+audits reuse existing genuine frame/focus gates. Frozen whole-round selection
+supports the continuation without rewriting the original failed batch. Changed
+capture metadata/audit files must be explicitly hash-bound; unrelated changes
+are refused. Protected primary runtime/model/source bytes are unchanged.
+
+The historical Dream report/JSON now disclose 1,858 CUPTI graph/node-ID errors
+in its graphs-on node trace. All earlier numerical fields are preserved, verified
+against Git. Ordinary timings/manual pause evidence did not use Nsight. The
+clean replacement method uses graph-level replay and separate replay-disabled
+kernel diagnostics, not a cross-instrumentation replay-speedup estimate. Each
+Dream diagnostic forward includes one kernel longer than 4 ms, despite a much
+smaller pooled kernel percentile; threshold audit retains the evidence.
+
+The interrupted third round and combined CUDA/graphics measurements remain
+pending physical Administrator UAC. The user authorized unattended work while
+away; UAC/security settings were not bypassed. Latest checks pass 69 Python,
+29 JavaScript and two trace tests, eight negative real-layout selection checks,
+26 PowerShell parses and publication/diff checks. The new handoff supersedes obsolete v4/game
+qualification instructions in the prior checkpoint. Selected data and figures
+contain portable evidence; weights, licensed assets and raw logs stay private.
+
 ### Dream execution characterization complete: 2 December
 
 The [scheduler-design measurement report](DREAM_EXECUTION_MEASUREMENTS_2026-12-02.md)

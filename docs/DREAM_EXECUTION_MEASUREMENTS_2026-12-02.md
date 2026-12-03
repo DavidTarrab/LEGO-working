@@ -1,5 +1,14 @@
 # Dream execution measurements for scheduler design
 
+**3 December diagnostic correction:** the retained graphs-on, node-level Nsight
+trace contains 1,858 severity-3 CUPTI original-graph/node-ID errors. Its output IDs
+still match, but it must not be called an error-free validated GPU trace. Its
+historical numerical fields are preserved below with this qualification. The
+216 ordinary timings, correctness checks and pause tests did not use Nsight;
+they are separate evidence. Graphs-off layer/node traces have no such errors.
+Fresh graph-level replay traces and separate replay-disabled kernel traces are
+reported in [the game-contention follow-up](GAME_CONTENTION_MEASUREMENTS_2026-12-03.md).
+
 Measured on 2 December 2026. This study characterizes the qualified dense Dream
 backend before choosing a new LEGO scheduling policy. The primary result is that
 **whole denoising steps are too coarse for frame-scale cooperative admission, but
@@ -42,7 +51,7 @@ Completed evidence:
 | Control transport diagnosis | 4 counterbalanced rounds × 4 clients × 100 idle calls | 1,600 idle responses retained |
 | Persistent-control pause tests | 30 trials × 3 configurations | 90/90 holds and resumed canvases pass |
 | Input-length diagnostics | 4 lengths × 2 configurations × 3 repetitions | All 24 canvases match their original-worker references |
-| Selected Nsight profiling batch | 4 configurations × 3 requests after one warmup | All 12 measured canvases match; CUDA/NVTX traces validated |
+| Selected Nsight profiling batch | 4 configurations × 3 requests after one warmup | All 12 measured canvases match; graphs-on node trace has CUPTI errors (see correction) |
 
 The finer-boundary qualification also passed mid-request pause/resume, stop while
 paused with HTTP 409, and subsequent recovery with unchanged output IDs.
@@ -126,7 +135,7 @@ without measuring its actual integration.
 
 ## 4. GPU granularity: the main scheduling result
 
-Nsight Systems traced CUDA and NVTX with node-level CUDA graph activity and CPU
+The historical Nsight batch traced CUDA and NVTX with node-level CUDA graph activity and CPU
 sampling disabled. The measurement worker marks requests, steps, forwards,
 sampling and graph ranges. Activity is assigned by target PID and timestamp
 containment within synchronized forwards. Overlapping activity intervals are
@@ -137,6 +146,13 @@ The selected profiler batch has 96 measured forwards per configuration, after
 one warmup request. **Profiler timings are perturbed diagnostics, not ordinary
 benchmark timings.** NVIDIA documents the extra overhead of node-level graph
 tracing in the [Nsight Systems guide](https://docs.nvidia.com/nsight-systems/UserGuide/).
+
+The graphs-on row below is retained historical output from the errored node
+trace, not the preferred clean timing evidence. The follow-up's two graph-level
+replay traces instead observe mean forward envelopes of 67.912/67.929 ms and
+maxima of 72.761/72.749 ms. Different instrumentation prevents interpreting
+these differences as a runtime improvement. Graphs-off range measurements below
+remain separate diagnostic evidence; none is a certified execution bound.
 
 | Application-controlled GPU unit | Nested observations | p50, ms | p95, ms | p99, descriptive ms | Observed max, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
