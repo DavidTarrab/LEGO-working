@@ -61,6 +61,14 @@ def analyze(trial,*,model_pid=None):
         'present_api_interval_ms':distribution([(b-a)/1e6 for a,b in zip(presents,presents[1:])]),
         'workload_columns':list(rows[0]),'sqlite_sha256':sha(dbpath),
         'limitations':['Profiled diagnostic; not unprofiled frame performance.','No recorded game work is not proof of hardware idle; other processes/engines and waits may remain.','Union spans include stalls and do not measure SM occupancy.','Present API intervals are not displayed-frame proof.']}
+    groups={}
+    for row in rows:
+        if row['end']<row['start']:raise ValueError('Invalid negative GPU activity duration')
+        key=(row.get('gpu'),row.get('commandListType'),row.get('shortContextId'),row.get('longContextId'))
+        groups.setdefault(key,[]).append(row)
+    result['recorded_context_groups']=[{'group':i,'gpu_ordinal':key[0],'command_list_type':key[1],
+        'workloads':len(values),'union_ms':length(merge_intervals((max(start,r['start']),min(end,r['end'])) for r in values))}
+        for i,(key,values) in enumerate(groups.items())]
     if model_pid is not None:
         if 'CUPTI_ACTIVITY_KIND_KERNEL' not in tables:raise ValueError('Combined trace lacks CUDA kernels')
         kernels=[dict(r) for r in db.execute('select * from CUPTI_ACTIVITY_KIND_KERNEL where ((globalPid>>24)&16777215)=? and end>? and start<?',(model_pid,start,end))]
@@ -69,8 +77,13 @@ def analyze(trial,*,model_pid=None):
         result['model_kernel_count']=len(kernels)
     if 'DIAGNOSTIC_EVENT' in tables:
         diagnostics=[dict(r) for r in db.execute('select * from DIAGNOSTIC_EVENT')]
-        atomic_json(trial/'trace-diagnostics-private.json',diagnostics)
+        diagnostic_file=trial/'trace-diagnostics-private.json'
+        if diagnostic_file.exists():
+            if read(diagnostic_file)!=diagnostics:raise ValueError('Preserved diagnostic export changed')
+        else:atomic_json(diagnostic_file,diagnostics)
         result['diagnostic_event_count']=len(diagnostics)
+        result['merged_nsight_etl_unavailable']=any('Windows Performance Toolkit' in str(r.get('text','')) for r in diagnostics)
+        result['diagnostic_warning_count']=sum(r.get('severity',0)>=2 for r in diagnostics)
     db.close()
     return result,{'start_ns':start,'end_ns':end,'game_intervals_ns':spans,'candidate_gaps_ns':gaps}
 

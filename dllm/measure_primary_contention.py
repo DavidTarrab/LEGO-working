@@ -30,9 +30,13 @@ def prepare(a):
     scene=read(a.scene_validation/'config.json')
     if read(a.scene_validation/'status.json')['success'] is not True or package_bindings(a.game_exe)!=scene['package_file_sha256']:
         raise ValueError('Qualified game package changed')
+    probe=read(a.gpu_probe_validation)
+    if probe['success'] is not True or probe['game_package_bindings']!=scene['package_file_sha256']:
+        raise ValueError('Require successful GPU/frame capture qualification for this exact package')
     a.output_dir.mkdir(parents=True,exist_ok=False)
     plan={'source':source,'manifest':str(a.manifest.resolve()),'manifest_sha256':sha(a.manifest),'settings':manifest['settings'],
       'game_exe':str(a.game_exe.resolve()),'game_package_bindings':scene['package_file_sha256'],
+      'gpu_probe_validation_sha256':sha(a.gpu_probe_validation),
       'presentmon':str(a.presentmon.resolve()),'presentmon_sha256':sha(a.presentmon),
       'gpu_sampler':str(a.gpu_sampler.resolve()),'gpu_sampler_sha256':sha(a.gpu_sampler),
       'workload':str(WORKLOAD),'workload_sha256':sha(WORKLOAD),'capture_source_sha256':capture_source_bindings(),
@@ -117,7 +121,7 @@ def run(a):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
     q=sub.add_parser('prepare')
-    for key in ('manifest','game-exe','scene-validation','presentmon','gpu-sampler','output-dir'):q.add_argument('--'+key,type=Path,required=True)
+    for key in ('manifest','game-exe','scene-validation','gpu-probe-validation','presentmon','gpu-sampler','output-dir'):q.add_argument('--'+key,type=Path,required=True)
     q.add_argument('--seconds',type=int,choices=(30,120),default=120);q.add_argument('--rounds',type=int,choices=(1,3),default=3);q.set_defaults(function=prepare)
     q=sub.add_parser('run');q.add_argument('--plan-dir',type=Path,required=True);q.add_argument('--output-dir',type=Path,required=True);q.set_defaults(function=run)
     a=p.parse_args();a.function(a)

@@ -63,3 +63,16 @@ and remain transport diagnostics rather than a new scheduler policy.
 No percentile or maximum from a few traces is a certified execution bound. Use
 round-level variation, retain individual runs, and explain profiling overhead,
 dynamic clocks, background activity, queue coverage and remaining uncertainties.
+
+## Isolated native state-notification primitive
+
+Measure the actual `FLegoStateSignal` header used by the current AR scheduler,
+comparing its notification path with a condition-variable 200-microsecond timeout
+matching the scheduler's polling mechanism. Use four balanced rounds of 250
+state changes per mode, with both process-default and temporarily requested 1 ms
+timer periods (4,000 observations total). Randomize producer timing with an
+independent high-resolution waitable timer; record its actual delay so a coarse
+producer sleep does not artificially align both threads to the same timer tick.
+Restore timer requests after each block. Run this alone, outside all GPU/game
+timing. These are CPU state-observation delays, not model pause, GPU release,
+renderer admission, or latency under game/model CPU contention.

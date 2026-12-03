@@ -27,6 +27,25 @@ class MeasurementTests(unittest.TestCase):
         self.assertNotEqual(order,arrival_case_order(18,6,1730))
         for index in range(0,18,6):self.assertEqual(sorted(order[index:index+6]),list(range(6)))
 
+    def test_delayed_arrivals_keep_real_native_origin_and_never_dispatch_early(self):
+        from measure_http import measure
+        clock=SimpleNamespace(frequency=1000,ticks=1000);clock.now=lambda:clock.ticks
+        dispatched=[]
+        def sleep(seconds):clock.ticks+=round(seconds*1000)
+        def http(uri,value=None,**kwargs):
+            if uri.endswith('/health'):return {'status':'ok','model':'unit-test-no-GPU'}
+            dispatched.append(clock.ticks);clock.ticks+=10
+            return {'content':'x','timings':{'prompt_n':1,'prompt_ms':0,'predicted_n':1,'predicted_ms':10,'predicted_per_second':100}}
+        with tempfile.TemporaryDirectory() as temporary:
+            out=Path(temporary)/'offset'
+            with patch('measure_http.QpcClock',return_value=clock),patch('measure_http.http_json',side_effect=http),patch('measure_http.time.sleep',side_effect=sleep),patch('measure_http.game_origin',return_value=1000):
+                measure(SimpleNamespace(output_dir=out,server='http://unit-test',tokens=1,steps=None,prompt='x',warmup=0,
+                    window_file=Path(temporary)/'genuine-window-unit-fixture.json',seconds=1,apm=60,arrival_offset_seconds=15))
+            config=json.loads((out/'config.json').read_text());window=json.loads((out/'measurement.json').read_text())
+            self.assertEqual(config['native_window_start_qpc_ticks'],'1000')
+            self.assertEqual(window['start_qpc_ticks'],'16000')
+            self.assertEqual(dispatched,[16000])
+
     def test_fixed_deadline_does_not_shrink_when_offered_rate_exceeds_service(self):
         from measure_http import measure
         clock=SimpleNamespace(frequency=1000,ticks=0)
