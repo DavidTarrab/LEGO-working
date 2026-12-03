@@ -10,6 +10,15 @@ from measure_http import game_origin, validate_warmup_record
 
 
 class MeasurementTests(unittest.TestCase):
+    def test_idle_lead_in_moves_arrivals_without_changing_native_origin(self):
+        from measure_http import shifted_arrival_origin
+        origin=1234567890123
+        self.assertEqual(shifted_arrival_origin(origin,10000000,15,has_game_window=True),origin+150000000)
+        self.assertEqual(shifted_arrival_origin(origin,10000000,0,has_game_window=False),origin)
+        for offset in (-1,31,float('nan'),float('inf')):
+            with self.assertRaises(ValueError):shifted_arrival_origin(origin,10000000,offset,has_game_window=True)
+        with self.assertRaises(ValueError):shifted_arrival_origin(origin,10000000,15,has_game_window=False)
+
     def test_arrival_case_trace_is_balanced_reproducible_and_preserves_legacy_default(self):
         from measure_http import arrival_case_order
         self.assertEqual(arrival_case_order(8,3),[0,1,2,0,1,2,0,1])

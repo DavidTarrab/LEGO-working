@@ -18,6 +18,7 @@ param(
     [int]$ResX = 1920,
     [int]$ResY = 1080,
     [int]$FPS = 60,
+    [ValidateRange(0,30)][int]$ArrivalOffsetSeconds=0,
     [string]$WorkloadFile,
     [ValidateRange(0,3600000)][double]$DeadlineMs = 0,
     [int]$CaseOrderSeed,
@@ -78,6 +79,7 @@ try {
         '--output-dir',('"'+$run+'"'),'--seconds',$Seconds,'--apm',$APM,'--tokens',$Tokens,'--warmup','0',
         '--window-file',('"'+(Join-Path $trial 'render\measurement.json')+'"'),'--require-focus-gate',
         '--warmup-record',('"'+$warmupRecord+'"'))+$requestOptions
+    if($ArrivalOffsetSeconds){$clientArgs+=@('--arrival-offset-seconds',[string]$ArrivalOffsetSeconds)}
     $clientProcess = Start-Process -FilePath $env:LEGO_PYTHON -WindowStyle Hidden -PassThru -ArgumentList $clientArgs `
         -RedirectStandardOutput (Join-Path $root 'client.stdout.log') -RedirectStandardError (Join-Path $root 'client.stderr.log')
     $null = $clientProcess.Handle

@@ -146,6 +146,14 @@ def request_plan(args, health):
             'prompt_format':mode,'template_date':getattr(args,'template_date',None),'first_user_prompt':cases[0]['prompt']}
 
 
+def shifted_arrival_origin(origin,frequency,offset_seconds,*,has_game_window):
+    if not math.isfinite(offset_seconds) or not 0<=offset_seconds<=30:
+        raise ValueError('Arrival offset must be finite and in 0..30 seconds')
+    if offset_seconds and not has_game_window:
+        raise ValueError('An arrival offset requires a genuine game window')
+    return origin+round(offset_seconds*frequency)
+
+
 def measure(args):
     args.output_dir.mkdir(parents=True, exist_ok=False)
     status = {"success": None, "actions": 0, "skipped_arrivals": 0}
@@ -179,7 +187,9 @@ def measure(args):
         for _ in range(args.warmup):
             warmup_responses.append(http_json(args.server.rstrip("/") + "/completion", body))
         atomic_json(args.output_dir/'warmup-responses.json',{'request':body,'responses':warmup_responses})
-        origin = game_origin(args.window_file, clock, require_focus_gate=getattr(args, "require_focus_gate", False)) if args.window_file else clock.now()
+        native_origin = game_origin(args.window_file, clock, require_focus_gate=getattr(args, "require_focus_gate", False)) if args.window_file else clock.now()
+        offset=getattr(args,'arrival_offset_seconds',0)
+        origin=shifted_arrival_origin(native_origin,clock.frequency,offset,has_game_window=bool(args.window_file))
         anchor_qpc = clock.now()
         anchor_utc = datetime.now(timezone.utc)
         utc = anchor_utc - timedelta(seconds=(anchor_qpc - origin) / clock.frequency)
@@ -214,6 +224,8 @@ def measure(args):
                   "external_warmup_record_sha256": warmup_sha, "request": body,
                   "require_native_focus_gate": getattr(args, "require_focus_gate", False),
                   "measurement_source": str(args.window_file) if args.window_file else None,
+                  "arrival_offset_seconds":offset,
+                  "native_window_start_qpc_ticks":str(native_origin) if args.window_file else None,
                   "window_rule": "fixed arrival window; finish in-flight request while game remains alive"}
         atomic_json(args.output_dir / "config.json", config)
         window = {"start_qpc_ticks": str(origin), "qpc_frequency": clock.frequency,
@@ -350,6 +362,7 @@ def main():
     parser.add_argument("--prompt", default=VALIDATION_PROMPT)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--window-file", type=Path)
+    parser.add_argument('--arrival-offset-seconds',type=float,default=0,help='Delay arrivals after the genuine game origin to retain a model-resident idle lead-in')
     parser.add_argument("--require-focus-gate", action="store_true")
     parser.add_argument("--warmup-record", type=Path)
     parser.add_argument("--workload-file",type=Path)
