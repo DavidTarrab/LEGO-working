@@ -22,6 +22,8 @@ param(
     [string]$WprProfile,
     [string[]]$ExtraGameArguments = @(),
     [string]$Nsight,
+    [switch]$NsightSystemWideCuda,
+    [switch]$NsightDiagnosticDetails,
     [string]$PresentMon
 )
 $ErrorActionPreference = 'Stop'
@@ -147,6 +149,10 @@ try {
         if (Get-Process -Name $targetName -ErrorAction SilentlyContinue) { throw 'Close other target processes before Nsight launch.' }
         $profileArguments = @('profile','--trace=cuda,nvtx,dx12,wddm','--sample=none','--cpuctxsw=none','--export=sqlite',
             ('--output="' + (Join-Path $trial 'gpu-timeline') + '"'),('"'+$GameExe+'"')) + $arguments
+        $diagnosticOptions=@()
+        if($NsightSystemWideCuda){$diagnosticOptions+='--cuda-trace-scope=system-wide'}
+        if($NsightDiagnosticDetails){$diagnosticOptions+=@('--cuda-graph-trace=node','--dx12-wait-calls=true','--wddm-additional-events=true')}
+        if($diagnosticOptions.Count){$profileArguments=@($profileArguments[0])+$diagnosticOptions+@($profileArguments[1..($profileArguments.Count-1)])}
         $profiler = Start-Process -FilePath $Nsight -ArgumentList $profileArguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $trial 'profiler.stdout.log') -RedirectStandardError (Join-Path $trial 'profiler.stderr.log')
         $profilerHandle = $profiler.Handle
         $launchDeadline = [DateTime]::UtcNow.AddSeconds(45)
@@ -178,6 +184,8 @@ try {
     $metadata.game_process_id = $gameProcess.Id
     $metadata.presentmon_session = $captureSession
     $metadata.nsight_binary = $Nsight
+    $metadata.nsight_system_wide_cuda = [bool]$NsightSystemWideCuda
+    $metadata.nsight_diagnostic_details = [bool]$NsightDiagnosticDetails
     $metadata.wpr_capture = [bool]$WprGpu
     $metadata.wpr_profile = $WprProfile
     if ($WprGpu -or $PresentMonV2) { $metadata.presentmon_tracking = 'presentation intervals only; GPU/display completion and input tracking disabled' }
