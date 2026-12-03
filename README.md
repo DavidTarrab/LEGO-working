@@ -6,6 +6,13 @@ selected to remove MoE routing from the main game-scheduling experiment.
 The new pair activates only after its own correctness checks; historical
 Llama/LLaDA-MoE results and game plans do not qualify it.
 
+[Dream execution measurements for scheduler design](docs/DREAM_EXECUTION_MEASUREMENTS_2026-12-02.md)
+report 216 timed requests, GPU kernel/range traces, checkpoint costs, input-length
+scaling and 210 pause trials. Layer checkpoints add about 2.6% generation time
+in this study, but a roughly 5 ms projection unit and control-path tails remain.
+These are standalone design measurements; Dream renderer admission and matched
+game/AR comparisons are still subsequent milestones.
+
 This repository contains the research artifact for **LEGO: Supporting
 LLM-Enhanced Games with One Gaming GPU** (HPCA 2026), plus a working Windows
 experiment harness using Unreal Engine 4.27.2 and upstream llama.cpp.
@@ -21,7 +28,7 @@ Implementation progress and reproducible commands are recorded in
 [the checked diffusion runtime guide](dllm/README.md), and
 [the paper experiment protocol](docs/EXPERIMENT_PROTOCOL.md).
 
-[The controlled baseline results](docs/CONTROLLED_BASELINE_RESULTS_2026-12-02.md)
+[The historical Llama/LLaDA-MoE controlled baseline results](docs/CONTROLLED_BASELINE_RESULTS_2026-12-02.md)
 report the selected 35-position diffusion budget and thirty standalone trials.
 All 4,489 completions were fully formed; both systems failed the frozen 95%
 held-out correctness target. These results do not establish equal quality or

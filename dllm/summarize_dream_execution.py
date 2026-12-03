@@ -253,6 +253,10 @@ def main():
     exclusion=args.root/'profile01-orchestration-interruption.json'
     if exclusion.exists():out['excluded_runs']=[read(exclusion)]
     out['gpu_telemetry']=gpu_summary(args.root/'timing-01/gpu.csv')
+    audit=args.root/'response-audit-02.json'
+    if audit.exists():
+        out['retained_response_audit']=read(audit)
+        if out['retained_response_audit']['success'] is not True:raise ValueError('Retained-response audit failed')
     gate=args.root/'qualification-01'
     out['qualification']={'success':read(gate/'status.json')['success'],'conditions':{}}
     for block in sorted(gate.glob('r*')):

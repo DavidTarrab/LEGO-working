@@ -21,6 +21,14 @@ speedup. MPS results cannot establish Windows CUDA performance.
 Do not relabel data from an earlier stage as a later-stage result. In particular,
 manual HTTP controls and separate-process contention do not establish stage 5.
 
+The [Dream execution study](DREAM_EXECUTION_MEASUREMENTS_2026-12-02.md) and its
+[measurement protocol](DREAM_MEASUREMENT_PROTOCOL.md) characterize standalone
+GPU granularity and manual checkpoint/control costs for the dense primary pair.
+Profiler activity spans, host forward time, CPU sampler time and HTTP control
+RTT are distinct measurements. Preserve the original fresh-connection results
+alongside the persistent-control follow-up; neither establishes renderer
+admission, a hard execution-time bound or fresh blind response quality.
+
 ## Workload and metric definitions
 
 Record prompt text and token counts for each tokenizer. Use the existing fighter

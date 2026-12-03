@@ -11,10 +11,12 @@ def main():
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    plt.rcParams.update({'svg.fonttype':'none','font.size':9,'axes.spines.top':False,'axes.spines.right':False})
+    plt.rcParams.update({'svg.fonttype':'none','svg.hashsalt':'LEGO-dream-execution-v1','font.size':9,'axes.spines.top':False,'axes.spines.right':False})
     args.output_dir.mkdir(parents=True,exist_ok=True)
     def save(fig,name):
-        fig.savefig(args.output_dir/(name+'.svg'),bbox_inches='tight',metadata={'Date':None,'Creator':'LEGO Dream execution study'})
+        svg=args.output_dir/(name+'.svg')
+        fig.savefig(svg,bbox_inches='tight',metadata={'Date':None,'Creator':'LEGO Dream execution study'})
+        svg.write_text('\n'.join(line.rstrip() for line in svg.read_text(encoding='utf-8').splitlines())+'\n',encoding='utf-8')
         fig.savefig(args.output_dir/(name+'.png'),dpi=200,bbox_inches='tight');plt.close(fig)
     names=['original-on','original-off','diagnostic-on','diagnostic-off','layer-off','nodes8-off']
     labels=['Original\ngraphs on','Original\ngraphs off','Observer off\ngraphs on','Observer off\ngraphs off','Layer\ngraphs off','8 nodes\ngraphs off']
@@ -39,7 +41,7 @@ def main():
     ax.set(xlabel='Denoising step',ylabel='Mean wall time (ms)',xlim=(1,32),ylim=(0,None),title='Unchanged Dream worker, graphs enabled: fixed 64 positions / 32 forwards')
     ax.legend(frameon=False,loc='upper right');save(fig,'dream-execution-steps')
     if 'profiles' in data and 'pause' in data:
-        fig,axes=plt.subplots(1,2,figsize=(10,4))
+        fig,axes=plt.subplots(1,2,figsize=(10,4),sharey=True)
         persistent='pause_persistent' in data
         pause=data['pause_persistent'] if persistent else data['pause']
         order=['diagnostic-on','layer-off','nodes8-off'] if persistent else ['diagnostic-on','diagnostic-off','layer-off','nodes8-off']
@@ -55,6 +57,7 @@ def main():
                     values.append(d[field])
                 ax.bar([i+(j-1)*.23 for i in range(len(order))],values,width=.23,label=label,color=color)
             ax.set_xticks(range(len(order)),labels);ax.set_ylabel('Milliseconds');ax.set_yscale('log');ax.grid(axis='y',alpha=.2)
+            ax.set_ylim(.3,120)
             for budget in (8.333,16.667,33.333):ax.axhline(budget,color='#999999',linewidth=.7,linestyle='--')
             ax.set_title('Profiled GPU activity envelope' if kind=='gpu' else ('Persistent direct HTTP pause acknowledgement' if persistent else 'Manual pause HTTP acknowledgement'))
         axes[0].legend(frameon=False,fontsize=8);fig.text(.06,-.03,'GPU data: 3 requests per condition, node tracing adds overhead. Pause data: 30 trials per condition.\nDashed lines: 120/60/30 FPS frame intervals; these measurements do not establish game frame safety.',fontsize=8)

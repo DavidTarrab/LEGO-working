@@ -1,5 +1,37 @@
 # Diffusion implementation record
 
+### Dream execution characterization complete: 2 December
+
+The [scheduler-design measurement report](DREAM_EXECUTION_MEASUREMENTS_2026-12-02.md)
+records 216 timed requests/6,912 steps across six counterbalanced rounds,
+separate GPU traces and range logging, 24 input-shape samples, 1,600 idle
+transport calls and 210 pause trials. All six configurations match all 18
+calibration canvases; finer stop/recovery passes. A separate audit checks 852
+retained responses, four initial shape references, 212 holds including
+qualification, and unchanged active primary model/runtime hashes. The diagnostic
+worker links identical primary DLLs; primary native files/configuration stay
+qualified. No game experiment or new scheduling policy was implemented.
+
+Primary mean generation is 2,412.66 ms. Layer/eight-node checkpoints cost
++2.59%/+3.83% versus primary; disabling graphs costs +2.82%. Separate profiled
+GPU range p50/max is 2.300/5.109 ms (layer), 0.500/5.336 ms (eight nodes), versus
+whole-forward p50 ~68.12 ms. The final projection remains ~5 ms; masked readback
+does not save GPU head computation. CPU sampling is ~7% of generation. Fresh
+HTTP idle median ~15 ms was isolated from backend responsiveness: persistent
+direct median is 0.096 ms; repeated pause median is 1.402 ms for layers and
+1.080 ms for eight nodes, but long control tails remain. No hard frame bound or
+quality/APM claim follows.
+
+Raw root: `runs/dream-execution-20261202/`. Selected profile02 replaces preserved
+incomplete profile01 after PowerShell misclassified profiler/export stderr
+progress as fatal. An owned orphan NVML sampler was cleaned up with an ownership
+record; OS file redirection fixed supervision. Ordinary data were preserved
+without repeating. Report/JSON/SVG/PNG include provenance, individual rounds,
+exclusions and limits; HANDOFF has exact resume context. All GPU jobs ended.
+58 Python, 25 JavaScript and two trace tests, plus PowerShell/publication/
+whitespace checks pass. Next is user design review, then actual game-gap/control
+measurements before renderer-admission claims.
+
 ### Dream/Qwen replacement complete: 2 December
 
 The new dense primary pair is converted, GPU-qualified and activated. Both have
