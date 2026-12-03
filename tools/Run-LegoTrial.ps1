@@ -24,6 +24,8 @@ param(
     [string]$Nsight,
     [switch]$NsightSystemWideCuda,
     [switch]$NsightDiagnosticDetails,
+    [ValidateSet('graph','node')][string]$NsightCudaGraphGranularity = 'graph',
+    [ValidateSet('host-only','host-and-device')][string]$NsightCudaGraphOrigin = 'host-only',
     [string]$PresentMon
 )
 $ErrorActionPreference = 'Stop'
@@ -151,7 +153,7 @@ try {
             ('--output="' + (Join-Path $trial 'gpu-timeline') + '"'),('"'+$GameExe+'"')) + $arguments
         $diagnosticOptions=@()
         if($NsightSystemWideCuda){$diagnosticOptions+='--cuda-trace-scope=system-wide'}
-        if($NsightDiagnosticDetails){$diagnosticOptions+=@('--cuda-graph-trace=node','--dx12-wait-calls=true','--wddm-additional-events=true','--wddm-memory-trace=false')}
+        if($NsightDiagnosticDetails){$diagnosticOptions+=@("--cuda-graph-trace=${NsightCudaGraphGranularity}:$NsightCudaGraphOrigin",'--dx12-wait-calls=true','--wddm-additional-events=true','--wddm-memory-trace=false')}
         if($diagnosticOptions.Count){$profileArguments=@($profileArguments[0])+$diagnosticOptions+@($profileArguments[1..($profileArguments.Count-1)])}
         $profiler = Start-Process -FilePath $Nsight -ArgumentList $profileArguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $trial 'profiler.stdout.log') -RedirectStandardError (Join-Path $trial 'profiler.stderr.log')
         $profilerHandle = $profiler.Handle
@@ -186,7 +188,9 @@ try {
     $metadata.nsight_binary = $Nsight
     $metadata.nsight_system_wide_cuda = [bool]$NsightSystemWideCuda
     $metadata.nsight_diagnostic_details = [bool]$NsightDiagnosticDetails
-    $metadata.nsight_wddm_memory_trace = !$NsightDiagnosticDetails
+    $metadata.nsight_cuda_graph_granularity = if($Nsight -and $NsightDiagnosticDetails){$NsightCudaGraphGranularity}else{'tool-default'}
+    $metadata.nsight_cuda_graph_origin = if($Nsight -and $NsightDiagnosticDetails){$NsightCudaGraphOrigin}else{'tool-default'}
+    $metadata.nsight_wddm_memory_trace = if($Nsight){!$NsightDiagnosticDetails}else{$null}
     $metadata.wpr_capture = [bool]$WprGpu
     $metadata.wpr_profile = $WprProfile
     if ($WprGpu -or $PresentMonV2) { $metadata.presentmon_tracking = 'presentation intervals only; GPU/display completion and input tracking disabled' }

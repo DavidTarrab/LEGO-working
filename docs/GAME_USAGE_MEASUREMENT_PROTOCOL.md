@@ -68,6 +68,54 @@ No percentile or maximum from a few traces is a certified execution bound. Use
 round-level variation, retain individual runs, and explain profiling overhead,
 dynamic clocks, background activity, queue coverage and remaining uncertainties.
 
+### Trace integrity repair and separate instrumentation conditions
+
+The 3 December follow-up found CUPTI original-graph/node-ID errors when tracing
+individual nodes of replayed Dream CUDA graphs. Host-only tracing, software CUDA
+tracing and an older workspace-only profiler did not remove them. Preserve those
+attempts as auxiliary diagnostics; do not call them error-free timing captures.
+This issue also affects the earlier graphs-on node trace in the Dream execution
+report. Ordinary measurements did not use Nsight and are separate evidence.
+
+Use **graph-level tracing with replay enabled** for optimized execution envelopes,
+and **node-level tracing with replay disabled** for individual-kernel diagnostics.
+Keep both models in each condition. Disabling replay is an explicit diagnostic
+ablation, not a new primary configuration. Do not calculate a replay speedup from
+this matrix: the tracing granularity changes at the same time. Warm all three
+measured cases, then retain 30 seconds of back-to-back persistent-HTTP requests
+and their drain. This is profiling stress, not offered-arrival APM performance.
+
+`dllm/profile_primary_gpu.py` records the source snapshot, complete runtime/model
+bindings, actual target PID, environment, requests and exported target logs.
+`dllm/audit_primary_gpu.py` independently checks IDs/cold AR cache, profiler
+diagnostics, complete synchronized Dream forwards, repeatable per-case activity
+counts and at least two seconds of idle collection after the measured interval.
+Generic partial-event warnings at profiler stop remain visible; these checks do
+not certify zero trace loss. Each Dream forward is represented by a replay graph
+or a complete 985-kernel direct launch; shape transitions can yield 31 replay
+graphs plus one direct forward in an action. Never mistake that for missing work.
+
+For example, after entering the DLLM environment and supplying real local paths:
+
+```powershell
+& $env:LEGO_PYTHON dllm/profile_primary_gpu.py --manifest $manifest --nsys $nsys --architecture qwen --mode standalone --graph-granularity graph --output-dir NEW_PROFILE_DIRECTORY
+& $env:LEGO_PYTHON dllm/audit_primary_gpu.py NEW_PROFILE_DIRECTORY --manifest $manifest
+```
+
+Dream additionally requires `--diagnostic-bin` pointing to its qualified separate
+measurement build with identical primary DLLs. Individual-kernel diagnostics use
+`--graph-granularity node --disable-graphs`. The summarizer is
+`dllm/summarize_primary_gpu.py`. All paths must be new, with failed captures kept.
+
+Combined graphics/CUDA collection requires an Administrator session and a freshly
+prepared primary contention plan passed through `--game-plan`. The game runner
+now defaults its detailed capture to `graph:host-only`. It records the actual
+graph tracing options. The graphics analyzer accepts actual-PID graph events as
+well as kernels, rejects profiler error diagnostics, and optionally accepts an
+explicit complete QPC subset through `--window-file`. That subset must be inside
+the unchanged native game window with the same frequency. Verify actual CUDA
+coverage before making a combined model/game timing claim.
+
 ## Isolated native state-notification primitive
 
 Measure the actual `FLegoStateSignal` header used by the current AR scheduler,

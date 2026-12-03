@@ -707,3 +707,36 @@ model setting, measurement origin or response evidence was changed. New plans
 must bind the updated capture-tool hash; the rejected retry is not promoted to
 an eligible comparison. Ordinary replicated contention and combined model/game
 GPU profiling are still outstanding; no renderer admission policy was added.
+
+### 3 December: graph-aware profiling integrity and portable capture tools
+
+The ordinary dense-pair game batch retained two complete matched rounds and one
+additional Dream cell before rejecting the third render-only window for an
+observed foreground loss. The final AR cell was never started. Primary selection
+for the continuation repeats the entire interrupted third round; it will not mix
+old and new partial-round cells. A separate independent audit passes 521 saved
+responses in the two complete rounds, their QPC arithmetic, cold AR cache,
+quality counts, offered ledgers and presentation timing consistency. Full matrix
+completion and combined model/graphics profiling still need Administrator UAC.
+
+The follow-up also found CUPTI original-graph/node-ID errors in replay-enabled
+node traces, including the earlier Dream execution study's graphs-on profile.
+Host-only tracing, software tracing and a verified workspace-only older profiler
+did not resolve them. Qualification probes instead pass graph-level tracing of
+optimized replay and node-level tracing with replay disabled. Eight fresh traces
+in symmetric condition order pass exact IDs, actual full offload, repeatable GPU
+counts and an independent error-diagnostic gate. Generic partial-event warnings
+at profiler stop remain documented, with complete measured scopes and idle tails;
+this does not certify zero event loss. Replayed graphs and directly launched
+985-kernel forwards must both count toward Dream's 32 forwards per action.
+
+Portable profiling, integrity audit, summarization and plotting entrypoints now
+live under dllm/. The runner records graph tracing options and defaults detailed
+capture to graph:host-only. The graphics analyzer accepts actual-PID graph events
+and bounded QPC subsets, and rejects profiler error diagnostics. Tests cover
+actual PID isolation, window containment/frequency, error preservation, and
+Windows cleanup that retains the owned process object and leaves another process
+running. Primary weights, binaries, five protected native source files, settings
+and numerical behavior are unchanged. These are measurement tools, not a new
+renderer admission policy. The result report will separately identify the
+completed ordinary evidence, diagnostic ablations and outstanding measurements.
