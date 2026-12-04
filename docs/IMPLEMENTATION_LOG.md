@@ -1,5 +1,35 @@
 # Diffusion implementation record
 
+### 4 December: user-requested graceful stop during Dream optimization
+
+The user requested an immediate graceful stop and a handoff. The owned worker
+acknowledged a synchronized pause after nine steps, then stop; its active
+completion returned 409 and normal cleanup closed the process. The supervising
+chain exited. No model/profiler/compiler/sampler remains running. No ordinary
+timing, offered-load or blind stage began. Raw cancellation/status files are
+preserved as incomplete, with a separate user-interruption explanation.
+
+Development screened 25 distinct budgets and checked 18 viable configurations
+on 54 states. The frozen quality-first candidate is 32 positions/16 passes:
+50/54 correct and 54 contract-complete at about 1.015 s, versus 42/54 correct
+and 50 contract-complete at 64/32. It gains nine cases and loses one previously
+correct case; strict and aggregate development tracks remain explicit. The
+96-state blind split is untouched. Active settings/manifests remain 64/32.
+
+The isolated CUDA reduction compiled against unchanged primary DLLs and passed
+real-GPU and CPU guard unit checks. Its 64/32 model qualification fully passes.
+At the selected budget, CPU, callback-control and full GPU verification pass
+72 complete reference canvases; production GPU mode is interrupted after 31
+completed responses. The whole selected qualification is not a pass. No new
+ordinary sampler speedup, APM, game improvement or admission policy is claimed.
+
+All-row confidence fallback still copies unnecessary data. A targeted-row
+follow-up with a conservative guard and conditional-bound property fixtures
+exists only as an ignored, untested draft. Preserve that distinction. Exact
+resume order, current build/commits, failed build records, gate paths, acceptance
+rules and next steps are in [the new handoff](HANDOFF_2026-12-04.md). Resume
+experiments only after the user's next prompt.
+
 ### 3 December: interim game findings, independent reproduction and handoff
 
 The [game measurement report](GAME_CONTENTION_MEASUREMENTS_2026-12-03.md) publishes
