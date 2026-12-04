@@ -30,5 +30,5 @@ target_compile_definitions(lego-compact-guard-test PRIVATE GGML_BACKEND_SHARED G
 target_include_directories(lego-compact-guard-test PRIVATE "${LEGO_LLAMA_SOURCE}/vendor" "${LEGO_LLAMA_SOURCE}/ggml/include")
 target_link_libraries(lego-compact-guard-test PRIVATE lego-compact-reduction "${LEGO_PRIMARY_BUILD}/upstream/ggml/src/ggml-base.lib")
 foreach(target lego-dream-optimized lego-compact-prediction-test lego-compact-guard-test)
-  set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${LEGO_BINARY_DIR}")
+  set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${LEGO_BINARY_DIR}" CUDA_RUNTIME_LIBRARY Shared)
 endforeach()
