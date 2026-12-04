@@ -14,10 +14,37 @@ from response_contract import load_workload,evaluate_response
 def require(value,message):
     if not value:raise ValueError(message)
 
+def frozen_inputs(study):
+    """Bind saved results to frozen inputs, including declared client amendments."""
+    manifest_digest=sha(Path(study['reference_manifest']));worker_digest=sha(Path(study['binary']))
+    selection=read(Path(study['selection']))
+    require(selection['compact_worker_sha256']==worker_digest,'Frozen selected worker differs')
+    for key,field in [('qualification_selected','qualification_sha256'),('step_qualification','step_qualification_sha256')]:
+        require(selection[field]==sha(Path(study[key])/'status.json'),'Frozen numerical gate changed')
+    configs={key:read(Path(study[key])/'config.json') for key in ('qualification64','qualification_selected','step_qualification','timing','paced','blind')}
+    for config in configs.values():
+        require(config['manifest_sha256']==manifest_digest and config['worker_sha256']==worker_digest,'Stage runtime binding differs')
+        require(config['source']['dirty'] is False,'Stage source was dirty')
+        require(config['environment'].get('GGML_CUDA_DISABLE_GRAPHS') in (None,'','0'),'Ordinary stage disabled CUDA graphs')
+    calibration_digest=sha(Path(study['workloads'][0]));blind_digest=sha(Path(study['workloads'][2]))
+    for key in ('qualification64','step_qualification','timing','paced'):
+        require(configs[key]['workload_sha256']==calibration_digest,'Frozen calibration workload changed')
+    require(configs['blind']['workload_sha256']==blind_digest and configs['blind']['selection_sha256']==sha(Path(study['selection'])),'Blind workload or selection changed')
+    step=configs['step_qualification'];selected=selection['selected']
+    require((step['positions'],step['default_steps'],step['supported_steps'])==(selected['positions'],selected['steps'],selection['supported_steps']),'Mixed-pass gate differs from selection')
+    revisions={key:cfg['source']['git_revision'] for key,cfg in configs.items()}
+    if len(set(revisions.values()))>1:require('measurement_amendment' in study,'Different source revisions need an explicit measurement amendment')
+    if 'measurement_amendment' in study:
+        file=Path(study['measurement_amendment']);require(sha(file)==study['measurement_amendment_sha256'],'Measurement amendment changed')
+        amendment=read(file)
+        require(configs['paced']['source']['source_sha256']['measure_http.py']==amendment['planned_measure_http_sha256'],'Corrected paced client differs from declared amendment')
+        require(all(configs[key]['source']['source_sha256']['measure_http.py']==amendment['old_measure_http_sha256'] for key in ('timing','blind')),'Original study client differs from preserved amendment reference')
+    return revisions
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--study',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     require(not a.output.exists(),'Preserve previous audit')
-    study=read(a.study);manifest=read(Path(study['reference_manifest']));binary=Path(study['binary']);verify_build(binary,manifest)
+    study=read(a.study);revisions=frozen_inputs(study);manifest=read(Path(study['reference_manifest']));binary=Path(study['binary']);verify_build(binary,manifest)
     require(bindings(Path(manifest['binary_dir']),Path(manifest['models_root']))==manifest['bindings'],'Primary models/runtime changed')
     cases={};contracts={}
     for path in study['workloads']:
@@ -108,6 +135,7 @@ def main():
             if name=='dream-selected-cuda':require(all(r['response']['diffusion'][k]==cpu[r['case_id']]['diffusion'][k] for k in ('canvas_ids','output_ids')) and r['response']['content']==cpu[r['case_id']]['content'],'Blind optimized numerical parity failed')
     atomic_json(a.output,{'success':True,'retained_response_counts':counts,'independent_actual_logit_probes':probes_checked,
         'timing_cells':36,'paced_cells':6,'blind_independent_states_per_system':96,'study_sha256':sha(a.study),
-        'reference_runtime_models_rehashed':True,'paper_ready':False,'scope':'Independent saved quality/IDs/QPC/ledgers/logit probes; no hard bounds, universal probability equivalence or game/scheduler claim'})
+        'reference_runtime_models_rehashed':True,'frozen_input_bindings_checked':True,'source_revisions':revisions,'auditor_sha256':sha(Path(__file__)),
+        'paper_ready':False,'scope':'Independent saved quality/IDs/QPC/ledgers/logit probes; no hard bounds, universal probability equivalence or game/scheduler claim'})
 
 if __name__=='__main__':main()

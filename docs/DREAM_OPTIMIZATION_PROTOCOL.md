@@ -13,6 +13,15 @@ Backend comparisons must hold pass count fixed. Report canvas effects separately
 from GPU reduction/transfer effects. Additional measurements at other pass counts
 are characterization for later scheduling, not a new search for a fixed budget.
 
+**Measurement amendment:** the first offered-load batch collected source/Git
+metadata after its QPC origin. Roughly80ms initial setup could cross an arrival
+boundary and change the subsequent skipped-case subset. Preserve that batch and
+its correct QPC accounting. Snapshot source and prepare offered cases before
+the origin, retain the native game's authoritative origin, and repeat only the
+same three paired120s/48APM load trials. Bind this correction to the frozen
+amendment and new client source hash; reuse unchanged numerical, ordinary timing
+and single blind results. Do not reopen blind selection or adjust saved times.
+
 Authorized 3 December 2026 after the interim game study. The 64-position,
 32-forward configuration was a migration starting point. Preserve its binaries,
 settings, qualification and measurements while selecting a better development

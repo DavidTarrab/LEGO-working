@@ -16,13 +16,16 @@ def main():
     for key in ('reference-manifest','selection','qualification64','qualification-selected','step-qualification','blind','timing','paced','binary','qualification-output','manifest','study','audit'):
         p.add_argument('--'+key,type=Path,required=True)
     a=p.parse_args();source=require_clean();reference=read(a.reference_manifest);selection=read(a.selection)
+    study=read(a.study)
+    for field in ('reference_manifest','selection','qualification64','qualification_selected','step_qualification','blind','timing','paced','binary'):
+        if getattr(a,field).resolve()!=Path(study[field]).resolve():raise ValueError('Activation input differs from independently audited study: '+field)
     n,s=selection['selected']['positions'],selection['selected']['steps'];settings=read(SETTINGS)
     expected=deepcopy(reference['settings']);expected['diffusion'].update(positions=n,steps=s,confidence_backend='cuda-f64',budget_status=settings['diffusion']['budget_status'],
         supported_steps=selection['supported_steps'],step_budget_policy='scheduler-selected-before-request')
     if expected!=settings:raise ValueError('Activation changes settings outside selected budget/confidence backend')
     if bindings(Path(reference['binary_dir']),Path(reference['models_root']))!=reference['bindings']:raise ValueError('Reference runtime/model bytes changed')
     verify_build(a.binary,reference)
-    if selection['compact_worker_sha256']!=sha(a.binary) or selection['qualification_sha256']!=sha(a.qualification_selected/'status.json'):raise ValueError('Selected numerical implementation changed')
+    if selection['compact_worker_sha256']!=sha(a.binary) or selection['qualification_sha256']!=sha(a.qualification_selected/'status.json') or selection['step_qualification_sha256']!=sha(a.step_qualification/'status.json'):raise ValueError('Selected numerical implementation changed')
     gates=[a.qualification64,a.qualification_selected,a.step_qualification,a.blind,a.timing,a.paced]
     for gate in gates:
         if read(gate/'status.json')['success'] is not True or read(gate/'config.json')['worker_sha256']!=sha(a.binary):raise ValueError('Required optimized gate incomplete or stale')
@@ -77,8 +80,8 @@ def main():
         heldout_quality_qualified=all(r['target_95_percent_met'] for r in blind['completed'] if r['condition'] in ('qwen','dream-selected-cpu')),
         paper_ready=False,blind_quality_scores=blind['completed'],scope='Development-selected Dream budget and independently qualified compact predictions; fresh blind quality retained, game/scheduled evidence separate')
     result['optimization']={'qualified':True,'binary':str(a.binary.resolve()),'worker_sha256':sha(a.binary),'reference_manifest_sha256':sha(a.reference_manifest),
-        'qualification':str(a.qualification_selected.resolve()),'qualification_status_sha256':sha(a.qualification_selected/'status.json'),
-        'step_qualification':str(a.step_qualification.resolve()),'step_qualification_status_sha256':sha(a.step_qualification/'status.json'),
+        'qualification':str(a.qualification_selected.resolve()),'qualification_status_sha256':sha(a.qualification_selected/'status.json'),'qualification_config_sha256':sha(a.qualification_selected/'config.json'),
+        'step_qualification':str(a.step_qualification.resolve()),'step_qualification_status_sha256':sha(a.step_qualification/'status.json'),'step_qualification_config_sha256':sha(a.step_qualification/'config.json'),
         'selection_sha256':sha(a.selection),'blind_status_sha256':sha(a.blind/'status.json'),'timing_status_sha256':sha(a.timing/'status.json'),'paced_status_sha256':sha(a.paced/'status.json'),
         'numerical_scope':'Scoped full-canvas/visible/content equivalence on calibration/development/blind states; GPU FP64 reduction plus conservative near-boundary CPU fallback'}
     atomic_json(a.manifest,result);print(json.dumps({'activated_manifest_created':True,'positions':n,'steps':s,'confidence_backend':'cuda-f64','paper_ready':False}))

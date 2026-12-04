@@ -59,6 +59,13 @@ class CompactDispatchTests(unittest.TestCase):
                 if mutation=='attention':manifest['settings']['diffusion']['flash_attention']='off'
                 with self.assertRaises(ValueError):diffusion_server(manifest,root/'output')
 
+    def test_bound_qualification_configuration_cannot_be_edited_under_a_passing_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);manifest=self.manifest(root);gate=root/'gate'
+            manifest['optimization']['qualification_config_sha256']=sha(gate/'config.json')
+            atomic_json(gate/'config.json',{'positions':32,'steps':16,'unqualified_edit':True})
+            with self.assertRaises(ValueError):diffusion_server(manifest,root/'output')
+
     def test_actual_game_client_budget_comes_from_frozen_settings(self):
         plan={'seconds':120,'apm':48,'workload':'fixture.json','settings':{'diffusion':{'positions':32,'steps':16}}}
         dream=options(plan,'dream','http://localhost:8087',Path('out'),7);ar=options(plan,'qwen','http://localhost:8087',Path('out'),7)

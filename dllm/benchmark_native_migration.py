@@ -46,7 +46,7 @@ def server(command,directory,*,model=None):
 
 @contextmanager
 def gpu_trace(executable,directory):
-    if os.name!='nt':raise RuntimeError('This pilot requires the Windows QPC/NVML sampler')
+    if os.name!='nt':raise RuntimeError('This pilot requires the Windows NVML sampler (local timestamps)')
     kernel=ctypes.WinDLL('kernel32',use_last_error=True)
     kernel.CreateEventW.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_wchar_p]
     kernel.CreateEventW.restype=ctypes.c_void_p

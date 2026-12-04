@@ -187,6 +187,15 @@ def measure(args):
         for _ in range(args.warmup):
             warmup_responses.append(http_json(args.server.rstrip("/") + "/completion", body))
         atomic_json(args.output_dir/'warmup-responses.json',{'request':body,'responses':warmup_responses})
+        # Snapshot source and prepare the offered workload before starting the
+        # arrival clock. Git/file hashing is setup work, not inference latency.
+        # Game captures retain their authoritative native QPC origin.
+        measurement_source=source_manifest()
+        timing_source = health.get("timing_source", "server-reported")
+        offered = math.ceil(args.seconds * args.apm / 60)
+        case_seed=getattr(args,'case_order_seed',None)
+        case_indices=arrival_case_order(offered,len(plan['cases']),case_seed)
+        arrival_cases=[plan['cases'][index] for index in case_indices]
         native_origin = game_origin(args.window_file, clock, require_focus_gate=getattr(args, "require_focus_gate", False)) if args.window_file else clock.now()
         offset=getattr(args,'arrival_offset_seconds',0)
         origin=shifted_arrival_origin(native_origin,clock.frequency,offset,has_game_window=bool(args.window_file))
@@ -194,11 +203,6 @@ def measure(args):
         anchor_utc = datetime.now(timezone.utc)
         utc = anchor_utc - timedelta(seconds=(anchor_qpc - origin) / clock.frequency)
         end = origin + args.seconds * clock.frequency
-        timing_source = health.get("timing_source", "server-reported")
-        offered = math.ceil(args.seconds * args.apm / 60)
-        case_seed=getattr(args,'case_order_seed',None)
-        case_indices=arrival_case_order(offered,len(plan['cases']),case_seed)
-        arrival_cases=[plan['cases'][index] for index in case_indices]
         model = health.get("model")
         model_info = model if isinstance(model, dict) else {}
         config = {"baseline": "external-process", "timing_source": timing_source,
@@ -218,7 +222,7 @@ def measure(args):
                                                 '1' if plan['workload_contract'] else None),
                   "parallel_requests": 1, "cache_prompt": False, "server_health": health,
                   "case_order_seed":case_seed,"offered_case_ids":[case['case_id'] for case in arrival_cases],
-                  "source": source_manifest(), "start_utc": utc.isoformat(),
+                  "source": measurement_source, "start_utc": utc.isoformat(),
                   "warmup_actions": args.warmup + external_warmups,
                   "client_warmup_actions": args.warmup, "external_warmup_actions": external_warmups,
                   "external_warmup_record_sha256": warmup_sha, "request": body,

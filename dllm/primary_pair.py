@@ -33,6 +33,7 @@ def diffusion_server(manifest,directory,*,port=8087):
         binary=Path(feature['binary']);gate=Path(feature['qualification'])
         if sha(binary)!=feature['worker_sha256'] or sha(gate/'status.json')!=feature['qualification_status_sha256'] or read(gate/'status.json')['success'] is not True:
             raise ValueError('Compact primary qualification changed')
+        if feature.get('qualification_config_sha256') and sha(gate/'config.json')!=feature['qualification_config_sha256']:raise ValueError('Compact primary qualification configuration changed')
         config=read(gate/'config.json')
         if (config['positions'],config['steps'])!=(diffusion['positions'],diffusion['steps']):raise ValueError('Compact primary budget changed')
         if (settings['context'],settings['threads'],diffusion['flash_attention'],diffusion['logits_mode'])!=(512,8,'on','masked'):
@@ -42,6 +43,7 @@ def diffusion_server(manifest,directory,*,port=8087):
             if not feature.get('step_qualification') or not feature.get('step_qualification_status_sha256'):raise ValueError('Adjustable-pass qualification is missing')
             step_gate=Path(feature['step_qualification'])
             if sha(step_gate/'status.json')!=feature['step_qualification_status_sha256'] or read(step_gate/'status.json')['success'] is not True:raise ValueError('Adjustable-pass qualification changed')
+            if feature.get('step_qualification_config_sha256') and sha(step_gate/'config.json')!=feature['step_qualification_config_sha256']:raise ValueError('Adjustable-pass qualification configuration changed')
             step_config=read(step_gate/'config.json')
             if step_config['worker_sha256']!=feature['worker_sha256'] or (step_config['positions'],step_config['default_steps'],step_config['supported_steps'])!=(diffusion['positions'],diffusion['steps'],diffusion['supported_steps']):raise ValueError('Enabled pass budgets differ from qualification')
             extra['allowed_steps']=diffusion['supported_steps']
