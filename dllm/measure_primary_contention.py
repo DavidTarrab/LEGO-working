@@ -12,7 +12,7 @@ from controlled_baseline import require_clean,verify_offered_pair,capture_source
 from controlled_game import package_bindings,powershell,audit_trial,verify_model_control
 from measure_http import measure
 from native_backend import native_server,sha
-from primary_pair import read,bindings,SETTINGS
+from primary_pair import read,bindings,SETTINGS,diffusion_server
 from profile_dllm import atomic_json
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -48,8 +48,9 @@ def prepare(a):
     atomic_json(a.output_dir/'status.json',{'success':True,'phase':'prepared-not-run','plan_sha256':sha(a.output_dir/'plan.json')})
 
 def options(plan,architecture,uri,output,seed):
-    return SimpleNamespace(output_dir=output,server=uri,seconds=plan['seconds'],apm=plan['apm'],tokens=64,
-       steps=32 if architecture=='dream' else None,prompt='unused',warmup=1,window_file=None,
+    diffusion=plan.get('settings',{}).get('diffusion',{})
+    return SimpleNamespace(output_dir=output,server=uri,seconds=plan['seconds'],apm=plan['apm'],tokens=diffusion.get('positions',64) if architecture=='dream' else 64,
+       steps=diffusion.get('steps',32) if architecture=='dream' else None,prompt='unused',warmup=1,window_file=None,
        workload_file=Path(plan['workload']),prompt_format='model-chat',deadline_ms=5000,
        case_order_seed=seed,template_date='02 Dec 2026',require_focus_gate=False,arrival_offset_seconds=0)
 
@@ -95,17 +96,16 @@ def run(a):
             else:
                 block.mkdir();architecture='qwen' if cell['architecture']=='ar' else 'dream'
                 launch=(ar_server(binary/'llama-server.exe',models/'qwen/qwen-Q4_K_M.gguf',block/'server',flash_attention='on') if architecture=='qwen' else
-                    native_server(binary/'lego-diffusion-worker.exe',models/'dream/dream-Q4_K_M.gguf',block/'server',profile='dream',
-                        tokenizer_dir=Path(manifest['sources_root'])/'dream',tokens=64,steps=32,flash_attention='on',logits_mode='masked'))
+                    diffusion_server(manifest,block/'server'))
                 with launch as (uri,health):
                     with gpu_trace(Path(plan['gpu_sampler']),block):
                         measure(options(plan,architecture,uri,block/'model-only',cell['case_order_seed']))
                     shutil.copyfile(block/'gpu.csv',block/'model-only/gpu.csv')
                     model_audit=verify_saved_responses(block/'model-only',architecture,manifest)
-                    capture=common|{'OutputDirectory':block/'concurrent','Seconds':plan['seconds'],'ServerUri':uri,'APM':48,'Tokens':64,
+                    capture=common|{'OutputDirectory':block/'concurrent','Seconds':plan['seconds'],'ServerUri':uri,'APM':48,'Tokens':manifest['settings']['diffusion']['positions'] if architecture=='dream' else 64,
                       'DeadlineMs':5000,'CaseOrderSeed':cell['case_order_seed'],'TemplateDate':'02 Dec 2026','WorkloadFile':plan['workload'],
                       'PromptFormat':'model-chat','ArrivalOffsetSeconds':15,'Purpose':'Dense pair unrestricted contention, known quality limitations'}
-                    if architecture=='dream':capture['DiffusionSteps']=32
+                    if architecture=='dream':capture['DiffusionSteps']=manifest['settings']['diffusion']['steps']
                     powershell('Run-LegoExternalTrial.ps1',capture,block/'capture.log')
                     trial=block/'concurrent/trial'
                     verify_model_control(read(block/'model-only/config.json'),read(trial/'llm/external/config.json'))

@@ -44,6 +44,28 @@ its outputs. Further repetitions and offered-load/game controls are separate.
 
 ## Compact prediction research
 
+The 3–4 December development continuation adds nine lower-step candidates
+(28/32/40 positions with 4/8/12 steps) before blind access. It then evaluates the
+remaining calibration-passing frontier on all 54 development states. The strict
+casewise rule and its failed shortlist outcomes are retained. A separately
+declared development amendment requires full contract completion and no lower
+aggregate score than the reference, preferring the highest development score
+and then the fastest tied configuration. It discloses individual lost/gained
+cases; this is development tuning, not a changed blind target. The selected
+candidate is 32 positions/16 steps: 50/54 correct, all 54 contract-complete,
+versus 42/54 correct and 50 contract-complete for 64/32. It gains nine cases and
+loses one reference-correct case. No tested setting establishes a universal
+position-count optimum or a blind 95% quality result.
+
+Before blind outputs, a deployment acceptance rule additionally requires all 96
+selected replies to reach EOS and finish the two-line sentence structure, with
+correct/contract-complete counts no worse than the frozen 64/32 reference.
+Failure rejects deployment and is retained; do not retune on those outputs.
+EOS/structural finish, exact prescribed-reason format and policy correctness are
+separate measurements. In particular the four rejected reference development
+replies reached EOS with finished sentences, but used an invalid prescribed
+reason and a wrong action. They are not length truncations.
+
 Investigate reducing each requested logit row on the GPU to its lowest-index
 argmax token and float64 confidence, copying back only compact predictions.
 Preserve the original model graph, arithmetic, quantization, position shift and

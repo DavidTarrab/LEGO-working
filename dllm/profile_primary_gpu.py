@@ -88,6 +88,8 @@ def main():
     server=None;runner=None;logs=[];connection=None;model_pid=None;owned_target=None
     try:
         manifest=read(a.manifest);binary=Path(manifest['binary_dir']);models=Path(manifest['models_root'])
+        if a.architecture=='dream' and manifest['settings']['diffusion'].get('confidence_backend','cpu')!='cpu':
+            raise ValueError('This historical diagnostic worker does not support compact sampling; use compact-specific measurements or the archived 64/32 reference manifest/settings')
         if not manifest['migration_qualified'] or manifest['settings_sha256']!=sha(SETTINGS):raise ValueError('Require qualified current primary settings')
         if bindings(binary,models)!=manifest['bindings']:raise ValueError('Primary pair bytes changed')
         if a.mode=='combined' and not ctypes.windll.shell32.IsUserAnAdmin():raise PermissionError('Administrator CUDA system-wide/ETW capture required')

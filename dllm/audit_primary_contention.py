@@ -19,6 +19,7 @@ def require(value,message):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('batch',nargs='?',type=Path)
     p.add_argument('--selection-manifest',type=Path);p.add_argument('--partial',action='store_true');p.add_argument('--output',type=Path)
+    p.add_argument('--manifest',type=Path,help='Archived manifest with the exact frozen plan digest; useful after primary activation changes')
     a=p.parse_args()
     if not a.batch and not a.selection_manifest:p.error('Provide BATCH or --selection-manifest')
     batches={}
@@ -54,8 +55,8 @@ def main():
     require(len(selected)==3*len(complete_rounds) and len({(c['round'],c['architecture']) for c in selected})==len(selected),
             'Selected matched rounds must contain exactly one cell per architecture')
     round_roots={r:b['root'] for r,b in configured}
-    manifest=read(Path(plan['manifest']))
-    require(sha(Path(plan['manifest']))==plan['manifest_sha256'],'Active manifest changed')
+    manifest_path=a.manifest if a.manifest else Path(plan['manifest']);manifest=read(manifest_path)
+    require(sha(manifest_path)==plan['manifest_sha256'],'Frozen manifest changed; supply its archived file explicitly')
     require(bindings(Path(manifest['binary_dir']),Path(manifest['models_root']))==manifest['bindings'],'Model/runtime bytes changed')
     expected={name:{r['case_id']:r['response']['tokens'] if name=='qwen' else r['response']['diffusion']['canvas_ids']
               for r in read(Path(manifest['qualification'])/name/'responses.json')} for name in ['qwen','dream']}
@@ -97,7 +98,11 @@ def main():
         if not render:
             name='qwen' if cell['architecture']=='ar' else 'dream'
             server=read(block/'server/server-launch.json');exe='llama-server.exe' if name=='qwen' else 'lego-diffusion-worker.exe'
-            require(server['model_weight_sha256']==manifest['bindings']['models'][name] and server['executable_sha256']==manifest['bindings']['files'][exe],'Wrong runtime/model binding')
+            expected_executable=(manifest['optimization']['worker_sha256'] if name=='dream' and manifest['settings']['diffusion'].get('confidence_backend')=='cuda-f64' else manifest['bindings']['files'][exe])
+            require(server['model_weight_sha256']==manifest['bindings']['models'][name] and server['executable_sha256']==expected_executable,'Wrong runtime/model binding')
+            if name=='dream':
+                actual=server['configuration'];desired=manifest['settings']['diffusion']
+                require((actual['tokens'],actual['steps'],actual.get('confidence_backend','cpu'))==(desired['positions'],desired['steps'],desired.get('confidence_backend','cpu')),'Dream budget/confidence backend changed')
             for tag,directory in [('model-only',block/'model-only'),('concurrent',trial/'llm/external')]:
                 rows=list(csv.DictReader((directory/'llm.csv').open(encoding='utf-8-sig',newline='')))
                 replies=[json.loads(x) for x in (directory/'responses.jsonl').read_text().splitlines()]

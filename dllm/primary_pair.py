@@ -24,6 +24,26 @@ def bindings(binary_dir,models_root):
             'models':{name:sha(models_root/name/(name+'-Q4_K_M.gguf')) for name in ('dream','qwen')}}
 
 
+def diffusion_server(manifest,directory,*,port=8087):
+    settings=manifest['settings'];diffusion=settings['diffusion'];backend=diffusion.get('confidence_backend','cpu')
+    if backend=='cuda-f64':
+        from dream_compact_backend import compact_server
+        feature=manifest.get('optimization',{})
+        if feature.get('qualified') is not True:raise ValueError('Compact primary sampler is not qualified')
+        binary=Path(feature['binary']);gate=Path(feature['qualification'])
+        if sha(binary)!=feature['worker_sha256'] or sha(gate/'status.json')!=feature['qualification_status_sha256'] or read(gate/'status.json')['success'] is not True:
+            raise ValueError('Compact primary qualification changed')
+        config=read(gate/'config.json')
+        if (config['positions'],config['steps'])!=(diffusion['positions'],diffusion['steps']):raise ValueError('Compact primary budget changed')
+        if (settings['context'],settings['threads'],diffusion['flash_attention'],diffusion['logits_mode'])!=(512,8,'on','masked'):
+            raise ValueError('Compact primary settings differ from qualification')
+        return compact_server(binary,manifest,directory,positions=diffusion['positions'],steps=diffusion['steps'],port=port)
+    if backend!='cpu':raise ValueError('Unsupported primary confidence backend')
+    return native_server(Path(manifest['binary_dir'])/'lego-diffusion-worker.exe',Path(manifest['models_root'])/'dream/dream-Q4_K_M.gguf',directory,
+        profile='dream',tokenizer_dir=Path(manifest['sources_root'])/'dream',port=port,max_total_tokens=settings['context'],threads=settings['threads'],
+        tokens=diffusion['positions'],steps=diffusion['steps'],flash_attention=diffusion['flash_attention'],logits_mode=diffusion['logits_mode'])
+
+
 def activate(args):
     state=read(args.qualification/'status.json');config=read(args.qualification/'config.json')
     settings=read(SETTINGS)
@@ -66,10 +86,7 @@ def serve(args):
     settings=manifest['settings'];args.output_dir.parent.mkdir(parents=True,exist_ok=True)
     launch=(ar_server(binary/'llama-server.exe',models/'qwen/qwen-Q4_K_M.gguf',args.output_dir,
                       port=args.port,context=settings['context'],threads=settings['threads'],flash_attention=settings['ar']['flash_attention'])
-            if args.architecture=='ar' else native_server(binary/'lego-diffusion-worker.exe',models/'dream/dream-Q4_K_M.gguf',args.output_dir,
-                      profile='dream',tokenizer_dir=sources/'dream',port=args.port,max_total_tokens=settings['context'],threads=settings['threads'],
-                      tokens=settings['diffusion']['positions'],steps=settings['diffusion']['steps'],
-                      flash_attention=settings['diffusion']['flash_attention'],logits_mode=settings['diffusion']['logits_mode']))
+            if args.architecture=='ar' else diffusion_server(manifest,args.output_dir,port=args.port))
     with launch as (uri,health):
         print(json.dumps({'ready':True,'architecture':args.architecture,'pair':settings['pair'],'server':uri}),flush=True)
         try:
