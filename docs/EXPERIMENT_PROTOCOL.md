@@ -29,6 +29,15 @@ RTT are distinct measurements. Preserve the original fresh-connection results
 alongside the persistent-control follow-up; neither establishes renderer
 admission, a hard execution-time bound or fresh blind response quality.
 
+The [4 December static-canvas study](DREAM_STATIC_CANVAS_RESULTS_2026-12-04.md)
+activates 32 positions and compact CUDA predictions, retaining 32 passes as an
+equal-pass reference and exposing qualified pass schedules before requests.
+Its new numerical, ordinary timing, actual offered-load and single blind results
+remain standalone evidence. New game captures must freeze this configuration.
+Source/Git metadata and offered-case setup now run before the arrival origin;
+the native game's QPC origin remains authoritative. Preserve the earlier client
+records and explicit method amendment instead of adjusting old timestamps.
+
 ## Workload and metric definitions
 
 Record prompt text and token counts for each tokenizer. Use the existing fighter

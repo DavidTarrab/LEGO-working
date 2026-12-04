@@ -1,0 +1,199 @@
+{
+  "contract": "fighter-action-reason-v3-controlled",
+  "policy": "If health_points <= 25 choose retreat; else if enemy_distance_m <= 3 choose attack; else choose dodge.",
+  "controlled_reasons": {
+    "retreat": "My health is at most 25 points.",
+    "attack": "My health exceeds 25 points and the enemy is within 3 meters.",
+    "dodge": "My health exceeds 25 points and the enemy is beyond 3 meters."
+  },
+  "scope": "Exact controlled-language task, distinct from open-ended v2 explanations; no constrained decoding. Select settings only on calibration; retain all held-out outputs without retuning.",
+  "split": "calibration",
+  "generation_seed": 91399,
+  "cases": [
+    {
+      "id": "cal-001",
+      "state": {
+        "health": 60,
+        "enemy_health": 2,
+        "distance_m": 2
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "cal-002",
+      "state": {
+        "health": 20,
+        "enemy_health": 22,
+        "distance_m": 1
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "cal-003",
+      "state": {
+        "health": 80,
+        "enemy_health": 96,
+        "distance_m": 8
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "cal-004",
+      "state": {
+        "health": 25,
+        "enemy_health": 46,
+        "distance_m": 2
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "cal-005",
+      "state": {
+        "health": 26,
+        "enemy_health": 88,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "cal-006",
+      "state": {
+        "health": 70,
+        "enemy_health": 31,
+        "distance_m": 4
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "cal-007",
+      "state": {
+        "health": 0,
+        "enemy_health": 62,
+        "distance_m": 3
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "cal-008",
+      "state": {
+        "health": 5,
+        "enemy_health": 12,
+        "distance_m": 0
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "cal-009",
+      "state": {
+        "health": 24,
+        "enemy_health": 30,
+        "distance_m": 10
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "cal-010",
+      "state": {
+        "health": 10,
+        "enemy_health": 18,
+        "distance_m": 30
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "cal-011",
+      "state": {
+        "health": 27,
+        "enemy_health": 3,
+        "distance_m": 2.99
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "cal-012",
+      "state": {
+        "health": 90,
+        "enemy_health": 27,
+        "distance_m": 0
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "cal-013",
+      "state": {
+        "health": 100,
+        "enemy_health": 29,
+        "distance_m": 1
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "cal-014",
+      "state": {
+        "health": 50,
+        "enemy_health": 3,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "cal-015",
+      "state": {
+        "health": 26,
+        "enemy_health": 65,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "cal-016",
+      "state": {
+        "health": 27,
+        "enemy_health": 75,
+        "distance_m": 4
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "cal-017",
+      "state": {
+        "health": 99,
+        "enemy_health": 12,
+        "distance_m": 30
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "cal-018",
+      "state": {
+        "health": 50,
+        "enemy_health": 56,
+        "distance_m": 6
+      },
+      "expected_action": "dodge"
+    }
+  ],
+  "prompt_variant": "three-shared-calibration-examples-v1",
+  "calibration_example_ids": [
+    "cal-002",
+    "cal-001",
+    "cal-003"
+  ],
+  "calibration_examples": [
+    {
+      "health": 20,
+      "enemy_health": 22,
+      "distance_m": 1
+    },
+    {
+      "health": 60,
+      "enemy_health": 2,
+      "distance_m": 2
+    },
+    {
+      "health": 80,
+      "enemy_health": 96,
+      "distance_m": 8
+    }
+  ]
+}

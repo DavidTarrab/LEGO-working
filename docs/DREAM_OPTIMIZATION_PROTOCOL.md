@@ -3,7 +3,7 @@
 **4 December steering:** position count is static; diffusion pass count is a
 future scheduling knob. Do not continue pass-count optimization or adopt 16 as
 an optimized fixed default. Preserve the earlier joint search as development
-evidence. The current canvas candidate is 32 positions, with 32 passes retained
+evidence. The activated canvas is 32 positions, with 32 passes retained
 as the reference operating point to compare against 64/32 at equal pass count.
 Existing 32-position CPU references at 4/8/16/32 passes qualify the adjustable
 pass interface; they do not select a preferred pass count. A schedule is chosen
@@ -14,11 +14,11 @@ from GPU reduction/transfer effects. Additional measurements at other pass count
 are characterization for later scheduling, not a new search for a fixed budget.
 
 **Measurement amendment:** the first offered-load batch collected source/Git
-metadata after its QPC origin. Roughly80ms initial setup could cross an arrival
+metadata after its QPC origin. Roughly 80 ms initial setup could cross an arrival
 boundary and change the subsequent skipped-case subset. Preserve that batch and
 its correct QPC accounting. Snapshot source and prepare offered cases before
 the origin, retain the native game's authoritative origin, and repeat only the
-same three paired120s/48APM load trials. Bind this correction to the frozen
+same three paired 120 s / 48 APM load trials. Bind this correction to the frozen
 amendment and new client source hash; reuse unchanged numerical, ordinary timing
 and single blind results. Do not reopen blind selection or adjust saved times.
 

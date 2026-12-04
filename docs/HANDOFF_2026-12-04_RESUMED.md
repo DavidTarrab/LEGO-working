@@ -1,101 +1,138 @@
-# Handoff: static Dream canvas and compact GPU predictions
+# Handoff: Dream static-canvas baseline activated
 
-This supersedes the early 4 December stop checkpoint. The user resumed and
-clarified that **positions stay static and passes are a scheduling knob**. Do
-not resume the historical joint position/pass optimization or treat 16 passes
-as the new fixed default. Do not launch the old 64/32 UAC/game campaign.
+The 4 December continuation is complete. The user clarified that positions must
+stay static and passes will be a scheduling knob. **The primary baseline now
+uses 32 fixed positions, compact CUDA predictions, and 32 passes as a reference
+default. Qualified 4/8/16/32-pass schedules can be selected before requests.**
+Do not resume the historical joint budget search, adopt 16 as an optimized fixed
+default, reuse the evaluated blind split for tuning, or launch the old 64/32
+CPU UAC/game continuation. No new renderer scheduler exists.
 
-## Current checkpoint
+The maintained checkout is the publication checkout described in `AGENTS.md`,
+branch `implementation/dllm-correctness`. Preserve the unrelated outer checkout.
+The [detailed report](DREAM_STATIC_CANVAS_RESULTS_2026-12-04.md) and
+[portable evidence](results/dream-optimization-2026-12-04/dream-optimization.json)
+give the results, source/configuration hashes and limitations.
 
-The compiled implementation and completed first measurement chain use clean
-source `3d6077b`. Build 05 is the isolated `lego-dream-optimized` executable,
-linked against unchanged original primary DLLs. Native reference files, weights
-and AR settings are unchanged. The active primary configuration is still 64/32
-with CPU predictions while the final corrected load trial is prepared.
+## Completed implementation and measurements
 
-The static candidate is **32 positions, 32 passes as reference/default**, with
-4/8/16/32 pass schedules selected between requests on one fixed-canvas server.
-This is an interface for later scheduling, not renderer admission or a schedule
-change during generation.
+- Build 05 is the isolated `lego-dream-optimized` executable, using unchanged
+  original primary DLLs, native reference files and weights. Shared CUDA runtime
+  only. Native implementation and original numerical/timing/blind stages use
+  clean source `3d6077b`; the corrected load client uses `a8b1f1d`; activation
+  and actual default serve-context smoke use `1c50f78`.
+- Real CUDA tests cover 12 rows and 16 invalid inputs. The CPU guard suite has
+  1,005 fixtures plus eight schedule fixtures. GPU FP64 confidence uses a
+  conditional 1e-8 error guard with 2e-8 boundary trigger and targeted CPU fallback.
+  This is scoped numerical qualification, not universal probability parity.
+- All four sampler/control modes match 18 original 64/32 and 72 candidate 32/32
+  calibration/development reference canvases, visible IDs and content. Mixed
+  4/8/16/32 passes match 144 requests on one fixed-canvas server and pass default,
+  invalid-request, pause/hold/resume, stop-while-paused and recovery checks.
+- Six balanced ordinary rounds complete 216 timed replies. At unchanged 32
+  passes, generation falls 2,367.37 to 1,901.91 ms (19.7%); total worker CPU work
+  18.888 to 1.901 CPU-seconds (89.9%); accounted output D 2 H 661.174 to 6.496 MB
+  (99.0%). Canvas-only saves 16.6%, sampler-only 3.6%. CPU time sums threads;
+  logical copy accounting is not profiler bandwidth or GPU copy duration.
+- A single fresh 96-state evaluation finishes all 96 replies for every system.
+  Correct counts: Qwen 85, Dream 64/32 84, Dream 32/32 87. Candidate gains four
+  and loses `blind-dodge-002`. CUDA 32 matches CPU 32 on all 96 canvases/visible
+  IDs/content; this repeat adds numerical coverage, not independent quality
+  examples. Shared prompt IDs match; every AR request has zero prompt-cache
+  reuse. **All systems fail the separate 95% point quality target.**
+- Corrected actual load measurements: three paired 120 s trials at 48 offeredAPM
+  and five-second deadline. Every cell completes 48 of 96 offers, skips 48, has
+  zero deadline misses and no drain:24 completedAPM for both systems. Useful
+  on-timeAPM is 21.5/21.0/20.5 per round, mean 21.0 for both. Shorter service
+  does not raise APM at this arrival cadence; do not substitute reciprocal time.
+- Independent raw-row/logit/QPC/CPU/ledger/hash audits pass. The new primary
+  manifest was validated, atomically replaced with the old bytes backed up, and
+  exercised through actual Dream/Qwen serve contexts. Omitted/default and
+  enabled pass budgets, static-position rejection, unchanged AR IDs and cold
+  prompt cache pass. Owned model servers close afterward.
 
-Shared raw root: `runs/dream-optimization-20261203`. Important records:
+## Exact private records and reproduction
 
-- `position-selection-02.json`, `selected-numerics-02.json`: frozen candidate,
-  reference pass count, enabled schedules and numerical implementation.
-- `compact-build-05`: successful real CUDA tests (12 rows, 16 invalid inputs),
-  1,005 conditional confidence-guard fixtures and eight schedule fixtures.
-- `qualification64-02`: all four modes match all 18 saved CPU references.
-- `qualification-selected-02`: all four modes match all 72 calibration/development
-  CPU references. Maximum actual confidence error is about 5.2e-13.
-- `qualification-steps-02`: 72 full-GPU-verification and 72 production mixed-pass
-  requests match their respective CPU references; default/invalid requests,
-  pause/resume, stop while paused and recovery pass.
-- `timing-02`: complete six-round/six-condition matrix, 216 timed responses.
-  Generation means: original64/32 2,367.37 ms, CPU32/32 1,974.51 ms, generated
-  CPU32/32 1,972.98 ms, CUDA32/32 1,901.91 ms. Combined CPU work falls from
-  18.888 to 1.901 CPU-seconds/request; accounted output D2H from 661.174 to
-  6.496 MB/request. These are standalone results, with passes held at 32.
-- `blind-02`: the one fresh 96-state evaluation is complete. Qwen85, Dream64/32
-  84 and Dream32/32 87 correct; all96 replies reach EOS and finish the prescribed
-  structure/contract. GPU32 matches CPU32 on all96 canvases/visible IDs/content.
-  The candidate gains four and loses one reference-correct blind case. All
-  systems fail the separate 95% point target. **Do not retune on this split.**
-- `completed-study-02.json`, `independent-audit-02.json`, `portable-evidence-02`:
-  the first chain, independent re-audit and portable export all completed.
+Shared raw root: `runs/dream-optimization-20261203`; dependencies/storage remain
+under shared `local/`. Set `LEGO_STORAGE_ROOT` before environment helpers.
 
-## Measurement correction in progress
+- `position-selection-02.json`, `selected-numerics-02.json` freeze 32 positions,
+  reference 32 passes and numerical implementation before blind access.
+- `compact-build-05`, `qualification64-02`, `qualification-selected-02`,
+  `qualification-steps-02`, `timing-02`, `blind-02` are complete.
+- `completed-study-03.json` is the **final** index: same original gates/timing/
+  blind, replacement `paced-03`, explicit `client-origin-amendment-01.json` SHA.
+  `independent-audit-03.json`, `portable-evidence-03` and
+  `corrected-paced-chain-status-03.json` all succeed.
+- `activation-03.json`, `primary-qualification-03`, `primary-serve-smoke-03`
+  record actual activation and serve checks. Private active pointer remains
+  `local/models/primary-pair.json`; candidate manifest is
+  `local/models/primary-pair-static-20261204-01.json`. Its previous active bytes
+  are `primary-pair.before-static-20261204-01.json` in that model directory.
+- `reference-primary-manifest.json` and `reference-primary-settings.json` retain
+  the original 64/32 CPU service. Historical re-audits must pass the archived
+  manifest instead of reading the changed active pointer.
+- `client-origin-comparison-03.json` verifies identical offered-case ledgers
+  before/after the client correction; all other study inputs are unchanged.
 
-The first `paced-02` load batch also completed, but revealed a client issue:
-source/Git metadata hashing ran after the arrival QPC origin. About80ms initial
-dispatch delay pushed the first original-model request just beyond a 2.5-second
-arrival boundary and changed its later skipped-case phase. Saved QPC arithmetic
-is correct; this is a setup confound, not a model or numerical failure.
+The first `paced-02` batch correctly counted QPC/arrivals but collected source
+metadata after its origin. About 80 ms initial dispatch setup could change its
+skip phase. It is preserved, not adjusted or silently called failed. Source
+snapshot and offered-case planning now precede the origin; the native game's
+authoritative origin is unchanged. Two fake-clock tests fail before and pass
+after this fix. Only load measurements repeated; blind selection did not reopen.
+The expanded auditor binds all frozen inputs and requires the hash-bound source
+amendment when combining original and corrected stages.
 
-`client-origin-amendment-01.json` freezes the correction and replacement design.
-Move source snapshot and offered-case planning before the origin, retain the
-authoritative native game QPC, and repeat only the same three paired120s/48APM
-load trials. Keep all original raw records, ordinary timing and blind results.
-Do not subtract time from old records or query the blind set again.
+Portable source/data tools:
 
-The source correction and regression tests are being committed before the new
-`paced-03` batch. The two origin regressions fail against the original code and
-pass after the fix. An expanded auditor binds source, input, worker, selection
-and numerical-gate hashes, and requires an explicit hash-bound amendment when
-combining original timing/blind with the corrected client's source revision.
+- `dllm/audit_dream_optimization.py --study STUDY --output NEW_JSON`
+- `dllm/summarize_dream_optimization.py --study STUDY --audit AUDIT --output-dir NEW_DIR`
+- `dllm/plot_dream_optimization.py --summary SUMMARY --output-dir NEW_DIR`
+- `dllm/audit_dream_client_origin.py --previous-study OLD --study NEW --output NEW_JSON`
+- `dllm/smoke_dream_static_primary.py --source CHECKOUT --manifest MANIFEST --study STUDY --output-dir NEW_DIR`
 
-Private prepared runner: `local/run-dream-corrected-paced-20261204.ps1`. It
-sequentially produces `paced-03`, `completed-study-03.json`,
-`independent-audit-03.json`, and `portable-evidence-03`. It must run from clean
-committed source with no tests, builds, other models or profilers overlapping.
-Use durable status `corrected-paced-chain-status-03.json`; preserve any failure
-and choose fresh output paths if a stage must be corrected.
+Do not overwrite output directories. Raw logit probes, machine paths, weights,
+build products and licensed game assets stay out of published Git. Public
+evidence includes byte-preserved synthetic workloads and a file hash index.
 
-## Completion order
+## Next work, in order
 
-1. Finish portable checks, commit the corrected source, then launch the prepared
-   corrected load runner. Private live notes record the exact running process.
-2. After its independent audit, inspect final portable evidence and plots. Keep
-   initial load observations as a disclosed method amendment, not primary APM.
-3. Update public primary settings to fixed32/reference32/CUDA predictions with
-   enabled4/8/16/32 schedules, commit clean, then run `activate_dream_compact.py`
-   against final study03/audit03. It must enforce all frozen numerical and
-   deployment rules. Preserve the archived original manifest/settings.
-4. Atomically replace the private active manifest only after validation, retain
-   the old bytes, and run actual default primary serve-context smoke for Dream
-   and unchanged Qwen. The private smoke draft checks omitted/default steps,
-   all enabled budgets, fixed-position rejection, and unchanged cold-cache AR.
-5. Publish the detailed report, portable JSON/CSV/figures and updated protocol,
-   log and handoff. Run relevant checks, commit and push the implementation
-   branch. The outer checkout must remain untouched.
+1. Keep positions 32 and the pinned numerical implementation. Pass count is a
+   future policy input, not a new fixed-pass search. An eight-pass request is a
+   complete eight-pass schedule; stopping an existing 32-pass run after eight
+   passes is different and may leave masks. Incomplete or wrong replies must
+   remain excluded from useful throughput.
+2. Adapt and qualify profiling for this actual compact service. The old
+   `profile_primary_gpu.py` deliberately refuses compact manifests; do not
+   silently use its old 64/32 CPU diagnostic worker. Measure per-pass GPU
+   envelopes and pause/checkpoint cost separately from ordinary timing. Coarse
+   NVML uses local timestamps across server lifetimes, not request QPC alignment.
+3. Prepare fresh game-only, Qwen-only, Dream-only and unrestricted co-run
+   baselines, matched to the new settings/client. Consider a CPU 32 sampler
+   ablation because GPU sampling removes CPU-side GPU-idle gaps. Preserve frame
+   and focus gates, aligned drain coverage and whole-round failures. At least
+   three counterbalanced repetitions and demand sweeps are still needed.
+4. Ask for fresh physical readiness only when the new game batch is concrete
+   and validated. Windows UAC and foreground restrictions still require the
+   user's help; stale Ready replies do not authorize assuming continued focus.
+5. Discuss admission policy with the user using those measurements, then
+   implement and test it. Request pass budgets, manual cooperative pausing and
+   admission driven by the renderer are distinct milestones. Fewer passes
+   reduce total work without shortening a full forward or adding finer preemption.
+6. Keep the unmet 95% quality target explicit. These are short prescribed
+   replies, not arbitrary dialogue/gameplay quality. Any further task/prompt/
+   model/precision selection needs new development and a newly frozen test.
+   Freeze the final policy before new final-paper states/game seeds; the 96
+   states above are now inspected. Negative or neutral outcomes remain valid.
 
-The confidence guard is conditional, not a universal probability error proof.
-Full-model verification is scoped to retained workloads. NVML context uses local
-timestamps over server lifetimes, not per-request QPC GPU activity attribution.
-CPU time sums worker threads; host forward/reduction timings are not pure GPU
-times. Actual achieved APM must come from the offered ledger and drain, never
-reciprocal generation time. No new game improvement or renderer scheduler has
-been demonstrated. Fresh game controls and new per-pass profiling are next.
+The early stop and failed builds remain preserved. Builds 01/02 failed; build 03
+was excluded for mixed runtimes; build 04 had an intentional user interruption
+after 31 selected production replies, returning HTTP 409. None is relabeled a
+successful completed gate. The historical joint-search outcome 32/16 is retained
+and superseded by the user's static-position/pass-knob direction.
 
-The early stop and failed builds remain preserved; its31 selected production
-responses and HTTP409 are intentional user cancellation, not a completed gate.
-Private live context: `local/dream-optimization-live-20261203.md` (read its tail).
+Current checks:86 Python tests,29 JavaScript tests, two trace tests,24 public
+PowerShell parses, publication scan and diff check pass. The settings change
+also passes nine focused primary/compact tests and actual GPU/AR serve smoke.
+Private live context is `local/dream-optimization-live-20261203.md` (read tail).

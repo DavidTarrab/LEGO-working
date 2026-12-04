@@ -6,11 +6,20 @@ selected to remove MoE routing from the main game-scheduling experiment.
 The new pair activates only after its own correctness checks; historical
 Llama/LLaDA-MoE results and game plans do not qualify it.
 
-[Dream execution measurements for scheduler design](docs/DREAM_EXECUTION_MEASUREMENTS_2026-12-02.md)
+[The 4 December fixed-canvas study](docs/DREAM_STATIC_CANVAS_RESULTS_2026-12-04.md)
+activates Dream with 32 static positions, compact GPU predictions, and 32 passes
+as the reference default. Qualified 4/8/16/32-pass schedules can be selected
+between requests. At unchanged pass count, generation takes 19.7% less time,
+worker CPU work falls 89.9%, and accounted output transfers fall 99.0%.
+Actual throughput at 48 offered APM remains 24 completed / 21 useful on-time APM.
+All 96 fresh replies finish; Dream scores 87/96 correct and Qwen 85/96, below
+the separate 95% target. No new game or renderer-admission result is claimed.
+
+[Earlier Dream 64/32 CPU execution measurements](docs/DREAM_EXECUTION_MEASUREMENTS_2026-12-02.md)
 report 216 timed requests, GPU kernel/range traces, checkpoint costs, input-length
 scaling and 210 pause trials. Layer checkpoints add about 2.6% generation time
 in this study, but a roughly 5 ms projection unit and control-path tails remain.
-These are standalone design measurements; Dream renderer admission and matched
+These characterize that earlier service; Dream renderer admission and matched
 game/AR comparisons are still subsequent milestones.
 
 This repository contains the research artifact for **LEGO: Supporting

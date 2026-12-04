@@ -10,9 +10,12 @@ def main():
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     data=json.loads(a.summary.read_text(encoding='utf-8'));a.output_dir.mkdir(parents=True,exist_ok=True)
-    plt.rcParams.update({'font.size':9,'svg.fonttype':'none'})
+    plt.rcParams.update({'font.size':9,'svg.fonttype':'none','svg.hashsalt':'lego-dream-fixed-pass-20261204'})
     def save(fig,name):
-        for extension in ('svg','png'):fig.savefig(a.output_dir/(name+'.'+extension),dpi=180,bbox_inches='tight',metadata={'Creator':'LEGO fixed-pass study'})
+        for extension in ('svg','png'):
+            target=a.output_dir/(name+'.'+extension)
+            fig.savefig(target,dpi=180,bbox_inches='tight',metadata={'Creator':'LEGO fixed-pass study','Date':'2026-12-04'})
+            if extension=='svg':target.write_text('\n'.join(line.rstrip() for line in target.read_text(encoding='utf-8').splitlines())+'\n',encoding='utf-8')
         plt.close(fig)
     labels=['64 positions\nCPU reference','32 positions\nCPU reference','32 positions\nCUDA compact']
     names=['primary64','primary-selected','cuda-selected'];colors=['#6b7280','#326e9e','#16877c']

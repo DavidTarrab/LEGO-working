@@ -1,5 +1,12 @@
 # Game contention measurements: Dream and Qwen
 
+**4 December update:** these measurements retain the historical Dream 64/32
+CPU sampler and original client. The active service now uses a static 32-position
+canvas, compact GPU predictions and corrected client setup timing; see
+[the new standalone study](DREAM_STATIC_CANVAS_RESULTS_2026-12-04.md).
+Do not apply the new manifest to this pending continuation. Fresh game controls
+are required before claiming a game improvement for the updated service.
+
 Measured 2–3 December 2026. **Two complete matched rounds show that the game
 roughly doubles each model's response time, while Dream produces substantially
 worse frame-time tails at the tested demand.** Dream's full denoising forward is

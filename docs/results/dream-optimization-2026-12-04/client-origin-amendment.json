@@ -1,0 +1,11 @@
+﻿{
+    "frozen_utc":  "2026-12-04T17:27:26.0390495Z",
+    "issue":  "Source/Git metadata and offered-case setup ran after QPC arrival origin. First original r01 dispatch80.8648ms late; service2422.0936ms plus setup crossed2.5s arrival boundary, changing skip phase. Saved QPC arithmetic remains correct; comparative effect confounded by setup.",
+    "old_measure_http_sha256":  "76cf1ff4b5828758d816f9aee77bd4a514dfcf12940df39e7fea8a80dda5ae4c",
+    "planned_measure_http_sha256":  "0eb0ad3e84235e8cf85cad8c65be78d930c6120b3fd7f77c023d5f1875682aeb",
+    "old_first_csv_sha256":  "9d17687da78777b29a1e9c8016a4d9609717d4dde3791cd443dd1e3c8f3886aa",
+    "correction":  "Move source snapshot and offered-case planning before native_origin. Preserve authoritative game QPC, request semantics, deadlines, warmup and per-request validation. Do not subtract time from saved data.",
+    "replacement":  "After chain02 completes, apply correction+regression test, commit clean, rerun only paced into paced-03: same3paired120s/48APM/five-second deadline/default32passes. Preserve timing02/blind02, no repeat or tuning of blind. New completed-study03 records amendment and source revision.",
+    "pass_count_optimization":  false,
+    "old_trials_preserved":  true
+}

@@ -1,5 +1,13 @@
 # Primary dense pair: Dream 7B and Qwen2.5-7B
 
+**4 December update:** the original migration settings/results below describe
+the 64-position/32-pass CPU sampler. The primary service now uses **32 static
+positions and compact GPU predictions**, with 32 passes as a reference default
+and qualified 4/8/16/32 schedules selectable before requests. Read
+[the new results and current contract](DREAM_STATIC_CANVAS_RESULTS_2026-12-04.md).
+Original binaries, qualification and settings remain archived; new captures
+must freeze the updated configuration. The separate 95% quality target is unmet.
+
 The user selected a dense primary pair to focus the project on single-GPU game
 and diffusion scheduling without expert routing as an additional variable.
 The historical Llama 3.1/LLaDA-MoE results and failures remain historical evidence;
