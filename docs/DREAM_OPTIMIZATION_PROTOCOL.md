@@ -1,5 +1,18 @@
 # Dream budget and sampling optimization
 
+**4 December steering:** position count is static; diffusion pass count is a
+future scheduling knob. Do not continue pass-count optimization or adopt 16 as
+an optimized fixed default. Preserve the earlier joint search as development
+evidence. The current canvas candidate is 32 positions, with 32 passes retained
+as the reference operating point to compare against 64/32 at equal pass count.
+Existing 32-position CPU references at 4/8/16/32 passes qualify the adjustable
+pass interface; they do not select a preferred pass count. A schedule is chosen
+before each request. Mid-generation schedule changes remain unqualified.
+
+Backend comparisons must hold pass count fixed. Report canvas effects separately
+from GPU reduction/transfer effects. Additional measurements at other pass counts
+are characterization for later scheduling, not a new search for a fixed budget.
+
 Authorized 3 December 2026 after the interim game study. The 64-position,
 32-forward configuration was a migration starting point. Preserve its binaries,
 settings, qualification and measurements while selecting a better development

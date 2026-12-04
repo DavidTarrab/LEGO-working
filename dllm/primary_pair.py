@@ -37,7 +37,15 @@ def diffusion_server(manifest,directory,*,port=8087):
         if (config['positions'],config['steps'])!=(diffusion['positions'],diffusion['steps']):raise ValueError('Compact primary budget changed')
         if (settings['context'],settings['threads'],diffusion['flash_attention'],diffusion['logits_mode'])!=(512,8,'on','masked'):
             raise ValueError('Compact primary settings differ from qualification')
-        return compact_server(binary,manifest,directory,positions=diffusion['positions'],steps=diffusion['steps'],port=port)
+        extra={}
+        if 'supported_steps' in diffusion:
+            if not feature.get('step_qualification') or not feature.get('step_qualification_status_sha256'):raise ValueError('Adjustable-pass qualification is missing')
+            step_gate=Path(feature['step_qualification'])
+            if sha(step_gate/'status.json')!=feature['step_qualification_status_sha256'] or read(step_gate/'status.json')['success'] is not True:raise ValueError('Adjustable-pass qualification changed')
+            step_config=read(step_gate/'config.json')
+            if step_config['worker_sha256']!=feature['worker_sha256'] or (step_config['positions'],step_config['default_steps'],step_config['supported_steps'])!=(diffusion['positions'],diffusion['steps'],diffusion['supported_steps']):raise ValueError('Enabled pass budgets differ from qualification')
+            extra['allowed_steps']=diffusion['supported_steps']
+        return compact_server(binary,manifest,directory,positions=diffusion['positions'],steps=diffusion['steps'],port=port,**extra)
     if backend!='cpu':raise ValueError('Unsupported primary confidence backend')
     return native_server(Path(manifest['binary_dir'])/'lego-diffusion-worker.exe',Path(manifest['models_root'])/'dream/dream-Q4_K_M.gguf',directory,
         profile='dream',tokenizer_dir=Path(manifest['sources_root'])/'dream',port=port,max_total_tokens=settings['context'],threads=settings['threads'],

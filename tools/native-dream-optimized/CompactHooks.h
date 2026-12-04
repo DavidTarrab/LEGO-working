@@ -9,7 +9,7 @@ struct CompactHooks {
     static constexpr double guard=1e-8;
     CudaPrediction reducer;
     int vocabulary=0,total=0,prompt=0,tokens=0,shift=1,k=0,seen=0;
-    int callbacks=0,fallback_steps=0,verified_steps=0,zero_transfer_reductions_skipped=0;
+    int callbacks=0,fallback_steps=0,fallback_prediction_rows=0,verified_steps=0,zero_transfer_reductions_skipped=0;
     uint64_t raw_readback=0;double reduction_ms=0,fallback_ms=0,max_confidence_error=0;
     std::vector<int> masked,rows,row_counts;
     std::vector<CompactPrediction> compact;
@@ -23,7 +23,7 @@ struct CompactHooks {
         if(verify && !gpu())throw std::invalid_argument("Compact verification requires CUDA confidence");
     }
     void begin_request(int canvas){
-        tokens=canvas;callbacks=fallback_steps=verified_steps=zero_transfer_reductions_skipped=0;
+        tokens=canvas;callbacks=fallback_steps=fallback_prediction_rows=verified_steps=zero_transfer_reductions_skipped=0;
         raw_readback=0;reduction_ms=fallback_ms=max_confidence_error=0;row_counts.clear();reducer.reset_counts();
         reference_cache.clear();reference_cache.resize(tokens);
     }
@@ -74,16 +74,36 @@ struct CompactHooks {
         if(!gpu())return lego_diffusion::select(predictions,masked,k);
         auto chosen=lego_diffusion::select(predictions,masked,k);
         const auto original=predictions;
-        bool close=false;
+        bool close=false;std::vector<int> fixed,ambiguous;
         if(k>0 && k<int(masked.size())){
             auto all=lego_diffusion::select(predictions,masked,int(masked.size()));
-            close=predictions[all[k-1]].confidence-predictions[all[k]].confidence<=guard;
+            const double inside=predictions[all[k-1]].confidence,outside=predictions[all[k]].confidence;
+            close=inside-outside<=2*guard;
+            if(close){
+                // Conditional on CPU/GPU probability error <= guard, a row above
+                // inside+2*guard cannot lose to any original unselected row;
+                // below outside-2*guard it cannot beat any original selected row.
+                // Rank only the remaining rows with exact CPU reference sums.
+                // The bound is a conservative tested guard, not a universal exp
+                // guarantee; full verification still recomputes every row.
+                for(int i:masked){
+                    if(predictions[i].confidence>inside+2*guard)fixed.push_back(i);
+                    else if(predictions[i].confidence>=outside-2*guard)ambiguous.push_back(i);
+                }
+            }
         }
         if(close || verify){
-            auto tick=Clock::now();auto reference=predictions;
-            for(int i:masked)reference[i]=lego_diffusion::predict(reference_row(i),vocabulary);
-            if(close){++fallback_steps;predictions=reference;chosen=lego_diffusion::select(predictions,masked,k);}
+            auto tick=Clock::now();
+            if(close){
+                if(int(fixed.size())>k || int(ambiguous.size())<k-int(fixed.size()))throw std::runtime_error("Invalid confidence ambiguity partition");
+                for(int i:ambiguous)predictions[i]=lego_diffusion::predict(reference_row(i),vocabulary);
+                ++fallback_steps;fallback_prediction_rows+=int(ambiguous.size());
+                chosen=fixed;auto selected=lego_diffusion::select(predictions,ambiguous,k-int(fixed.size()));
+                chosen.insert(chosen.end(),selected.begin(),selected.end());
+            }
             if(verify){
+                auto reference=original;
+                for(int i:masked)reference[i]=lego_diffusion::predict(reference_row(i),vocabulary);
                 for(int i:masked){
                     const double error=std::abs(original[i].confidence-reference[i].confidence);max_confidence_error=std::max(max_confidence_error,error);
                     if(original[i].token!=reference[i].token || error>1e-10)throw std::runtime_error("CUDA prediction differs from actual-logit CPU FP64 reference");
@@ -97,10 +117,10 @@ struct CompactHooks {
         }
         return chosen;
     }
-    json result()const{return {{"confidence_backend",backend},{"verify_compact",verify},{"confidence_gap_guard",guard},
+    json result()const{return {{"confidence_backend",backend},{"verify_compact",verify},{"confidence_error_guard",guard},{"confidence_gap_guard",2*guard},
         {"observed_output_callbacks",callbacks},{"reduction_calls",reducer.calls},{"argmax_only_calls",reducer.argmax_only_calls},
         {"prediction_rows_per_forward",row_counts},{"compact_prediction_d2h_bytes",reducer.d2h_bytes},{"compact_row_id_h2d_bytes",reducer.h2d_bytes},
-        {"raw_logit_d2h_bytes",raw_readback},{"near_boundary_fallback_steps",fallback_steps},{"verified_steps",verified_steps},
+        {"raw_logit_d2h_bytes",raw_readback},{"near_boundary_fallback_steps",fallback_steps},{"fallback_prediction_rows",fallback_prediction_rows},{"verified_steps",verified_steps},
         {"zero_transfer_reductions_skipped",zero_transfer_reductions_skipped},{"maximum_confidence_abs_error",max_confidence_error},
         {"reduction_host_wall_ms",reduction_ms},{"reference_fallback_or_verification_wall_ms",fallback_ms},
         {"scope","GPU FP64 confidence uses different reduction order; close-boundary CPU fallback and scoped full-canvas qualification, not universal probability bit equivalence"}};}

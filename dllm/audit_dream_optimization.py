@@ -29,6 +29,20 @@ def main():
             case=cases[row['case_id']];evaluation=evaluate_response(row['response'],case['expected_action'],contracts[row['case_id']])
             require(evaluation==row['evaluation'],'Saved quality evaluation differs: '+label)
         counts[label]=counts.get(label,0)+len(rows)
+    step_gate=Path(study['step_qualification']);require(read(step_gate/'status.json')['success'] is True,'Adjustable-pass gate incomplete')
+    step_config=read(step_gate/'config.json');require(step_config['worker_sha256']==sha(binary),'Adjustable-pass executable differs')
+    step_references={}
+    for steps,path in step_config['reference_files'].items():
+        require(sha(Path(path))==step_config['reference_sha256'][steps],'Pass reference file changed')
+        step_references[int(steps)]={r['case_id']:r['response'] for r in read(Path(path))}
+    for mode in ('cuda-verify','cuda-f64'):
+        rows=read(step_gate/mode/'responses.json');check_rows(rows,'adjustable-passes/'+mode)
+        require(len(rows)==len(step_references)*len(next(iter(step_references.values()))),'Mixed-budget request count differs')
+        for row in rows:
+            d=row['response']['diffusion'];steps=row['steps'];ref=step_references[steps][row['case_id']]
+            require((d['requested_tokens'],d['steps_requested'],d['executed_forwards'])==(step_config['positions'],steps,steps),'Mixed request used stale step schedule')
+            require(d['transfer_counts']==step_config['schedules'][str(steps)] and all(d[k]==ref['diffusion'][k] for k in ('canvas_ids','output_ids')) and row['response']['content']==ref['content'],'Adjustable passes changed reference outputs')
+        if mode=='cuda-f64':require(read(step_gate/mode/'controls.json')['success'] is True,'Adjustable-pass control gate missing')
     qualifications={}
     for key in ('qualification64','qualification_selected'):
         gate=Path(study[key]);require(read(gate/'status.json')['success'] is True,'Incomplete qualification')

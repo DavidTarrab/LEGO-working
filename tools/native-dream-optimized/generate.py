@@ -12,11 +12,15 @@ def generate(source):
         nonlocal text
         if text.count(before)!=1:raise ValueError('Nonunique compact worker anchor: '+before[:100])
         text=text.replace(before,after)
-    edit('class Worker {','#include "CompactHooks.h"\nclass Worker {')
-    edit('bool dream=false;','bool dream=false;\n    CompactHooks compact;')
+    edit('class Worker {','#include "CompactHooks.h"\n#include "DreamStepBudgets.h"\nclass Worker {')
+    edit('bool dream=false;','bool dream=false;\n    CompactHooks compact;DreamStepBudgets step_budgets;')
+    edit('lego_diffusion::transfer_schedule(default_tokens,default_steps);',
+         'lego_diffusion::transfer_schedule(default_tokens,default_steps);\n        if(config.value("architecture",std::string())=="dream")step_budgets.configure(config,default_tokens,default_steps);')
+    edit('if(tokens!=default_tokens || steps!=default_steps)throw std::invalid_argument("Dream requests must match the qualified server position/step budget");\n            schedule=config.at("transfer_counts").get<std::vector<int>>();',
+         'schedule=step_budgets.for_request(tokens,steps);')
     edit('ctx=llama_init_from_model(model,cp);','compact.configure(config);\n        if(compact.enabled()){cp.cb_eval=CompactHooks::evaluate;cp.cb_eval_user_data=&compact;}\n        ctx=llama_init_from_model(model,cp);')
     edit('info["architecture"]=architecture;info["logit_shift"]=logit_shift;',
-         'info["architecture"]=architecture;info["logit_shift"]=logit_shift;\n        info["confidence_reduction"]=compact.backend;info["compact_prediction_implementation"]="cuda-f64-guarded-v1";')
+         'info["architecture"]=architecture;info["logit_shift"]=logit_shift;\n        info["confidence_reduction"]=compact.backend;info["compact_prediction_implementation"]="cuda-f64-targeted-v2";\n        if(dream){info["fixed_positions"]=default_tokens;info["allowed_steps"]=step_budgets.allowed();info["step_change_boundary"]="between-requests";}')
     edit('auto mode=request.value("logits_mode",config.value("logits_mode",std::string("full-sequence")));',
          'auto mode=request.value("logits_mode",config.value("logits_mode",std::string("full-sequence")));\n        if(compact.gpu() && mode!="masked")throw std::invalid_argument("Compact CUDA confidence requires masked output mode");')
     edit('auto start=Clock::now();std::vector<llama_token> x=input;',
@@ -45,7 +49,7 @@ def main():
     a.output.mkdir(parents=True,exist_ok=False)
     (a.output/'LegoDiffusionWorker.cpp').write_text(generate((a.primary/'LegoDiffusionWorker.cpp').read_bytes()),encoding='utf-8')
     for name in ('ReferenceSampler.h','EncoderOutputApi.h'):(a.output/name).write_bytes((a.primary/name).read_bytes())
-    for name in ('CudaPrediction.h','CudaPrediction.cu','CompactHooks.h','CudaPredictionTest.cpp','CompactGuardTest.cpp'):(a.output/name).write_bytes(Path(__file__).with_name(name).read_bytes())
+    for name in ('CudaPrediction.h','CudaPrediction.cu','CompactHooks.h','DreamStepBudgets.h','CudaPredictionTest.cpp','CompactGuardTest.cpp'):(a.output/name).write_bytes(Path(__file__).with_name(name).read_bytes())
     record={'reference_worker_sha256':PRIMARY_SHA,'files':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in a.output.iterdir()}}
     (a.output/'source-manifest.json').write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8')
 if __name__=='__main__':main()

@@ -9,6 +9,7 @@ from ar_backend import startup_metadata
 from measure_http import http_json
 from native_backend import prepare,sha
 from primary_pair import read
+from model_profiles import dream_transfer_schedule
 from profile_dllm import atomic_json
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -27,8 +28,15 @@ def verify_build(binary,manifest):
     if status['success'] is not True or status['worker_sha256']!=sha(binary):raise ValueError('Compact executable changed')
     return build
 
+def schedule_table(positions,steps,allowed_steps):
+    if type(positions) is not int or type(steps) is not int:raise ValueError('Integer positions/steps required')
+    allowed=list(allowed_steps)
+    if not allowed or any(type(s) is not int or not 1<=s<=positions for s in allowed) or len(set(allowed))!=len(allowed) or steps not in allowed:
+        raise ValueError('Require unique integer step budgets within the fixed canvas, including the default')
+    return {str(s):dream_transfer_schedule(positions,s) for s in sorted(allowed)}
+
 @contextmanager
-def compact_server(binary,manifest,directory,*,positions,steps,backend='cuda-f64',verify=False,port=8087):
+def compact_server(binary,manifest,directory,*,positions,steps,backend='cuda-f64',verify=False,port=8087,allowed_steps=None):
     import socket
     with socket.socket() as check:
         if check.connect_ex(('127.0.0.1',port))==0:raise RuntimeError('Port occupied; refusing unrelated server')
@@ -37,6 +45,7 @@ def compact_server(binary,manifest,directory,*,positions,steps,backend='cuda-f64
         profile='dream',tokenizer_dir=Path(manifest['sources_root'])/'dream',tokens=positions,steps=steps,
         flash_attention='on',threads=8,max_total_tokens=512,logits_mode='masked',port=port)
     config=read(directory/'native-config.json');config.update(confidence_backend=backend,verify_compact=verify)
+    if allowed_steps is not None:config['step_schedules']=schedule_table(positions,steps,allowed_steps)
     atomic_json(directory/'native-config.json',config)
     launch=read(directory/'server-launch.json');launch.update(configuration=config,compact_implementation=build['optimization'])
     atomic_json(directory/'server-launch.json',launch)
@@ -55,6 +64,8 @@ def compact_server(binary,manifest,directory,*,positions,steps,backend='cuda-f64
             runtime=startup_metadata((directory/'stderr.log').read_text(encoding='utf-8',errors='replace'))
             if tuple(runtime['placement'])!=('29','29') or runtime['flash_attention_effective']!='enabled':raise ValueError('Compact placement/attention changed')
             if health['model']['confidence_reduction']!=backend:raise ValueError('Actual confidence backend changed')
+            expected_steps=sorted(allowed_steps) if allowed_steps is not None else [steps]
+            if health['model']['fixed_positions']!=positions or health['model']['allowed_steps']!=expected_steps or health['model']['step_change_boundary']!='between-requests':raise ValueError('Static position/dynamic step contract differs')
             status.update(phase='ready',pid=process.pid,runtime=runtime);atomic_json(directory/'status.json',status)
             atomic_json(directory/'health.json',health);yield uri,health
             status.update(success=True,phase='complete')

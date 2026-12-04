@@ -4,9 +4,12 @@
 #include "nlohmann/json.hpp"
 #include <chrono>
 #include <iostream>
+#include <random>
+#include <numeric>
 using json=nlohmann::json;using Clock=std::chrono::steady_clock;
 static double ms(Clock::time_point t){return std::chrono::duration<double,std::milli>(Clock::now()-t).count();}
 #include "CompactHooks.h"
+#include "DreamStepBudgets.h"
 static void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 int main(){try{
     ggml_tensor unused{};int fixtures=0;
@@ -26,5 +29,45 @@ int main(){try{
         hook.k=0;require(hook.choose(predicted).empty() && hook.raw_readback==0,"Zero-transfer step read logits");++fixtures;
         hook.k=2;auto chosen=hook.choose(predicted);std::sort(chosen.begin(),chosen.end());require(chosen==std::vector<int>({0,1}) && hook.raw_readback==0,"Transfer-all step read confidence logits");++fixtures;
     }
-    std::cout<<"{\"success\":true,\"cpu_selection_guard_fixtures\":"<<fixtures<<"}\n";return 0;
+    {
+        CompactHooks hook;hook.backend="cuda-f64";hook.begin_request(4);hook.begin_step(3,6,2,1,{0,1,2,3},2,false);hook.output=&unused;
+        hook.reference_cache={{5,0,-2},{3,0,-2},{3,0,-2},{0,0,0}};
+        std::vector<lego_diffusion::Prediction> predicted;
+        for(auto& row:hook.reference_cache)predicted.push_back(lego_diffusion::predict(row.data(),3));
+        predicted[1].confidence-=1e-12;predicted[2].confidence+=1e-12;
+        auto chosen=hook.choose(predicted);std::sort(chosen.begin(),chosen.end());
+        require(chosen==std::vector<int>({0,1}) && hook.fallback_prediction_rows==2,"Targeted fallback read irrelevant far rows or changed selection");++fixtures;
+    }
+    // Property fixtures for the stated conditional error bound. These are CPU
+    // algorithm tests, not model/GPU observations. All true probabilities come
+    // from the original scalar FP64 predictor, then bounded errors are added.
+    std::mt19937 random(440231);std::uniform_real_distribution<double> noise(-.99e-8,.99e-8);
+    for(int trial=0;trial<1000;++trial){
+        const int n=2+random()%63,k=1+random()%(n-1);
+        CompactHooks hook;hook.backend="cuda-f64";hook.begin_request(n);std::vector<int> indices(n);std::iota(indices.begin(),indices.end(),0);
+        hook.begin_step(3,n+2,2,1,indices,k,false);hook.output=&unused;
+        std::vector<lego_diffusion::Prediction> reference(n),predicted(n);
+        for(int i=0;i<n;++i){
+            hook.reference_cache[i]={float(int(random()%100)-50)*1e-8f,0,0};reference[i]=lego_diffusion::predict(hook.reference_cache[i].data(),3);
+            predicted[i]={reference[i].token,reference[i].confidence+noise(random)};
+        }
+        auto expected=lego_diffusion::select(reference,indices,k),actual=hook.choose(predicted);std::sort(expected.begin(),expected.end());std::sort(actual.begin(),actual.end());
+        require(actual==expected,"Bounded-error targeted fallback changed reference selected set");++fixtures;
+    }
+    int step_fixtures=0;
+    const json configuration={{"transfer_counts",{1,2,2,3}},{"step_schedules",{{"2",{3,5}},{"4",{1,2,2,3}}}}};
+    DreamStepBudgets budgets;budgets.configure(configuration,8,4);
+    require(budgets.for_request(8,2)==std::vector<int>({3,5}) && budgets.for_request(8,4)==std::vector<int>({1,2,2,3}),"Per-request pass schedule was not selected");++step_fixtures;
+    for(auto request:std::vector<std::pair<int,int>>{{7,4},{8,3}}){
+        bool rejected=false;try{budgets.for_request(request.first,request.second);}catch(const std::invalid_argument&){rejected=true;}
+        require(rejected,"Mutable positions or unsupported pass budget accepted");++step_fixtures;
+    }
+    std::vector<json> invalid;
+    auto bad=configuration;bad["step_schedules"]["4"]={1,2,2,4};invalid.push_back(bad);
+    bad=configuration;bad["step_schedules"]["4"]={1,2,-1,6};invalid.push_back(bad);
+    bad=configuration;bad["step_schedules"]["02"]={3,5};invalid.push_back(bad);
+    bad=configuration;bad["step_schedules"].erase("4");invalid.push_back(bad);
+    bad=configuration;bad["step_schedules"]["2"]={3.5,4.5};invalid.push_back(bad);
+    for(const auto& value:invalid){bool rejected=false;try{DreamStepBudgets test;test.configure(value,8,4);}catch(const std::exception&){rejected=true;}require(rejected,"Invalid pass schedule configuration accepted");++step_fixtures;}
+    std::cout<<"{\"success\":true,\"cpu_selection_guard_fixtures\":"<<fixtures<<",\"step_budget_fixtures\":"<<step_fixtures<<"}\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

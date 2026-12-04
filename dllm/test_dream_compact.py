@@ -14,8 +14,17 @@ from native_backend import sha
 from primary_pair import diffusion_server
 from profile_dllm import atomic_json
 from process_cpu import ProcessCpu
+from dream_compact_backend import schedule_table
+from model_profiles import dream_transfer_schedule
 
 class CompactDispatchTests(unittest.TestCase):
+    def test_request_pass_budgets_use_exact_publisher_schedules(self):
+        table=schedule_table(32,32,[32,4,16,8])
+        self.assertEqual(list(table),['4','8','16','32'])
+        for steps in (4,8,16,32):self.assertEqual(table[str(steps)],dream_transfer_schedule(32,steps))
+        for invalid in ([4,4,32],[0,32],[33,32],[True,32],[4,8]):
+            with self.assertRaises(ValueError):schedule_table(32,32,invalid)
+
     def manifest(self,root):
         binary=root/'worker.exe';binary.write_bytes(b'qualification dispatch fixture')
         gate=root/'gate';gate.mkdir();atomic_json(gate/'status.json',{'success':True});atomic_json(gate/'config.json',{'positions':32,'steps':16})
@@ -28,6 +37,17 @@ class CompactDispatchTests(unittest.TestCase):
             with patch('dream_compact_backend.compact_server',return_value='owned-context') as mock:
                 self.assertEqual(diffusion_server(manifest,root/'output',port=8091),'owned-context')
                 self.assertEqual(mock.call_args.kwargs,{'positions':32,'steps':16,'port':8091})
+
+    def test_primary_pass_interface_requires_matching_independent_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);manifest=self.manifest(root);manifest['settings']['diffusion']['supported_steps']=[4,16,32]
+            step_gate=root/'steps';step_gate.mkdir();atomic_json(step_gate/'status.json',{'success':True})
+            atomic_json(step_gate/'config.json',{'positions':32,'default_steps':16,'supported_steps':[4,16,32],'worker_sha256':manifest['optimization']['worker_sha256']})
+            manifest['optimization'].update(step_qualification=str(step_gate),step_qualification_status_sha256=sha(step_gate/'status.json'))
+            with patch('dream_compact_backend.compact_server',return_value='owned-context') as mock:
+                self.assertEqual(diffusion_server(manifest,root/'output'),'owned-context');self.assertEqual(mock.call_args.kwargs['allowed_steps'],[4,16,32])
+            manifest['settings']['diffusion']['supported_steps']=[4,8,16,32]
+            with self.assertRaises(ValueError):diffusion_server(manifest,root/'output')
 
     def test_changed_budget_gate_executable_and_attention_are_refused(self):
         for mutation in ('budget','qualification','binary','attention'):
