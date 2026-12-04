@@ -1,5 +1,6 @@
 #include "CudaPrediction.h"
 #include <cuda_runtime.h>
+#include <math_constants.h>
 #include <algorithm>
 #include <cmath>
 #include <climits>
