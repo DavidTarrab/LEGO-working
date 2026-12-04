@@ -21,7 +21,7 @@
     "revision": "05334cb9faaf763692dcf9d8737c642be2b2a6ae",
     "architecture": "dream",
     "profile": "dream",
-    "positions": 64,
+    "positions": 32,
     "steps": 32,
     "sampler": "maskgit_plus",
     "temperature": 0,
@@ -29,8 +29,11 @@
     "logit_shift": 1,
     "flash_attention": "on",
     "logits_mode": "masked",
+    "confidence_backend": "cuda-f64",
+    "supported_steps": [4, 8, 16, 32],
+    "step_budget_policy": "scheduler-selected-before-request",
     "cross_request_cache": false,
-    "budget_status": "Migration starting budget; not an optimum or quality-qualified paper selection"
+    "budget_status": "Static 32-position canvas; 32-pass reference/default, with qualified pass budgets chosen before requests. Pass count is a scheduling knob. Separate 95% paper quality target remains unmet."
   },
   "paper_ready": false,
   "historical_pair": "Llama-3.1-8B-Instruct / LLaDA-MoE-7B-A1B-Instruct; retained as historical evidence, not the primary pair"
