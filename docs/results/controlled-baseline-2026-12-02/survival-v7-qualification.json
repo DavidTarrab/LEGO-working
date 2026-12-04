@@ -1,0 +1,425 @@
+{
+  "success": true,
+  "kind": "survival-scene-visibility-input-and-device-load-qualification",
+  "scope": "Technical scene qualification only; not FPS, model contention, deterministic AI, or renderer admission",
+  "source": {
+    "git_revision": "21ae0118904d919fbdc651e2089f39258ba14338",
+    "dirty": false,
+    "source_sha256": {
+      "ar_backend.py": "c4e9a28b397c0f39278c779f955600a47cad9f07551e09ec1665826320fd8a8b",
+      "benchmark_native_migration.py": "0586c321c65f6b82a1624db2b523661e24e55da1822630e16b3a7074f7b59cfe",
+      "calibrate_ar.py": "c69cbd99e51dab449a2f9c20276ad87040d81fd4f27269c291d874dedeefeb1b",
+      "calibrate_common_prompt.py": "c2b76fc28f99a920c63761743f9e3421812988572e16c601a1e28e8faa9f5e79",
+      "calibrate_native_attention.py": "86ca54df432cf64bc1e59f5836899bdb27a296381bdd4c0580983297648855dd",
+      "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+      "controlled_baseline.py": "96820e83a3d6d18e2e3a8b511d69c0650112bc14a75f0a29b5e857c91790e2f1",
+      "controlled_game.py": "a8c64d1f303aa91364aabc973099c93a5f27562c417bea15d9dc4ac2a37202fb",
+      "convert_llada_gguf.py": "93f9fcba6152c8e16db5cb6d8924ca641012a21a813b36c655249fbaf6734e88",
+      "create_controlled_workloads.py": "b26571bec9b88f4beffb80ec1610eb969e36536c0ade291da763d7cd213444ea",
+      "dllm_server.py": "74916a8e8f705cc5b4fc1e1591286866422bccfddeae9b84f40bd96891a5030f",
+      "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+      "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+      "measure_http.py": "53510ffe7142236d7a957b53b3d6a0061a650dbb3778c9fec31128e6fb9a02bc",
+      "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+      "native_backend.py": "1d9dbeda105b4cbe671a72883eef9d381b0ccea3bf10d0fc0bd9e8c131b99939",
+      "prepare_ar_gguf.py": "6a3ff3cae874c8afa26a1d641d1937f02b60d5a64eaa12cd431f11b4af4381b4",
+      "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+      "profile_dllm.py": "177e871bb1f4e54900e046bb90e400424ac63c6a5f1702411c406aad5c3c2979",
+      "profile_native_graphs.py": "1e164086530c6596b05594927bf23fcafe2c1386eb2d051dcbde9b64ed544fa7",
+      "qualify_survival_foreground.py": "1165e5b81e5108e347f9c97cbf7c1ae0fc207d97f3c9fb1f0fa7e87af1929bad",
+      "qualify_survival_scene.py": "8eac6a3e9583b15b945a9c88c2c4879b24653d0846f4cb508609e8506ec61a61",
+      "quantize_llada_gguf.py": "623b052271cf6fcb682f9766f6611eef6c1ddbd979230727cfbc5477150a6adc",
+      "reference_forward.py": "c1e2bd0104d7dde2821a3091b0cc9efc09dc58ab8596463ed56388716b044801",
+      "response_contract.py": "9d968d01a7c43415e1ae418c788d01b9c25f2286ec2538076486c88460828d0e",
+      "run_validation_batch.py": "8f6e577dd555e26e3031587d597e9f77a263577256035929df82004770b1c6a7",
+      "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+      "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+      "summarize_controlled_baseline.py": "b6db39f5290e359ec3944faee84a7b50e811665f8a5c5fff9839cd13ff55e43d",
+      "summarize_game_capture.py": "808f56e38b7d51f051822bebbeff3c280f7b65590447d497adbbd1c1d89d93fe",
+      "summarize_profile.py": "675184ac6938fd63e503e6dee58e0a4db6629c3afca83b178ec788f668126abf",
+      "sweep_native_canvas.py": "2b29704ba0575bb84ea031ee644e24d1f42ba457558ad80d1596468ca7e2cf8a",
+      "test_ar_backend.py": "c540a09093bd3a4c36decd9c3afdcde297986c0cf8bbb98289711e4172b7c726",
+      "test_atomic_json.py": "b2976cb9edb5907fb8d0a25a8e70733ff64f7541750c545ceee03e041c782c98",
+      "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+      "test_controlled_baseline.py": "f6673c36a3d401c05ab02ded33c5f73bca391a10e3b411768082e521d4e848b6",
+      "test_controlled_game.py": "090b731bcfcd9842820e198a99f01195cc7c874c625feb6adacb117b2bce8994",
+      "test_controlled_summary.py": "a2ce87c7a329fad7cfc102603af2c7a77b906279c8e93da7bc9f6da68893bce1",
+      "test_measurement.py": "89f5d2040cffe1caf2df7eb903f3dfa70ab4b680d773071171ef866fd20fd3e4",
+      "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+      "test_native_backend.py": "9ec693a5dcc40ff822a06be9a1f83db1334b0cdd7cb80a35091f9a477c522dab",
+      "test_request_plan.py": "b760d25a8d0c76378791fb329eef8ec69f8d304b9f71239dc2c92e5536943fe2",
+      "test_response_contract.py": "248afcfb9b440e36140069ab2340d07070d74c02707275e643d83fcd0f3acedd",
+      "test_runtime.py": "c1629cfecc6a3133d6997c713e8555ec49f9c01fcba13360bed547f8b9f3441a",
+      "test_summary.py": "59a371caa3dc1a030a2d1091c06cc93357453fc61c09298a0110032139766d18",
+      "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a",
+      "validate_encoder_outputs.py": "bf52460fbd06010f27cd9942d1d675302423d109a6223bdbb49f76d03d103c06",
+      "validate_native.py": "ae3cdc09d72016d5ee986f5342cd75f990d0e687f274a40c581371d14a1e3db2",
+      "verify_gguf_conversion.py": "f79b45443e4d8be93a8122054d7716f234f6e04ac377ae68ec5b80514a43d0ca"
+    }
+  },
+  "upstream_revision": "3532ed5dd0720d8c9f0f7751b0f5cd4d81e4ecd6",
+  "game_executable_sha256": "25b3736e05322bfb0817398d0471d9313c2484b9d6c168952c50f4458040ee99",
+  "package_file_sha256": {
+    "Engine/Binaries/ThirdParty/DbgHelp/dbghelp.dll": "9a02133854ff9f06c3b23a70f8c2a4814b2ed4eef613244b485e3737259ddf9e",
+    "Engine/Binaries/ThirdParty/NVIDIA/GeForceNOW/Win64/GfnRuntimeSdk.dll": "e741479b13faab35b34a60bd9e8b09791ea57d260a9336b44916e73ba2246d30",
+    "Engine/Binaries/ThirdParty/NVIDIA/NVaftermath/Win64/GFSDK_Aftermath_Lib.x64.dll": "516e14af41a91fe960363728965f354aecc06bcdfaef6bcb45dd3537ede09195",
+    "Engine/Binaries/ThirdParty/Oculus/OVRPlugin/OVRPlugin/Win64/OVRPlugin.dll": "d42d9a1b40ae9e4a86a1dc00536cc7139daea5addbddd32ca386c5b24b000cb6",
+    "Engine/Binaries/ThirdParty/Ogg/Win64/VS2015/libogg_64.dll": "284a6e70a6dce01f8a02d93e1bb78baf0efb6140459c587d8986d59fb6bd675b",
+    "Engine/Binaries/ThirdParty/OpenVR/OpenVRv1_5_17/Win64/openvr_api.dll": "6c5e18a3c12ddb9618c1edb36cd4834115735c1f3096bd4cb2022c3593af28b8",
+    "Engine/Binaries/ThirdParty/OpenXR/win64/openxr_loader.dll": "2ae94572256dfd6d7e992a4474797d8cfe14cf3c030b2040a5b91a7d7bdfd8d8",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/APEX_ClothingPROFILE_x64.dll": "6d0bf48f8e20b2876a0924fe23128fed4bfbe7c6263d0b98ede45bedd7486b41",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/APEX_LegacyPROFILE_x64.dll": "9841fd409a788d0a8cb38c8e5ce06a5b7192d43a465ccbe0a6714fccdde67b79",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/ApexFrameworkPROFILE_x64.dll": "243e4b82d84f6abfc400aaa8c2cc4fc93f36e670c016bc673f18569eb04d47ec",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/NvClothPROFILE_x64.dll": "e62523756094e9a7f83e2b752bd4452401978bb85e180e2efd9a7d8e1c93c851",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/PhysX3CommonPROFILE_x64.dll": "3d0de2d0d5952857acc0234cba8e515cb79ce23569967f0b604ebc2ea70cbd15",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/PhysX3CookingPROFILE_x64.dll": "47e6124c9afa2f16ace856f415ee958fcb53109317e7b0191722bdc9c6626507",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/PhysX3PROFILE_x64.dll": "b69d19c37c2a08b0aa61cf16595dec31935dafa1023cf27a4457cad2b5bc0a1e",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/PxFoundationPROFILE_x64.dll": "4c2d25266e8b0b1b6efd2ada08fd9f352140c54a9c3670086905758adc3ec4ce",
+    "Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/PxPvdSDKPROFILE_x64.dll": "a64d533c7486a346470e119111ef98bbe2a38b0d42d22f9c80ee7aec85cb53e3",
+    "Engine/Binaries/ThirdParty/Vorbis/Win64/VS2015/libvorbis_64.dll": "0f66dcb5837e9b59c499277fd272b862043356aa9145802cf0a63e00a1bcca59",
+    "Engine/Binaries/ThirdParty/Vorbis/Win64/VS2015/libvorbisfile_64.dll": "a9d6f5538f44011c1f65d7ace64216a237636717cb0c8c59f4f89cc08dd3d24f",
+    "Engine/Binaries/ThirdParty/Windows/WinPixEventRuntime/x64/WinPixEventRuntime.dll": "0afaa35527ac034861ffa5564e5f6bd9e4d54e79132b3283cdd98e41f5584d19",
+    "Engine/Binaries/ThirdParty/Windows/XAudio2_9/x64/xaudio2_9redist.dll": "0e01f400baa09694cacfd2cfbff0d721c17b56785d2d6e29b6fdd117f70ccc1e",
+    "SurvivalGame/Binaries/Win64/OpenImageDenoise.dll": "11213c268e6c67262d48e7351e1f6c196acbb91a9a1cf059d4d758c34368f08a",
+    "SurvivalGame/Binaries/Win64/SurvivalGame.exe": "25b3736e05322bfb0817398d0471d9313c2484b9d6c168952c50f4458040ee99",
+    "SurvivalGame/Binaries/Win64/tbb12.dll": "061f3b283b3e5b24c5ac45772ee19e2f4b24cdacb3ff8ae4f815fe62836e5a45",
+    "SurvivalGame/Content/Paks/SurvivalGame-WindowsNoEditor.pak": "cfd146cdfb823f2baae79105cf8499c793ea06cd1989f58e6966259bcfda5b1a",
+    "SurvivalGame.exe": "30380bb47b61f75f14a52a038497197b923040b6fbbdd6b989bbaa6fa263977a"
+  },
+  "minimized_start_rejected_without_measurement": true,
+  "positive_foreground_and_injected_loss_pass": true,
+  "scene_cases": [
+    {
+      "case": "visual-diagnostic",
+      "screen_percentage": 100,
+      "diagnostic_screenshot": true,
+      "native_window": {
+        "schema_version": 3,
+        "focus_visibility_checked": true,
+        "focus_gate_satisfied": true,
+        "focus_lead_in_seconds": 2,
+        "start_utc": "2026-12-02T20:11:34.637Z",
+        "start_qpc_ticks": "1284590806884",
+        "qpc_frequency": 10000000,
+        "complete": true,
+        "end_qpc_ticks": "1284640970749",
+        "focus_loss_qpc_ticks": [],
+        "map": "Landscape_Map",
+        "game_mode": "/Game/Base/SurvivalCoopGameModeSetup.SurvivalCoopGameModeSetup_C",
+        "seed": 1,
+        "warmup_seconds": 20,
+        "time_of_day_hours_held": 16,
+        "camera_initial_location": "X=2330.000 Y=825.722 Z=264.990",
+        "camera_initial_rotation": "P=0.000000 Y=179.999954 R=0.000000",
+        "camera_fov_degrees": 90,
+        "camera_yaw_degrees_per_second": 3,
+        "player_input_processing_disabled": true,
+        "player_input_locked": true,
+        "player_health_held": true,
+        "screen_percentage": 100,
+        "viewport_width": 1920,
+        "viewport_height": 1080,
+        "actor_count_at_write": 219,
+        "pawn_count_at_write": 7
+      },
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 5,
+        "bad_lead_in_samples": 0,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1015,
+        "eligible": true,
+        "reasons": [],
+        "native_gate_satisfied": true,
+        "native_focus_loss_count": 0
+      },
+      "fps_measured": false
+    },
+    {
+      "case": "scale-100",
+      "screen_percentage": 100,
+      "diagnostic_screenshot": false,
+      "native_window": {
+        "schema_version": 3,
+        "focus_visibility_checked": true,
+        "focus_gate_satisfied": true,
+        "focus_lead_in_seconds": 2,
+        "start_utc": "2026-12-02T20:12:06.082Z",
+        "start_qpc_ticks": "1284905260910",
+        "qpc_frequency": 10000000,
+        "complete": true,
+        "end_qpc_ticks": "1285205262079",
+        "focus_loss_qpc_ticks": [],
+        "map": "Landscape_Map",
+        "game_mode": "/Game/Base/SurvivalCoopGameModeSetup.SurvivalCoopGameModeSetup_C",
+        "seed": 1,
+        "warmup_seconds": 20,
+        "time_of_day_hours_held": 16,
+        "camera_initial_location": "X=2330.000 Y=825.722 Z=264.990",
+        "camera_initial_rotation": "P=0.000000 Y=179.999954 R=0.000000",
+        "camera_fov_degrees": 90,
+        "camera_yaw_degrees_per_second": 3,
+        "player_input_processing_disabled": true,
+        "player_input_locked": true,
+        "player_health_held": true,
+        "screen_percentage": 100,
+        "viewport_width": 1920,
+        "viewport_height": 1080,
+        "actor_count_at_write": 219,
+        "pawn_count_at_write": 7
+      },
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 29,
+        "bad_lead_in_samples": 0,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1015,
+        "eligible": true,
+        "reasons": [],
+        "native_gate_satisfied": true,
+        "native_focus_loss_count": 0
+      },
+      "fps_measured": false,
+      "gpu": {
+        "samples": 148,
+        "elapsed_seconds": 30.0001169,
+        "scope": "coarse whole-device observations; no kernel/GPU-frame duration",
+        "utilization_percent": {
+          "mean": 34.189189189189186,
+          "min": 27.0,
+          "max": 38.0
+        },
+        "memory_used_mib": {
+          "mean": 1744.827418918919,
+          "min": 1722.375,
+          "max": 1753.406
+        },
+        "power_w": {
+          "mean": 131.14252027027027,
+          "min": 109.373,
+          "max": 143.349
+        }
+      }
+    },
+    {
+      "case": "scale-150",
+      "screen_percentage": 150,
+      "diagnostic_screenshot": false,
+      "native_window": {
+        "schema_version": 3,
+        "focus_visibility_checked": true,
+        "focus_gate_satisfied": true,
+        "focus_lead_in_seconds": 2,
+        "start_utc": "2026-12-02T20:13:02.830Z",
+        "start_qpc_ticks": "1285472733613",
+        "qpc_frequency": 10000000,
+        "complete": true,
+        "end_qpc_ticks": "1285772742555",
+        "focus_loss_qpc_ticks": [],
+        "map": "Landscape_Map",
+        "game_mode": "/Game/Base/SurvivalCoopGameModeSetup.SurvivalCoopGameModeSetup_C",
+        "seed": 1,
+        "warmup_seconds": 20,
+        "time_of_day_hours_held": 16,
+        "camera_initial_location": "X=2330.000 Y=825.722 Z=264.990",
+        "camera_initial_rotation": "P=0.000000 Y=179.999954 R=0.000000",
+        "camera_fov_degrees": 90,
+        "camera_yaw_degrees_per_second": 3,
+        "player_input_processing_disabled": true,
+        "player_input_locked": true,
+        "player_health_held": true,
+        "screen_percentage": 150,
+        "viewport_width": 1920,
+        "viewport_height": 1080,
+        "actor_count_at_write": 219,
+        "pawn_count_at_write": 7
+      },
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 30,
+        "bad_lead_in_samples": 0,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1014,
+        "eligible": true,
+        "reasons": [],
+        "native_gate_satisfied": true,
+        "native_focus_loss_count": 0
+      },
+      "fps_measured": false,
+      "gpu": {
+        "samples": 147,
+        "elapsed_seconds": 30.0008942,
+        "scope": "coarse whole-device observations; no kernel/GPU-frame duration",
+        "utilization_percent": {
+          "mean": 43.48979591836735,
+          "min": 36.0,
+          "max": 48.0
+        },
+        "memory_used_mib": {
+          "mean": 2052.0701904761904,
+          "min": 2016.656,
+          "max": 2093.438
+        },
+        "power_w": {
+          "mean": 163.08472108843537,
+          "min": 140.115,
+          "max": 173.501
+        }
+      }
+    },
+    {
+      "case": "scale-200",
+      "screen_percentage": 200,
+      "diagnostic_screenshot": false,
+      "native_window": {
+        "schema_version": 3,
+        "focus_visibility_checked": true,
+        "focus_gate_satisfied": true,
+        "focus_lead_in_seconds": 2,
+        "start_utc": "2026-12-02T20:13:58.770Z",
+        "start_qpc_ticks": "1286032135947",
+        "qpc_frequency": 10000000,
+        "complete": true,
+        "end_qpc_ticks": "1286332302618",
+        "focus_loss_qpc_ticks": [],
+        "map": "Landscape_Map",
+        "game_mode": "/Game/Base/SurvivalCoopGameModeSetup.SurvivalCoopGameModeSetup_C",
+        "seed": 1,
+        "warmup_seconds": 20,
+        "time_of_day_hours_held": 16,
+        "camera_initial_location": "X=2330.000 Y=825.722 Z=264.990",
+        "camera_initial_rotation": "P=0.000000 Y=179.999954 R=0.000000",
+        "camera_fov_degrees": 90,
+        "camera_yaw_degrees_per_second": 3,
+        "player_input_processing_disabled": true,
+        "player_input_locked": true,
+        "player_health_held": true,
+        "screen_percentage": 200,
+        "viewport_width": 1920,
+        "viewport_height": 1080,
+        "actor_count_at_write": 219,
+        "pawn_count_at_write": 7
+      },
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 29,
+        "bad_lead_in_samples": 0,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1016,
+        "eligible": true,
+        "reasons": [],
+        "native_gate_satisfied": true,
+        "native_focus_loss_count": 0
+      },
+      "fps_measured": false,
+      "gpu": {
+        "samples": 148,
+        "elapsed_seconds": 30.0166671,
+        "scope": "coarse whole-device observations; no kernel/GPU-frame duration",
+        "utilization_percent": {
+          "mean": 56.83108108108108,
+          "min": 49.0,
+          "max": 61.0
+        },
+        "memory_used_mib": {
+          "mean": 2422.5019324324326,
+          "min": 2344.25,
+          "max": 2445.531
+        },
+        "power_w": {
+          "mean": 196.07791216216216,
+          "min": 174.563,
+          "max": 210.255
+        }
+      }
+    }
+  ],
+  "startup_log_audit": [
+    {
+      "case": "visual-diagnostic",
+      "error_log_entries": 0,
+      "navcollision_errors": 0,
+      "duplicate_axis_mapping_warnings": 0
+    },
+    {
+      "case": "scale-100",
+      "error_log_entries": 0,
+      "navcollision_errors": 0,
+      "duplicate_axis_mapping_warnings": 0
+    },
+    {
+      "case": "scale-150",
+      "error_log_entries": 0,
+      "navcollision_errors": 0,
+      "duplicate_axis_mapping_warnings": 0
+    },
+    {
+      "case": "scale-200",
+      "error_log_entries": 0,
+      "navcollision_errors": 0,
+      "duplicate_axis_mapping_warnings": 0
+    }
+  ],
+  "repair": {
+    "kind": "retain-existing-foliage-navigation-in-client-cook",
+    "script_sha256": "719e9deacc6150818637e0d9e77cf3f2c95f70ef08db0c7f47afb737cf025ca6",
+    "assets": [
+      {
+        "asset": "/Game/Environment/Foliage/HillTree_Tall_02/HillTree_Tall_02",
+        "before_sha256": "78d793e2beac82a46b55734532ccc486dd7d9efa7bf22190f02452ebc5dfafba",
+        "create_on_client_before": false,
+        "gather_convex_geometry": false,
+        "after_sha256": "318c01e32c55f221c7b2725a261e331acdab96de814c6542bc98870f881bce54",
+        "create_on_client_after": true,
+        "saved": true
+      },
+      {
+        "asset": "/Game/Environment/Foliage/HillTree_01/HillTree_02",
+        "before_sha256": "b6ed3a54c9a503dc60ebae123fca3f6b8b81c4cebc985c40b2e3c04d36898b4f",
+        "create_on_client_before": false,
+        "gather_convex_geometry": false,
+        "after_sha256": "731b329e65899ec8f9596d7f0838c2ac1646040a66ccbb6324da63d9efb85f53",
+        "create_on_client_after": true,
+        "saved": true
+      },
+      {
+        "asset": "/Game/Environment/Foliage/HillTreeBush_01/SM_HillTree_Bush_002",
+        "before_sha256": "de3508e49c7aff3da52682c978323a674237310cf06d1ae5904a9b9cace94360",
+        "create_on_client_before": false,
+        "gather_convex_geometry": false,
+        "after_sha256": "a94aff7eab87992d7004398dcd600a35dfe5809af4201a1f6d6b701d7c5a6648",
+        "create_on_client_after": true,
+        "saved": true
+      },
+      {
+        "asset": "/Game/Environment/Foliage/HillTreeBush_01/SM_HillTree_Bush_001",
+        "before_sha256": "a8325c2918f7a3c955986402e96eaaaf3b7bca87666b307223d35779eef9d71a",
+        "create_on_client_before": false,
+        "gather_convex_geometry": false,
+        "after_sha256": "7f790efa834302d0494075efb291faefad79b11ea7ab5aa1f7968f9d27c3b0e0",
+        "create_on_client_after": true,
+        "saved": true
+      }
+    ]
+  },
+  "source_evidence_sha256": {
+    "focus-v7-negative-01/status.json": "3b65430b34e90f5a606bcf7d643baddcac7f511dc7fd9753d4adcfd26ceaa043",
+    "focus-positive-03/status.json": "91691f0458c1dd11b5aba37651d6102d14d90ea8cfc197eea8007407790e3490",
+    "scene-03/status.json": "8bd8901e19f08145f9408a7cfd73d21db3ee7263dd2523470eff9b3a2a1dad07",
+    "navigation-client-repair-02/status.json": "4288e0cdc3e0eeff2ff3e0fe07218f98c462a2b75ff3999866e3c328284ed782",
+    "navigation-client-cook-build-01/status.json": "6aed9403b91b6d69465bcc422f0710d249df98725c1a3d81ab77e00b1c32e62b"
+  },
+  "limits": [
+    "Focus is checked at game ticks and independent observations; it does not prove continuous visibility between samples.",
+    "NVML is coarse whole-device telemetry, not pure renderer GPU time, energy attributable to the game, or presentation FPS.",
+    "Inherited SetReplicates/plugin-version warnings remain; zero logged errors is not proof of all gameplay correctness.",
+    "The private screenshot was visually reviewed; it is excluded because it contains the host identifier and licensed game content."
+  ],
+  "fps_measured": false,
+  "renderer_controlled_diffusion_admission": false,
+  "paper_ready": false
+}

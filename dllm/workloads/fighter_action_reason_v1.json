@@ -1,0 +1,13 @@
+{
+  "contract": "fighter-action-reason-v1",
+  "policy": "Benchmark policy: if health is at most 25, choose retreat. Otherwise, if enemy distance is at most 3 meters, choose attack. Otherwise choose dodge.",
+  "scope": "Explicit policy-compliance benchmark, not live-game optimality. Natural termination and a complete explanation are required; explanation semantics need separate review.",
+  "cases": [
+    {"id":"healthy-near","state":{"health":60,"enemy_health":40,"distance_m":2},"expected_action":"attack"},
+    {"id":"low-health-near","state":{"health":20,"enemy_health":80,"distance_m":1},"expected_action":"retreat"},
+    {"id":"healthy-far","state":{"health":80,"enemy_health":50,"distance_m":8},"expected_action":"dodge"},
+    {"id":"health-boundary","state":{"health":25,"enemy_health":20,"distance_m":2},"expected_action":"retreat"},
+    {"id":"range-boundary","state":{"health":26,"enemy_health":50,"distance_m":3},"expected_action":"attack"},
+    {"id":"outside-range","state":{"health":70,"enemy_health":50,"distance_m":4},"expected_action":"dodge"}
+  ]
+}

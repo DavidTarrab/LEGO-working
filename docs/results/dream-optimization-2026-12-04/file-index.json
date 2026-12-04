@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "scope": "Byte-preserved numeric/case exports and frozen synthetic inputs; publication figures use the deterministic public plotter with SVG line padding removed. Raw private logs/weights remain unpublished. This index excludes its own bytes.",
+  "primary_settings_sha256": "4fb779d0956fd0cc08b076744bf63e5bf1de1321624f7a1980fe2847abfc9d0d",
+  "final_study_sha256": "0bf1cb2b3f7dbdb72f3c9642d03b311dc3627f2586b3ba5d1dcb94ab543f15e0",
+  "plotter_sha256": "a59cef6bcf9546ce0e8896da4291db0642cef991716675cc8c199f520fec4034",
+  "files": {
+    "activation.json": {
+      "sha256": "53e4e97397703d6fa7abe93e7accc5efb5c3dffe649c8423fca4c43b24cbe716",
+      "bytes": 1063
+    },
+    "blind-cases.json": {
+      "sha256": "1714d4da750bc7d38a321acfd89a312d2b64013247a92d4a2d059e4b9ad528a3",
+      "bytes": 477606
+    },
+    "blind-workload.json": {
+      "sha256": "42561411aa1b90fc24d6935700d70e4de1dba37353e9a4c3b08223dba99690db",
+      "bytes": 19346
+    },
+    "calibration-workload.json": {
+      "sha256": "2245502d06396c1a679e3d83b1db83ef07cf7e29888444d172a441d7bf60eed1",
+      "bytes": 4356
+    },
+    "client-origin-amendment.json": {
+      "sha256": "b5a24fc3875b5805891bcf2521f85f5e1025c91f91798e4d4e4ebead63bece58",
+      "bytes": 1268
+    },
+    "client-origin-comparison.json": {
+      "sha256": "38469e4ab502dcd9fc21757e1eeaa7c4da04bbc4d9a4e99f631015de962ea3e5",
+      "bytes": 3888
+    },
+    "deployment-acceptance.json": {
+      "sha256": "a9806991032305bcf58d60d916f9a55215a3cecc11201f3f603a454cdbadf903",
+      "bytes": 701
+    },
+    "development-workload.json": {
+      "sha256": "5eb4a2785285d141a51d68f7b9c5d897a2632338b7f178da95a833304dc9cdc0",
+      "bytes": 11668
+    },
+    "dream-fixed-pass-performance.png": {
+      "sha256": "cd123acdd9bfb70b8ddcf5387177e7095c0efc1c375f82f56f09ace559aadb41",
+      "bytes": 81629
+    },
+    "dream-fixed-pass-performance.svg": {
+      "sha256": "6d457803a1c3dff9b84a8f7250148fba47b11df2aa1d280b2f5c2be7ce326478",
+      "bytes": 38406
+    },
+    "dream-fixed-pass-throughput-quality.png": {
+      "sha256": "a7ed9dd4ca6349565c0cc7713b72f5ce6f728855a098d87fb4b71bd2d25cd9e8",
+      "bytes": 85268
+    },
+    "dream-fixed-pass-throughput-quality.svg": {
+      "sha256": "5b67d26caeda1b5c127027653a1c297fa603083198eba93c0ef783dee7c6cceb",
+      "bytes": 24459
+    },
+    "dream-optimization.json": {
+      "sha256": "40598556eb044f32759dd49d5dd903d0948c0beac55676b9b7b8d0970b48d693",
+      "bytes": 125582
+    },
+    "independent-audit.json": {
+      "sha256": "1abbb4841f10c0545e154791c6850f4d5db0739e5a01a002d48d6ae9d194906a",
+      "bytes": 1628
+    },
+    "ordinary-rounds.csv": {
+      "sha256": "cfb188ede89759dc6a57a73741a8b720395bfe5f3f5e065c8b68904c26f2dacb",
+      "bytes": 5784
+    },
+    "selection.json": {
+      "sha256": "192478d6ea33873a9a059b212b6817726be5fb3ecf25258bdbd7508993161bed",
+      "bytes": 2208
+    },
+    "serve-smoke-config.json": {
+      "sha256": "1e39d27e32799fbb11d6d8244bf5fc18c8b5a3d6f108a331bb215e24ad5f00fe",
+      "bytes": 9201
+    },
+    "serve-smoke-status.json": {
+      "sha256": "967ec304458360d6bf35c55de1bd5bd671ed452ca9d10789d9e4b0036a44cde4",
+      "bytes": 134
+    }
+  }
+}

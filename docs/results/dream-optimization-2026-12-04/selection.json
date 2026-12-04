@@ -1,0 +1,38 @@
+﻿{
+    "selected":  {
+                     "positions":  32,
+                     "steps":  32
+                 },
+    "supported_steps":  [
+                            4,
+                            8,
+                            16,
+                            32
+                        ],
+    "step_budget_policy":  "scheduler-selected-before-request",
+    "pass_count_optimized":  false,
+    "reference_pass_count":  32,
+    "blind_evaluated":  false,
+    "paper_ready":  false,
+    "reason":  "User clarified passes are a scheduling knob and positions static. Use32-position canvas candidate from existing development evidence, retain32passes for equal-pass position/backend comparison. Earlier32/16 joint optimum remains historical, not the new fixed default.",
+    "frozen_utc":  "2026-12-04T16:44:40.293674+00:00",
+    "historical_joint_selection_sha256":  "19350aff0e7115c195ba242593899cdf784a35ab22744ddf06c92aa9639a3643",
+    "development_at_reference_pass_count":  {
+                                                "canvas32_contract_complete":  54,
+                                                "canvas32_valid":  47,
+                                                "canvas64_contract_complete":  50,
+                                                "canvas64_valid":  42,
+                                                "states":  54
+                                            },
+    "qualification_only_pass_budgets":  [
+                                            4,
+                                            8,
+                                            16,
+                                            32
+                                        ],
+    "compact_worker_sha256":  "b036cd20c64a4ca17dc8c9ae8cf802e80da073af8810d87b74f4e95c9935f255",
+    "qualification_sha256":  "03f54cd46971ec17025d2ceeebe73f36015d4248cfe91cc5fd07368d5d078c3f",
+    "budget_selection_sha256":  "6c4d0feff7e49e546cdcf3454674c516f62eafbb67b0ea0ec3221b29fcff6578",
+    "deployment_rule_sha256":  "a9806991032305bcf58d60d916f9a55215a3cecc11201f3f603a454cdbadf903",
+    "step_qualification_sha256":  "be95b3d4327e772994b15eaa9b7136c03471c31adff7f657ea45b3c713d97311"
+}

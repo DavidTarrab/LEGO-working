@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "pair": "dream-qwen-dense-7b-v1",
+  "purpose": "Primary dense AR/diffusion pair for single-GPU game scheduling",
+  "upstream_commit": "0a1ef309cdbb9f2024f58a38fb4c42352c5db569",
+  "quantization": "Q4_K_M",
+  "imatrix": false,
+  "context": 512,
+  "threads": 8,
+  "ar": {
+    "model_id": "Qwen/Qwen2.5-7B-Instruct",
+    "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "architecture": "qwen2",
+    "max_output_tokens": 64,
+    "flash_attention": "on",
+    "cross_request_cache": false,
+    "within_request_kv_cache": true
+  },
+  "diffusion": {
+    "model_id": "Dream-org/Dream-v0-Instruct-7B",
+    "revision": "05334cb9faaf763692dcf9d8737c642be2b2a6ae",
+    "architecture": "dream",
+    "profile": "dream",
+    "positions": 32,
+    "steps": 32,
+    "sampler": "maskgit_plus",
+    "temperature": 0,
+    "eps": 0.001,
+    "logit_shift": 1,
+    "flash_attention": "on",
+    "logits_mode": "masked",
+    "confidence_backend": "cuda-f64",
+    "supported_steps": [4, 8, 16, 32],
+    "step_budget_policy": "scheduler-selected-before-request",
+    "cross_request_cache": false,
+    "budget_status": "Static 32-position canvas; 32-pass reference/default, with qualified pass budgets chosen before requests. Pass count is a scheduling knob. Separate 95% paper quality target remains unmet."
+  },
+  "paper_ready": false,
+  "historical_pair": "Llama-3.1-8B-Instruct / LLaDA-MoE-7B-A1B-Instruct; retained as historical evidence, not the primary pair"
+}

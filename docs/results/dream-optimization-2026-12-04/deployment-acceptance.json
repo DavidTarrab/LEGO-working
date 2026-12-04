@@ -1,0 +1,6 @@
+{
+  "frozen_utc": "2026-12-04T04:56:18.263205+00:00",
+  "blind_outputs_unqueried": true,
+  "rule": "Activate a selected new budget only after exact numerical/control gates, independent audit and complete timings. On the single blind evaluation require all96 natural EOS and finished ACTION/REASON structure, with valid and contract-complete counts no worse than frozen64/32 reference. Failure rejects deployment; do not retune on these blind outputs. Keep the95% paper target separate.",
+  "notes": "Structural finish is a two-line ending-period check, not a general English grammar judge. Original format evaluator also requires a prescribed reason string; distinguish that from truncation."
+}

@@ -1,0 +1,70 @@
+{
+  "kind": "native-minimized-start-rejection-not-performance",
+  "schema_version": 1,
+  "raw_run": "survival-20261201/focus-native-negative-02",
+  "success": true,
+  "game_archive": "packaged-survival-20261201-v4",
+  "game_sha256": "12eb8e77844ce2baef5f047a1fb09db6f4564aa3f54bd5eee78df3e682951cda",
+  "source": {
+    "git_revision": "cea5c3ae377c0584b3a86f00e1ee76edb2d84efe",
+    "dirty": false,
+    "source_sha256": {
+      "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+      "dllm_server.py": "74916a8e8f705cc5b4fc1e1591286866422bccfddeae9b84f40bd96891a5030f",
+      "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+      "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+      "measure_http.py": "000e6b05291def1b736dd7f146ed29410413c68a36a854423fce8b4c560fde55",
+      "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+      "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+      "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+      "response_contract.py": "0a30b2848991132bebf1a06a03e04c0369300f8f3c057f7ccd52a606a3c7d556",
+      "run_validation_batch.py": "8f6e577dd555e26e3031587d597e9f77a263577256035929df82004770b1c6a7",
+      "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+      "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+      "summarize_game_capture.py": "808f56e38b7d51f051822bebbeff3c280f7b65590447d497adbbd1c1d89d93fe",
+      "summarize_profile.py": "675184ac6938fd63e503e6dee58e0a4db6629c3afca83b178ec788f668126abf",
+      "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+      "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+      "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+      "test_request_plan.py": "9ce4a3429b093c5466b7a2388215a9e7f4b085f8fa11032e4cc060ff461f6065",
+      "test_response_contract.py": "8ef8268bf94c417320071181086b2f74dc61b48102eaf106ef92634e65f6efee",
+      "test_runtime.py": "c1629cfecc6a3133d6997c713e8555ec49f9c01fcba13360bed547f8b9f3441a",
+      "test_summary.py": "59a371caa3dc1a030a2d1091c06cc93357453fc61c09298a0110032139766d18",
+      "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+    }
+  },
+  "upstream_revision": "3532ed5dd0720d8c9f0f7751b0f5cd4d81e4ecd6",
+  "capture_source_sha256": {
+    "LegoBenchmark.uplugin": "04EFF632D851D636EE1CD6DE0DDA490D08CCBC0A4EC6A11692146671DF61D893",
+    "Source\\LegoBenchmark\\Public\\LegoCaptureSubsystem.h": "041F4483987601489A428F64A687132097A84335FB3D66AD5FA81B759599AA07",
+    "Source\\LegoBenchmark\\Private\\LegoCaptureSubsystem.cpp": "1538C6608E599D58F3F5422148A0182BF7BB4FD5662D692642439B7706FA1B5D",
+    "Source\\LegoBenchmark\\LegoBenchmark.Build.cs": "79C449C443FD78985CA756FE29C51A5590930AE9D2ACC96FD133D93B1F3C2090"
+  },
+  "frozen_clock_source_sha256": "6370848F965C96B16B0437164A103C937AA1B33102E0ADB2C7DF98FA66E67362",
+  "expected_exit_code": 0,
+  "actual_exit_code": 0,
+  "measurement_absent": true,
+  "readiness": {
+    "state": "failed-focus-timeout",
+    "requires_stable_foreground": true,
+    "focus_lead_in_seconds": 2
+  },
+  "minimized_observations": 159,
+  "observed_waiting_minimized": true,
+  "raw_file_sha256": {
+    "status.json": "1d64580c55844058d90b65dc6f6a18e7ef91b42ba4206c03c97dfe20839401f0",
+    "config.json": "e0ac713ddd651238696f70033e001ef2ee823ae0e31fb159369eb7116c008cf2",
+    "observations.json": "881341e280de628dc30f655ba3f89c5d5bed5206531a13fb2f64651a8b6a6a58",
+    "game.log": "90fb8ef5e59985a8db4b98b63a8c876eb4134dfec33b61a8b9b999ec825cb60e"
+  },
+  "previous_failure": {
+    "raw_run": "survival-20261201/focus-native-negative-01",
+    "archive": "packaged-survival-20261201-v3",
+    "exit_code": 3,
+    "reason": "Access violation during capture camera view-target assignment before measurement; dump and logs preserved."
+  },
+  "limitations": [
+    "One live negative test only; no positive foreground/load/frame/admission result.",
+    "Runtime still reports foliage navigation-collision and duplicate gamepad-axis configuration errors."
+  ]
+}

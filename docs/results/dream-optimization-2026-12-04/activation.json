@@ -1,0 +1,20 @@
+﻿{
+    "study_sha256":  "0bf1cb2b3f7dbdb72f3c9642d03b311dc3627f2586b3ba5d1dcb94ab543f15e0",
+    "positions":  32,
+    "serve_smoke_script_sha256":  "63e421d301acd4afbe4b2b151b9fcaee1281fa7e7c887327544afbb9317590ce",
+    "confidence_backend":  "cuda-f64",
+    "default_steps":  32,
+    "serve_smoke_status_sha256":  "967ec304458360d6bf35c55de1bd5bd671ed452ca9d10789d9e4b0036a44cde4",
+    "audit_sha256":  "1abbb4841f10c0545e154791c6850f4d5db0739e5a01a002d48d6ae9d194906a",
+    "success":  true,
+    "previous_manifest_sha256":  "ad14769d3349d0b67674a65a5e61cd811ae5039e4ac1d2ed791de6a864a923cd",
+    "supported_steps":  [
+                            4,
+                            8,
+                            16,
+                            32
+                        ],
+    "scope":  "Qualified static-canvas native default plus actual Dream/Qwen serve-context smoke; no new game or renderer admission result",
+    "active_manifest_sha256":  "69438d1a91b26dfb40461f532edd04f308eb66b63f3f5cdfec586af7b80bd219",
+    "paper_ready":  false
+}

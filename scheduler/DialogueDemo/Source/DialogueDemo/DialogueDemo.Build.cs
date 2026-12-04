@@ -21,7 +21,7 @@ public class DialogueDemo : ModuleRules
 			"LegoUpstreamModel"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "ApplicationCore" });
 
 		bEnableUndefinedIdentifierWarnings = false;
 

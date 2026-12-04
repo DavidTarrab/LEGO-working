@@ -67,11 +67,14 @@ function chooseLlm(root) {
 export function loadLlm(dir, warnings) {
   const config = readJson(path.join(dir, 'config.json'), true) || {};
   const integrated = config.timing_source === 'integrated-host-wall';
+  const diffusion = config.timing_source === 'diffusion-host-wall-v1';
   const recorded = readJson(path.join(dir, 'summary.json'), true);
   const raw = readCsv(path.join(dir, 'llm.csv'));
+  const responseFlag = value => /^(true|1)$/i.test(value??'') ? true : /^(false|0)$/i.test(value??'') ? false : null;
   const rows = raw.map(r => ({ utc: Date.parse(r.start_utc), latency: number(r.latency_ms), deadline: number(r.deadline_ms),
     prompt: number(r.prompt_ms), decode: number(r.decode_ms), tokens: number(r.generated_tokens), promptTokens: number(r.prompt_tokens),
-    decodeRate: number(r.decode_tokens_per_second), service: number(r.service_ms), admissionWait: number(r.admission_wait_ms), lateness: number(r.arrival_lateness_ms) }))
+    decodeRate: number(r.decode_tokens_per_second), service: number(r.service_ms), admissionWait: number(r.admission_wait_ms), lateness: number(r.arrival_lateness_ms),
+    responseValid: responseFlag(r.response_valid), responseComplete:responseFlag(r.response_complete) }))
     .filter(r => finite(r.utc) && finite(r.latency) && r.latency >= 0).sort((a, b) => a.utc - b.utc);
   if (!rows.length) throw new Error(`No valid inference rows: ${dir}`);
   if (rows.length !== raw.length) warnings.push(`${dir}: rejected ${raw.length - rows.length} rows with invalid timestamps or latency.`);
@@ -83,8 +86,18 @@ export function loadLlm(dir, warnings) {
   if (recorded && !useRecorded) warnings.push(`${dir}: summary count/duration does not match valid CSV rows; throughput derived from first request to last completion.`);
   if (!recorded) warnings.push(`${dir}: summary.json absent; throughput excludes initial/final idle pacing.`);
   const duration = useRecorded ? recordedSeconds : observedSeconds;
+  const contract = config.workload_contract;
+  if (contract && (!useRecorded || rows.some(r=>r.responseValid===null))) throw new Error('Contract-scored run requires complete response flags and matching summary.');
+  const validResponses = contract ? rows.filter(r=>r.responseValid).length : null;
+  const validOnTime = contract ? rows.filter(r=>r.responseValid&&finite(r.deadline)&&r.latency<=r.deadline).length : null;
+  const completeAvailable=contract&&rows.every(r=>r.responseComplete!==null);
+  const completeResponses=completeAvailable?rows.filter(r=>r.responseComplete).length:null;
+  const completeOnTime=completeAvailable?rows.filter(r=>r.responseComplete&&finite(r.deadline)&&r.latency<=r.deadline).length:null;
+  if (contract && (validResponses!==recorded.valid_responses || rows.length-validResponses!==recorded.invalid_responses)) throw new Error('Response validity summary differs from CSV evidence.');
+  if(completeAvailable&&completeResponses!==recorded.complete_responses)throw new Error('Complete-response summary differs from CSV evidence.');
   if (recorded?.success === false) warnings.push(`${dir}: run reports failure/cancellation: ${recorded.error || 'no error text'}. Results are incomplete.`);
   if (integrated) warnings.push('Integrated prompt/decode durations are host wall time including admission waits. They are not pure GPU timings or directly comparable to llama-server timings.');
+  if (diffusion) warnings.push('Diffusion timings are tokenization and whole-canvas generation wall time, including cooperative waits. They are not autoregressive prefill/decode or measured GPU times. Actual output counts exclude EOS and special tokens.');
   const deadlineRows = rows.filter(r => finite(r.deadline) && r.deadline > 0);
   const missed = deadlineRows.filter(r => r.latency > r.deadline).length;
   if (deadlineRows.length !== rows.length) warnings.push(`${dir}: some requests have no valid deadline; miss rate uses only requests with deadlines.`);
@@ -93,21 +106,32 @@ export function loadLlm(dir, warnings) {
   const metrics = {
     actions: rows.length, elapsed_seconds: duration, throughput_source: useRecorded ? 'summary.json elapsed_seconds' : 'first request to last completion',
     achieved_apm: 60 * rows.length / duration, requested_apm: number(config.requested_apm),
+    workload_contract: contract??null, valid_responses:validResponses,
+    complete_responses:completeResponses,complete_response_apm:completeAvailable?60*completeResponses/duration:null,
+    complete_on_time_apm:completeAvailable?60*completeOnTime/duration:null,
+    invalid_responses:contract?rows.length-validResponses:null,
+    valid_response_apm:contract?60*validResponses/duration:null,
+    valid_on_time_apm:contract?60*validOnTime/duration:null,
+    valid_on_time_offered_fraction:contract&&recorded.offered_arrivals>0?validOnTime/recorded.offered_arrivals:null,
     skipped_arrivals: useRecorded ? (recorded.skipped_arrivals ?? null) : null,
     deadline_evaluable_actions: deadlineRows.length, deadline_misses: missed,
     deadline_miss_percent: deadlineRows.length ? 100 * missed / deadlineRows.length : null,
-    latency_ms: stats(rows.map(r => r.latency)), prompt_ms: stats(rows.map(r => r.prompt)), decode_ms: stats(rows.map(r => r.decode)),
+    latency_ms: stats(rows.map(r => r.latency)), prompt_ms: stats(diffusion ? [] : rows.map(r => r.prompt)), decode_ms: stats(diffusion ? [] : rows.map(r => r.decode)),
+    generation_wall_ms: stats(diffusion ? rows.map(r => r.decode) : []), tokenization_ms: stats(diffusion ? rows.map(r => r.prompt) : []),
     timing_source: config.timing_source || 'server-reported', latency_origin: config.latency_origin || 'request-start',
     service_ms: stats(rows.map(r => r.service)), admission_wait_ms: stats(rows.map(r => r.admissionWait)), arrival_lateness_ms: stats(rows.map(r => r.lateness)),
     generated_tokens: stats(rows.map(r => r.tokens)), prompt_tokens: stats(rows.map(r => r.promptTokens)),
-    decode_tokens_per_second: stats(rows.map(r => r.decodeRate)),
-    weighted_decode_tokens_per_second: reportedRateRows.length ? sum(reportedRateRows.map(r => r.decodeRate * r.decode)) / sum(reportedRateRows.map(r => r.decode)) : null,
-    generated_tokens_per_decode_second: decodeRows.length ? 1000 * sum(decodeRows.map(r => integrated ? Math.max(0,r.tokens-1) : r.tokens)) / sum(decodeRows.map(r => r.decode)) : null,
+    decode_tokens_per_second: stats(diffusion ? [] : rows.map(r => r.decodeRate)),
+    weighted_decode_tokens_per_second: !diffusion && reportedRateRows.length ? sum(reportedRateRows.map(r => r.decodeRate * r.decode)) / sum(reportedRateRows.map(r => r.decode)) : null,
+    generated_tokens_per_decode_second: !diffusion && decodeRows.length ? 1000 * sum(decodeRows.map(r => integrated ? Math.max(0,r.tokens-1) : r.tokens)) / sum(decodeRows.map(r => r.decode)) : null,
+    output_tokens_per_generation_second: diffusion && decodeRows.length ? 1000 * sum(decodeRows.map(r => r.tokens)) / sum(decodeRows.map(r => r.decode)) : null,
+    offered_arrivals: useRecorded ? recorded.offered_arrivals ?? null : null,
+    on_time_offered_fraction: useRecorded ? recorded.on_time_offered_fraction ?? null : null,
     http_and_other_overhead_ms: integrated ? null : stats(rows.map(r => r.latency - r.prompt - r.decode)),
     unaccounted_host_time_ms: stats(rows.map(r => r.latency - r.prompt - r.decode)),
     first_request_utc: new Date(start).toISOString(), last_completion_utc: new Date(start + observedSeconds * 1000).toISOString()
   };
-  return { dir, config, recorded, integrated, rows, start, metrics };
+  return { dir, config, recorded, integrated, diffusion, rows, start, metrics };
 }
 export function loadFrames(file, options, warnings) {
   if (!fs.existsSync(file)) { warnings.push(`No frame CSV found at ${file}; frame charts/comparisons omitted.`); return null; }
@@ -258,16 +282,17 @@ export function analyze(options) {
   if (fs.existsSync(utrace)) warnings.push('game.utrace is inventoried but not decoded. Open it in Unreal Insights for CPU/RHI/GPU event tracks; frame intervals here come from frames.csv.');
   const comparison = [];
   if (baseline) {
-    const mismatches = ['prompt', 'tokens', 'requested_apm', 'cache_prompt', 'parallel_requests', 'timing_source', 'latency_origin', 'upstream_commit', 'checkpoint_nodes', 'warmup_actions', 'context_tokens', 'model'].filter(k => JSON.stringify(llm.config[k]) !== JSON.stringify(baseline.config[k]));
+    const mismatches = ['prompt', 'prompt_format', 'workload_sha256', 'workload_contract', 'response_evaluator_version', 'request_plan', 'tokens', 'requested_apm', 'cache_prompt', 'parallel_requests', 'timing_source', 'latency_origin', 'upstream_commit', 'checkpoint_nodes', 'warmup_actions', 'context_tokens', 'model', 'model_revision', 'quantization', 'backend_variant', 'diffusion_steps', 'skip_layers', 'request'].filter(k => JSON.stringify(llm.config[k]) !== JSON.stringify(baseline.config[k]));
     if (mismatches.length) warnings.push(`LLM baseline settings differ: ${mismatches.join(', ')}. Comparisons are not controlled.`);
-    warnings.push(experiment ? 'Inspect experiment.json and baseline metadata for matching scene, model, graphics settings and launch conditions. Window focus is not monitored.' : 'Model identity, server launch settings, game scene, focus and graphics settings are not recorded by the CSVs; verify they match before interpreting baseline changes.');
+    warnings.push(experiment ? 'Inspect experiment.json and baseline metadata for matching scene, model, graphics settings and launch conditions. ' + (fs.existsSync(path.join(run, 'focus.csv')) ? 'Foreground samples are recorded; inspect measurement and lead-in eligibility. Sampling does not prove continuous visibility.' : 'Window focus is not monitored.') : 'Model identity, server launch settings, game scene, focus and graphics settings are not recorded by the CSVs; verify they match before interpreting baseline changes.');
     for (const q of ['p50', 'p95', 'p99']) comparison.push(compareMetric(`LLM latency ${q}`, llm.metrics.latency_ms[q], baseline.metrics.latency_ms[q], 'ms'));
     comparison.push(compareMetric('Achieved action rate', llm.metrics.achieved_apm, baseline.metrics.achieved_apm, 'APM', false));
-    comparison.push(compareMetric('Weighted decode rate', llm.metrics.weighted_decode_tokens_per_second, baseline.metrics.weighted_decode_tokens_per_second, 'tokens/s', false));
+    if (!llm.diffusion && !baseline.diffusion) comparison.push(compareMetric('Weighted decode rate', llm.metrics.weighted_decode_tokens_per_second, baseline.metrics.weighted_decode_tokens_per_second, 'tokens/s', false));
   }
   if (frames && frameBaseline) for (const q of ['p50', 'p95', 'p99']) comparison.push(compareMetric(`Frame interval ${q}`, frames.metrics.interval_ms[q], frameBaseline.metrics.interval_ms[q], 'ms'));
   const findings = [];
   findings.push(`${llm.metrics.actions} actions completed at ${fmt(llm.metrics.achieved_apm)} APM (requested ${fmt(llm.metrics.requested_apm)}); ${fmt(llm.metrics.skipped_arrivals, 0)} skipped arrivals.`);
+  if(llm.metrics.workload_contract) findings.push(`${llm.metrics.valid_responses}/${llm.metrics.actions} naturally terminated responses meet the declared format/policy contract. Valid on-time rate: ${fmt(llm.metrics.valid_on_time_apm)} APM. Explanation semantics and gameplay optimality are separate evaluations.`);
   findings.push(`LLM end-to-end latency: p50 ${fmt(llm.metrics.latency_ms.p50)} ms, p95 ${fmt(llm.metrics.latency_ms.p95)} ms, p99 ${fmt(llm.metrics.latency_ms.p99)} ms. Deadline misses: ${llm.metrics.deadline_misses}/${llm.metrics.deadline_evaluable_actions} (${fmt(llm.metrics.deadline_miss_percent)}%).`);
   if (llm.integrated) findings.push(`Host service time p95 ${fmt(llm.metrics.service_ms.p95)} ms; admission wait p95 ${fmt(llm.metrics.admission_wait_ms.p95)} ms. Admission waits are included in prompt/decode times.`);
   const chunksFile = path.join(llm.dir,'chunks.csv');
@@ -296,7 +321,7 @@ export function analyze(options) {
       utrace_present: fs.existsSync(utrace), gpu_utc_offset: options.gpuUtcOffset || 'host local timezone', experiment, shared_measurement_window: sharedWindow },
     methodology: { percentile: 'nearest rank: sorted[ceil(p*n)-1]', frame_measure: 'MsBetweenPresents: application presentation intervals, not pure GPU render time',
       frame_time_origin: frames?.window?.alignment ? 'game measurement start (QPC window)' : 'first valid selected present', llm_gpu_time_origin: 'first LLM request UTC',
-      frame_budget_ms: 1000 / options.fps, decode_rate: llm.integrated ? 'Host decode rate weighted by decode wall duration, including admission waits. The first output token comes from prefill; decode token count is max(0, generated_tokens - 1).' : 'server-reported decode rate weighted by decode duration; generated_tokens_per_decode_second separately divides output token counts by decode duration (token accounting may differ)',
+      frame_budget_ms: 1000 / options.fps, decode_rate: llm.diffusion ? 'Not applicable: diffusion repeatedly evaluates a canvas; use output_tokens_per_generation_second and end-to-end latency.' : llm.integrated ? 'Host decode rate weighted by decode wall duration, including admission waits. The first output token comes from prefill; decode token count is max(0, generated_tokens - 1).' : 'server-reported decode rate weighted by decode duration; generated_tokens_per_decode_second separately divides output token counts by decode duration (token accounting may differ)',
       chart_reduction: 'temporal bucket first/min/max/last; statistics always use all valid rows' },
     llm: llm.metrics, frames: frames?.metrics ?? null, gpu: gpu?.metrics ?? null, chunks:chunkMetrics,
     baselines: { llm: baseline?.metrics ?? null, frames: frameBaseline?.metrics ?? null }, comparison, findings, warnings };
@@ -323,8 +348,8 @@ export function writeReport(data, output) {
     [series('Concurrent', llm.rows, r => r.t, r => r.latency), series('Request deadline', llm.rows, r => r.t, r => r.deadline)]);
   chart('llm-cdf', 'Inference latency distribution', 'End-to-end latency (ms)', 'Cumulative percent',
     [cdf('Concurrent', llm.rows.map(r => r.latency)), ...(baseline ? [cdf('LLM only', baseline.rows.map(r => r.latency))] : [])], [], true);
-  chart('llm-components', llm.integrated ? 'Host prompt and decode times' : 'Server prompt and decode times', 'Seconds from first LLM request', llm.integrated ? 'Host duration (ms)' : 'Server duration (ms)',
-    [series('Prompt', llm.rows, r => r.t, r => r.prompt), series('Decode', llm.rows, r => r.t, r => r.decode)], [], false,
+  chart('llm-components', llm.diffusion ? 'Tokenization and diffusion generation' : llm.integrated ? 'Host prompt and decode times' : 'Server prompt and decode times', 'Seconds from first LLM request', llm.integrated || llm.diffusion ? 'Host duration (ms)' : 'Server duration (ms)',
+    [series(llm.diffusion ? 'Tokenization' : 'Prompt', llm.rows, r => r.t, r => r.prompt), series(llm.diffusion ? 'Generation' : 'Decode', llm.rows, r => r.t, r => r.decode)], [], false,
     llm.integrated ? 'Host durations include admission waits and synchronization. Neither component is a pure GPU kernel measurement.' : 'Server timings exclude HTTP and other request overhead; neither component is a pure GPU kernel measurement.');
   if (llm.integrated) chart('admission-wait','Inference admission waits','Seconds from measurement start','Wait (ms)',[series('Admission wait',llm.rows,r=>r.t,r=>r.admissionWait)]);
   if (chunkRows?.length) chart('inference-chunks','Observed inference chunk completion times','Seconds from measurement start','Host duration (ms)',[series('Retained chunks',chunkRows,r=>r.t,r=>r.ms)],[],false,'Host observations; timeline may be reservoir-sampled. See sampling and total counts in metrics.json.');
@@ -340,16 +365,17 @@ export function writeReport(data, output) {
   }
   const comparisonRows = m.comparison.map(c => `<tr><td>${escape(c.measurement)}</td><td>${fmt(c.baseline)} ${escape(c.unit)}</td><td>${fmt(c.concurrent)} ${escape(c.unit)}</td><td>${fmt(c.change_percent)}%</td></tr>`).join('');
   const statRow = (name, stat, unit) => `<tr><td>${name}</td>${['mean', 'p50', 'p95', 'p99', 'max'].map(k => `<td>${fmt(stat[k])} ${unit}</td>`).join('')}</tr>`;
-  const cards = [['LLM p99', `${fmt(m.llm.latency_ms.p99)} ms`], ['Achieved APM', fmt(m.llm.achieved_apm)],
+  const cards = [['LLM p99', `${fmt(m.llm.latency_ms.p99)} ms`], [m.llm.workload_contract?'HTTP completion APM':'Achieved APM', fmt(m.llm.achieved_apm)],
     ['Deadline misses', `${fmt(m.llm.deadline_miss_percent)}%`], ...(m.frames ? [['Frame p99', `${fmt(m.frames.interval_ms.p99)} ms`]] : [])];
+  if(m.llm.workload_contract) cards.unshift(['Complete on-time APM',fmt(m.llm.complete_on_time_apm)],['Policy-correct on-time APM',fmt(m.llm.valid_on_time_apm)]);
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Concurrent GPU workload report</title>
 <style>body{font:15px/1.6 system-ui,sans-serif;color:#172033;background:#f1f5f9;margin:0}main{max-width:1120px;margin:auto;padding:32px 22px}h1,h2{line-height:1.25}h1{margin-bottom:8px}a{color:#1d4ed8}section,figure{background:white;padding:22px;border-radius:10px;margin:20px 0;box-shadow:0 1px 5px #0f172a0b}figure{margin-left:0;margin-right:0}figure svg{width:100%;height:auto}figcaption,.muted{color:#526174;font-size:13px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.card{background:white;padding:18px;border-top:4px solid #2563eb;border-radius:8px}.card strong{display:block;font-size:27px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;border-bottom:1px solid #e2e8f0;padding:10px}code{overflow-wrap:anywhere}.scroll{overflow:auto}@media print{body{background:white}section,figure{box-shadow:none;break-inside:avoid}main{padding:0}}</style>
 <main><h1>Concurrent GPU workload report</h1><p class="muted">${escape(m.run_directory)}<br>Generated ${escape(m.generated_utc)} · ${m.llm.actions} requests${m.frames ? ` · ${m.frames.valid_frames} presents` : ''}</p>
 <div class="cards">${cards.map(([label, value]) => `<div class="card">${escape(label)}<strong>${escape(value)}</strong></div>`).join('')}</div>
 <section><h2>What this run shows</h2><ul>${m.findings.map(f => `<li>${escape(f)}</li>`).join('')}</ul></section>
 <section><h2>Measurements</h2><div class="scroll"><table><thead><tr><th>Measurement</th><th>Mean</th><th>p50</th><th>p95</th><th>p99</th><th>Maximum</th></tr></thead><tbody>
-${statRow('LLM end-to-end', m.llm.latency_ms, 'ms')}${statRow('Prompt processing', m.llm.prompt_ms, 'ms')}${statRow('Decode', m.llm.decode_ms, 'ms')}${statRow('Generated tokens/request', m.llm.generated_tokens, '')}${m.frames ? statRow('Presentation interval', m.frames.interval_ms, 'ms') : ''}</tbody></table></div>
-<p>${llm.integrated ? 'Host-measured decode rate including admission waits' : 'Server-reported decode rate'}, weighted by decode duration: <b>${fmt(m.llm.weighted_decode_tokens_per_second)} tokens/s</b>. ${llm.integrated ? 'The first output token is produced during prompt processing; subsequent output tokens divided by decode duration' : 'Output token counts divided by decode duration'}: ${fmt(m.llm.generated_tokens_per_decode_second)} tokens/s. Percentiles use nearest rank. Request/frame statistics use all valid rows; chunk statistics use the retained sample.</p>
+${statRow('LLM end-to-end', m.llm.latency_ms, 'ms')}${statRow(llm.diffusion ? 'Tokenization' : 'Prompt processing', llm.diffusion ? m.llm.tokenization_ms : m.llm.prompt_ms, 'ms')}${statRow(llm.diffusion ? 'Diffusion generation' : 'Decode', llm.diffusion ? m.llm.generation_wall_ms : m.llm.decode_ms, 'ms')}${statRow('Generated tokens/request', m.llm.generated_tokens, '')}${m.frames ? statRow('Presentation interval', m.frames.interval_ms, 'ms') : ''}</tbody></table></div>
+<p>${llm.diffusion ? `Autoregressive decode rate is not applicable. Output tokens divided by full generation wall time: ${fmt(m.llm.output_tokens_per_generation_second)} tokens/s. End-to-end latency is the comparable application metric.` : `${llm.integrated ? 'Host-measured decode rate including admission waits' : 'Server-reported decode rate'}, weighted by decode duration: <b>${fmt(m.llm.weighted_decode_tokens_per_second)} tokens/s</b>. ${llm.integrated ? 'The first output token is produced during prompt processing; subsequent output tokens divided by decode duration' : 'Output token counts divided by decode duration'}: ${fmt(m.llm.generated_tokens_per_decode_second)} tokens/s.`} Percentiles use nearest rank. Request/frame statistics use all valid rows; chunk statistics use the retained sample.</p>
 ${m.frames ? `<p>Mean present rate: ${fmt(m.frames.average_present_rate_fps)} FPS. 1000 / p99 interval: ${fmt(m.frames.p99_derived_fps)} FPS (a latency-derived measure). Dropped presents: ${m.frames.dropped_presents}. Selected stream: <code>${escape(JSON.stringify(m.frames.stream))}</code>.</p>` : ''}</section>
 ${comparisonRows ? `<section><h2>Baseline comparison</h2><div class="scroll"><table><tr><th>Measurement</th><th>Baseline</th><th>Concurrent</th><th>Change</th></tr>${comparisonRows}</table></div><p class="muted">Positive change means the numeric value increased. Lower latency is preferable; higher throughput is preferable. Single-run changes are descriptive.</p></section>` : ''}
 ${charts.map(c => `<figure>${c.svg}<figcaption>${escape(c.note)} <a href="charts/${c.name}.svg" download>Download SVG</a></figcaption></figure>`).join('')}
