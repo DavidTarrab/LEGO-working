@@ -28,7 +28,8 @@ $cmake=Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cma
 $ninja=Join-Path $vs 'Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe'
 $vcvars=Join-Path $vs 'VC/Auxiliary/Build/vcvars64.bat'
 $env:CUDA_PATH=$env:LEGO_CUDA_ROOT;$env:PATH=(Join-Path $env:LEGO_CUDA_ROOT 'bin')+';'+$env:PATH
-$configure='"{0}" -S "{1}" -B "{2}" -G Ninja -DCMAKE_MAKE_PROGRAM="{3}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=120 -DCUDAToolkit_ROOT="{4}" -DCMAKE_CUDA_COMPILER="{4}/bin/nvcc.exe" -DLEGO_LLAMA_SOURCE="{5}" -DLEGO_PRIMARY_BUILD="{6}" -DLEGO_GENERATED_SOURCE="{7}" -DLEGO_BINARY_DIR="{8}"' -f $cmake,(Join-Path $PSScriptRoot 'native-dream-optimized'),(Join-Path $build 'compile'),$ninja,$env:LEGO_CUDA_ROOT,(Join-Path $legoStorage 'llama-upstream'),$PrimaryBuild,$generated,$bin
+$cudaForCmake=$env:LEGO_CUDA_ROOT.Replace('\','/')
+$configure='"{0}" -S "{1}" -B "{2}" -G Ninja -DCMAKE_MAKE_PROGRAM="{3}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=120 -DCUDAToolkit_ROOT="{4}" -DCMAKE_CUDA_COMPILER="{4}/bin/nvcc.exe" -DLEGO_LLAMA_SOURCE="{5}" -DLEGO_PRIMARY_BUILD="{6}" -DLEGO_GENERATED_SOURCE="{7}" -DLEGO_BINARY_DIR="{8}"' -f $cmake,(Join-Path $PSScriptRoot 'native-dream-optimized'),(Join-Path $build 'compile'),$ninja,$cudaForCmake,(Join-Path $legoStorage 'llama-upstream'),$PrimaryBuild,$generated,$bin
 $configureFile=Join-Path $build 'configure.cmd'
 @('@echo off',('call "{0}" >nul' -f $vcvars),'if errorlevel 1 exit /b %errorlevel%',($configure+' 2>&1'),'exit /b %errorlevel%')|Set-Content $configureFile -Encoding ASCII
 & cmd.exe /d /c $configureFile
