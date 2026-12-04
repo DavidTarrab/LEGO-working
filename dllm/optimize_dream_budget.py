@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 import random
 import statistics
+import subprocess
 import time
 
 from ar_backend import startup_metadata
+from benchmark_native_migration import gpu_trace
 from controlled_baseline import require_clean
 from measure_http import http_json
 from model_profiles import dream_transfer_schedule
@@ -18,6 +20,10 @@ from response_contract import evaluate_response, expected_action, load_workload
 
 ROOT=Path(__file__).resolve().parents[1]
 CANDIDATES=[(n,s) for n in (24,28,32,40,48,64) for s in (16,24,32) if s<=n]
+ENV_KEYS=('NVIDIA_TF32_OVERRIDE','GGML_CUDA_CUBLAS_COMPUTE_TYPE','GGML_CUDA_DISABLE_GRAPHS','OMP_WAIT_POLICY')
+
+def hardware():
+    return subprocess.check_output(['nvidia-smi','--query-gpu=name,driver_version,memory.total','--format=csv,noheader'],text=True).strip()
 
 def splits(calibration,excluded,seed=2026120301):
     rng=random.Random(seed);used=set(excluded);result={}
@@ -61,7 +67,10 @@ def prepare(a):
     atomic_json(a.output_dir/'calibration.json',calibration)
     for name,value in generated.items():atomic_json(a.output_dir/(name+'.json'),value)
     rng=random.Random(384013);order=CANDIDATES.copy();rng.shuffle(order)
+    import os
     plan={'source':source,'manifest':str(a.manifest.resolve()),'manifest_sha256':sha(a.manifest),'bindings':manifest['bindings'],
+        'gpu':hardware(),'gpu_sampler':str(a.gpu_sampler.resolve()),'gpu_sampler_sha256':sha(a.gpu_sampler),
+        'environment':{key:os.environ.get(key) for key in ENV_KEYS},
         'candidates':CANDIDATES,'screen_order':order,'reference':[64,32],
         'workload_sha256':{n:sha(a.output_dir/(n+'.json')) for n in ('calibration','development','blind')},
         'screen_rule':'Calibration only; all complete and valid-case superset of 64/32. Confirm up to three fastest eligible alternatives plus reference on development, three balanced repetitions.',
@@ -72,7 +81,7 @@ def prepare(a):
 
 def execute_cell(plan,manifest,workload_path,tokens,steps,out):
     out.mkdir();workload,_=load_workload(workload_path);rows=[]
-    with native_server(Path(manifest['binary_dir'])/'lego-diffusion-worker.exe',Path(manifest['models_root'])/'dream/dream-Q4_K_M.gguf',out/'server',
+    with gpu_trace(Path(plan['gpu_sampler']),out),native_server(Path(manifest['binary_dir'])/'lego-diffusion-worker.exe',Path(manifest['models_root'])/'dream/dream-Q4_K_M.gguf',out/'server',
         tokenizer_dir=Path(manifest['sources_root'])/'dream',tokens=tokens,steps=steps,**plan['server_settings']) as (uri,health):
         actual=startup_metadata((out/'server/stderr.log').read_text(encoding='utf-8',errors='replace'))
         if tuple(actual['placement'])!=('29','29') or actual['flash_attention_effective']!='enabled':raise ValueError('Reference CUDA settings changed')
@@ -88,11 +97,13 @@ def execute_cell(plan,manifest,workload_path,tokens,steps,out):
     result=summarize(rows)|{'positions':tokens,'steps':steps};atomic_json(out/'summary.json',result);return result
 
 def run(a):
+    import os
     source=require_clean();plan=read(a.plan_dir/'plan.json');state=read(a.plan_dir/'status.json');manifest=read(Path(plan['manifest']))
     if state['plan_sha256']!=sha(a.plan_dir/'plan.json') or sha(Path(plan['manifest']))!=plan['manifest_sha256']:raise ValueError('Frozen plan/manifest changed')
     for n,d in plan['workload_sha256'].items():
         if sha(a.plan_dir/(n+'.json'))!=d:raise ValueError('Frozen split changed')
     if source['source_sha256']!=plan['source']['source_sha256'] or bindings(Path(manifest['binary_dir']),Path(manifest['models_root']))!=plan['bindings']:raise ValueError('Frozen source/runtime changed')
+    if hardware()!=plan['gpu'] or sha(Path(plan['gpu_sampler']))!=plan['gpu_sampler_sha256'] or {key:os.environ.get(key) for key in ENV_KEYS}!=plan['environment']:raise ValueError('Hardware/environment/sampler changed')
     a.output_dir.mkdir(parents=True,exist_ok=False);status={'success':None,'phase':a.phase,'completed':[]};atomic_json(a.output_dir/'config.json',{'plan':plan,'source':source})
     try:
         if a.phase=='screen':cells=[(1,n,s) for n,s in plan['screen_order']];workload='calibration'
@@ -134,7 +145,7 @@ def run(a):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
-    q=sub.add_parser('prepare');q.add_argument('--manifest',type=Path,required=True);q.add_argument('--output-dir',type=Path,required=True);q.set_defaults(function=prepare)
+    q=sub.add_parser('prepare');q.add_argument('--manifest',type=Path,required=True);q.add_argument('--gpu-sampler',type=Path,required=True);q.add_argument('--output-dir',type=Path,required=True);q.set_defaults(function=prepare)
     q=sub.add_parser('run');q.add_argument('--plan-dir',type=Path,required=True);q.add_argument('--output-dir',type=Path,required=True);q.add_argument('--phase',choices=['screen','confirm'],required=True);q.add_argument('--screen',type=Path);q.set_defaults(function=run)
     a=p.parse_args()
     if a.command=='run' and a.phase=='confirm' and not a.screen:p.error('Confirmation requires --screen')
