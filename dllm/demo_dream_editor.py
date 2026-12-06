@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from controlled_baseline import require_clean
-from dream_editor_backend import check_edit_response, editor_server, make_edit_request
+from dream_editor_backend import check_edit_response, editor_server, make_dialogue_edit_request, make_edit_request
 from dream_work import same_output
 from measure_http import http_json
 from model_profiles import PROFILES
@@ -24,9 +24,14 @@ def main():
     p.add_argument('--case-id', default='oot-saria-0882-angry')
     p.add_argument('--explicit-anger', action='store_true')
     p.add_argument('--gpu-only', action='store_true')
-    p.add_argument('--steps', type=int, choices=(16, 24), default=16)
+    p.add_argument('--with-cpu-reference', action='store_false', dest='gpu_only')
+    p.add_argument('--legacy-greedy', action='store_true')
+    p.set_defaults(gpu_only=True)
+    p.add_argument('--steps', type=int, choices=(16, 24, 32, 64, 96), default=24)
     p.add_argument('--protect-token-range', type=int, nargs=2, action='append')
     a = p.parse_args()
+    if not a.gpu_only and not a.legacy_greedy:
+        p.error('CPU-model reference mode is only supported for the legacy greedy sampler')
     source = require_clean()
     if read(a.qualification / 'status.json')['success'] is not True:
         raise ValueError('Complete structural qualification required')
@@ -61,8 +66,9 @@ def main():
     protected = ((7, 10),) if a.protection == 'item-name' else ()
     if a.protect_token_range:
         protected = tuple(tuple(r) for r in a.protect_token_range)
-    request = make_edit_request(tokenizer, case['original_dialogue'], prompt,
-                                steps=a.steps, protected_ranges=protected)
+    factory = make_edit_request if a.legacy_greedy else make_dialogue_edit_request
+    request = factory(tokenizer, case['original_dialogue'], prompt,
+                      steps=a.steps, protected_ranges=protected)
     predecessor = None
     if a.preceding_demo:
         predecessor = read(a.preceding_demo / 'example.json')
@@ -82,6 +88,7 @@ def main():
                    + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.'),
         development_case_changed=a.case_id != 'oot-saria-0882-angry',
         explicit_emotion_word_requested=a.explicit_anger, gpu_only=a.gpu_only,
+        legacy_greedy=a.legacy_greedy,
         cpu_reference_comparison_planned=not a.gpu_only))
     atomic_json(a.output_dir / 'status.json', state)
     reference = None

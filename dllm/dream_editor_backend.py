@@ -35,6 +35,7 @@ def bucket_for(length, buckets=BUCKETS, minimum_growth=8):
 
 def make_edit_request(tokenizer, dialogue, prompt, *, steps=16, protected_ranges=(), buckets=BUCKETS,
                       temperature=0, top_p=1, sampling_alg='maskgit_plus', seed=1):
+    """Low-level request builder; greedy defaults preserve historical numerical tests."""
     if type(steps) is not int or steps not in PASSES:
         raise ValueError('Unsupported editing pass budget')
     if not isinstance(dialogue, str) or not dialogue.strip() or not isinstance(prompt, str) or not prompt.strip():
@@ -53,6 +54,21 @@ def make_edit_request(tokenizer, dialogue, prompt, *, steps=16, protected_ranges
     if temperature or sampling_alg != 'maskgit_plus' or top_p != 1:
         result.update(top_p=top_p, sampling_alg=sampling_alg)
     return result
+
+
+def make_dialogue_edit_request(tokenizer, dialogue, prompt, *, steps=24, protected_ranges=(), seed=11):
+    """Publisher-style development profile: official chat template, origin, T=.6, p=.95.
+
+    Pass count is caller-selected; 24 is a reference setting, not a selected optimum.
+    The fixed seed makes development reproducible; quality evaluation must vary seeds.
+    """
+    rendered = tokenizer.apply_chat_template([{'role': 'user', 'content': prompt}],
+                                             tokenize=False, add_generation_prompt=True)
+    request = make_edit_request(tokenizer, dialogue, rendered, steps=steps,
+                                protected_ranges=protected_ranges, temperature=.6,
+                                top_p=.95, sampling_alg='origin', seed=seed)
+    request['prompt_format'] = 'rendered-instruct-template'
+    return request
 
 
 def transfer_tables(buckets=BUCKETS, passes=PASSES):

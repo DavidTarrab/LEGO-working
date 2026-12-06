@@ -1,6 +1,6 @@
 import unittest
 
-from dream_editor_backend import bucket_for, check_edit_response, make_edit_request, origin_counts, origin_probabilities, transfer_tables
+from dream_editor_backend import bucket_for, check_edit_response, make_dialogue_edit_request, make_edit_request, origin_counts, origin_probabilities, transfer_tables
 
 
 class TokenizerStub:
@@ -9,8 +9,18 @@ class TokenizerStub:
     def encode(self, text, add_special_tokens=False):
         return list(range(1, len(text.split()) + 1))
 
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=True):
+        return '<user>' + messages[0]['content'] + '<assistant>'
+
 
 class DreamEditorTests(unittest.TestCase):
+    def test_dialogue_profile_uses_stochastic_origin_and_official_template(self):
+        request = make_dialogue_edit_request(TokenizerStub(), 'one two three', 'Edit tone.', steps=16)
+        self.assertEqual((request['temperature'], request['top_p'], request['sampling_alg'], request['seed']),
+                         (.6, .95, 'origin', 11))
+        self.assertEqual(request['prompt_format'], 'rendered-instruct-template')
+        self.assertEqual(request['prompt'], '<user>Edit tone.<assistant>')
+
     def test_origin_completes_last_step_and_replays_seeded_transfers(self):
         self.assertEqual(origin_counts([2, 5, 11], [0, 0, 1], 9), [0, 0, 3])
         self.assertEqual(origin_counts([2, 5, 11], [1, 1, 1], 9), [3, 0, 0])
