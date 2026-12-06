@@ -23,6 +23,8 @@ def main():
     p.add_argument('--preceding-demo', type=Path)
     p.add_argument('--case-id', default='oot-saria-0882-angry')
     p.add_argument('--explicit-anger', action='store_true')
+    p.add_argument('--gpu-only', action='store_true')
+    p.add_argument('--steps', type=int, choices=(16, 24), default=16)
     a = p.parse_args()
     source = require_clean()
     if read(a.qualification / 'status.json')['success'] is not True:
@@ -49,11 +51,15 @@ def main():
                   "as a sharp, irritated greeting or rebuke addressed to Link. "
                   "Keep Link's name. Return only ONE short spoken line, with no explanation.\n"
                   "Original greeting:\n" + case['original_dialogue'])
+    elif a.case_id != 'oot-saria-0882-angry':
+        prompt = (case['prompt'] + '\nMake Saria sound clearly irritated and scolding toward Link. '
+                  'Keep the locations, important information and gameplay instructions. '
+                  'Write a complete passage of approximately the original length.')
     if a.explicit_anger:
         prompt = "The edited spoken line must explicitly use the word angry to express Saria's emotion.\n" + prompt
     protected = ((7, 10),) if a.protection == 'item-name' else ()
     request = make_edit_request(tokenizer, case['original_dialogue'], prompt,
-                                steps=16, protected_ranges=protected)
+                                steps=a.steps, protected_ranges=protected)
     predecessor = None
     if a.preceding_demo:
         predecessor = read(a.preceding_demo / 'example.json')
@@ -72,13 +78,15 @@ def main():
                       'allows the entire line to change because fixed-position item-name infilling also reproduced the source.')
                    + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.'),
         development_case_changed=a.case_id != 'oot-saria-0882-angry',
-        explicit_emotion_word_requested=a.explicit_anger))
+        explicit_emotion_word_requested=a.explicit_anger, gpu_only=a.gpu_only,
+        cpu_reference_comparison_planned=not a.gpu_only))
     atomic_json(a.output_dir / 'status.json', state)
     reference = None
     try:
-        for label, backend, verify in [('cpu-reference', 'cpu', False),
-                                        ('cuda-verified', 'cuda-f64', True),
-                                        ('cuda-production', 'cuda-f64', False)]:
+        modes = ([('cuda-production', 'cuda-f64', False)] if a.gpu_only else
+                 [('cpu-reference', 'cpu', False), ('cuda-verified', 'cuda-f64', True),
+                  ('cuda-production', 'cuda-f64', False)])
+        for label, backend, verify in modes:
             state['phase'] = label
             atomic_json(a.output_dir / 'status.json', state)
             print(json.dumps(dict(phase=label)), flush=True)
@@ -97,8 +105,10 @@ def main():
                         request=request, response=response, structural_check=check,
                         preceding_unchanged_example_preserved=True, accuracy_scored=False,
                         development_case_changed=a.case_id != 'oot-saria-0882-angry',
+                        cpu_reference_compared=not a.gpu_only,
                         scope='Development example after an explicitly documented prompt/edit-mask amendment; not an independent quality result or comparative timing.'))
-            state['completed'].append(dict(mode=label, exact_reference_match=True))
+            state['completed'].append(dict(mode=label, cpu_reference_compared=not a.gpu_only,
+                                            exact_reference_match=None if a.gpu_only else True))
             atomic_json(a.output_dir / 'status.json', state)
         state.update(success=True, phase='complete', paper_ready=False)
     except BaseException as exc:
