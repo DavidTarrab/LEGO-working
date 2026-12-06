@@ -26,6 +26,7 @@ def main():
     p.add_argument('--gpu-only', action='store_true')
     p.add_argument('--with-cpu-reference', action='store_false', dest='gpu_only')
     p.add_argument('--legacy-greedy', action='store_true')
+    p.add_argument('--origin-qualification', type=Path)
     p.set_defaults(gpu_only=True)
     p.add_argument('--steps', type=int, choices=(16, 24, 32, 64, 96), default=24)
     p.add_argument('--protect-token-range', type=int, nargs=2, action='append')
@@ -35,8 +36,11 @@ def main():
     source = require_clean()
     if read(a.qualification / 'status.json')['success'] is not True:
         raise ValueError('Complete structural qualification required')
-    if read(a.qualification / 'config.json')['binary_sha256'] != sha(a.binary):
-        raise ValueError('Qualified editor worker changed')
+    if a.legacy_greedy:
+        if read(a.qualification / 'config.json')['binary_sha256'] != sha(a.binary):
+            raise ValueError('Qualified legacy editor worker changed')
+    elif not a.origin_qualification or read(a.origin_qualification / 'status.json')['success'] is not True or read(a.origin_qualification / 'config.json')['worker_sha256'] != sha(a.binary):
+        raise ValueError('Require matching completed GPU origin/control qualification')
     previous = read(a.qualification / 'example.json')
     if previous['original'] != previous['edited_angry']:
         raise ValueError('Follow-up protocol requires retained unchanged first example')
@@ -80,6 +84,7 @@ def main():
         manifest_sha256=sha(a.manifest), dataset_manifest_sha256=sha(a.dataset / 'manifest.json'),
         preceding_qualification_sha256=sha(a.qualification / 'status.json'),
         preceding_example_sha256=sha(a.qualification / 'example.json'),
+        origin_qualification_sha256=sha(a.origin_qualification / 'status.json') if a.origin_qualification else None,
         case_id=case['id'], request=request, protected_source_ranges=list(protected),
         preceding_demo_example_sha256=sha(a.preceding_demo / 'example.json') if predecessor else None,
         amendment=('First demonstration retained the original wording. This development follow-up '
