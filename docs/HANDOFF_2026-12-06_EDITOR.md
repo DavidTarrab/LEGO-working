@@ -1,5 +1,20 @@
 # Resume checkpoint: corrected GPU Dream dialogue editor
 
+Latest investigation: [official GPU comparison](DREAM_OFFICIAL_EDITING_2026-12-06.md)
+is complete. Full original BF16 runs entirely on GPU using the streaming loader
+in `dllm/investigate_dream_editing.py`; direct safetensors mmap loading crashes
+on Windows. Original shards still exist and their hashes match the pinned
+manifest, contrary to the earlier assumption that they had been removed.
+Official BF16 also has weak edits; entropy0.2 often copies originals. Loading
+our dequantized Q4 weights into the official BF16 model demonstrates additional
+wording failures in some paired examples. Native is not the sole cause.
+Six runs under `runs/dream-official-editing-20261206` hold72 responses and a
+private full comparison. High-pass and fixed-suffix follow-ups are included;
+all four fixed-suffix outputs are unchanged. All ten native origin24 canvases
+reproduce the old sweep. Default profile/runtime is unchanged; no revision or
+EOT constraint was added. All model processes have closed. Use focused prototype
+checks, as the user now explicitly requests, rather than adding broad harnesses.
+
 Latest follow-up: the user's requested ten-entry pass sweep is complete. Read
 [sweep results](DREAM_DIALOGUE_SWEEP_2026-12-06.md):70 responses, three empty,
 two unchanged, varied grammar/factual drift. More passes are not consistently

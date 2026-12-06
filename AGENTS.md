@@ -16,6 +16,10 @@ helper. The user explicitly prefers avoiding expensive CPU model-confidence
 references; use those only when a numerical change requires them. Small independent
 scalar correctness fixtures remain useful. Empty or unchanged edits do not
 establish tone/readability, and stop is not implemented deadline finalization.
+The user's latest prototype instruction favors focused implementation and
+relevant runtime checks. Avoid adding broad test harnesses or unrelated checks
+to each experiment. The official GPU reference and current findings are in
+`docs/DREAM_OFFICIAL_EDITING_2026-12-06.md`.
 
 Correctness precedes timing. Never call a stub, synthetic model, MPS measurement,
 or historical capture a new CUDA/game result. Separate unrestricted co-location,

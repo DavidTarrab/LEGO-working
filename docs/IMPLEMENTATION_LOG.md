@@ -1,5 +1,29 @@
 # Diffusion implementation record
 
+### 6 December: official GPU editing reference and quantized-weight comparison
+
+User requested a focused prototype investigation without unnecessary harnesses.
+Added one small runner around the unmodified publisher GPU model/generator.
+Original BF16 weights fit entirely on GPU (14.23 GiB allocated after loading).
+A streaming loader avoids a confirmed Windows safetensors/PyTorch storage
+access violation. Original weight hashes match the pinned download manifest.
+
+Executed72 comparison responses: ten cases/two recipes on official original
+BF16, official GGUF-dequantized BF16 and native Q4; eight original96-pass
+follow-ups; four fixed-suffix edits using the adapted publisher token hook.
+Official original weights also produce malformed repetition. Dequantizing the
+same Q4 weight source into that official generator causes other wording failures;
+there is no demonstrated single native bug explaining all bad outputs. Entropy
+often copies source text. High passes and fixed suffixes do not establish a
+reliable tone-editing fix. Counts and all unfavorable outputs remain available.
+
+All ten native origin24 canvases reproduce the preceding sweep. No native build,
+serving default, primary manifest or weight file changed. No EOT constraint,
+revision or deadline/game policy was implemented. Validation is focused Python
+compilation, actual GPU runs, loaded-weight/name checks and publication/diff
+checks. See [investigation](DREAM_OFFICIAL_EDITING_2026-12-06.md) and updated
+handoff. Full inputs/outputs stay private; published evidence is metadata-only.
+
 ### 6 December: user-requested ten-entry diffusion-pass sweep
 
 Frozen source93ba2e2 executes10 predeclared short/medium Saria entries at

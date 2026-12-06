@@ -94,6 +94,8 @@ def main():
     p.add_argument('--official-gguf',type=Path,
                    help='Use GGUF-dequantized weights in official model to isolate quantization effects')
     a = p.parse_args()
+    if a.backend != 'official' and a.official_gguf:
+        p.error('--official-gguf requires the official backend')
     import torch
     import transformers
     torch.set_num_threads(8)
