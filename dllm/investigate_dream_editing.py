@@ -20,7 +20,7 @@ from profile_dllm import atomic_json
 PROFILES_TO_TRY = (('origin', .6), ('entropy', .2))
 
 
-def load_official(model_dir):
+def load_official(model_dir, gguf_path=None):
     """Avoid a Windows safetensors mmap crash; keep model/inference code unchanged.
 
     Stream one weight at a time to GPU. Buffers remain real during empty-weight
@@ -35,7 +35,28 @@ def load_official(model_dir):
         model = AutoModel.from_config(config, trust_remote_code=True,
                     torch_dtype=torch.bfloat16, attn_implementation='sdpa')
     loaded = set()
-    for shard in sorted(model_dir.glob('model-*.safetensors')):
+    if gguf_path:
+        # Dense Dream GGUF conversion uses original Q/K layout (prepare_dense_pair).
+        sys.path.insert(0,str(model_dir.parents[2]/'llama-upstream/gguf-py'))
+        from gguf import GGUFReader, dequantize
+        plain = {'token_embd.weight':'model.embed_tokens.weight',
+                 'output.weight':'lm_head.weight','output_norm.weight':'model.norm.weight'}
+        names = {'attn_norm':'input_layernorm','ffn_norm':'post_attention_layernorm',
+                 'attn_q':'self_attn.q_proj','attn_k':'self_attn.k_proj',
+                 'attn_v':'self_attn.v_proj','attn_output':'self_attn.o_proj',
+                 'ffn_gate':'mlp.gate_proj','ffn_up':'mlp.up_proj','ffn_down':'mlp.down_proj'}
+        for item in GGUFReader(str(gguf_path)).tensors:
+            if item.name in plain:
+                name=plain[item.name]
+            else:
+                _,layer,kind,suffix=item.name.split('.')
+                name=f'model.layers.{layer}.{names[kind]}.{suffix}'
+            value=torch.from_numpy(dequantize(item.data,item.tensor_type).copy()).reshape(tuple(item.shape[::-1]))
+            set_module_tensor_to_device(model,name,'cuda:0',value=value)
+            loaded.add(name)
+            del value
+        print(json.dumps(dict(loaded='dequantized Q4_K_M GGUF into official BF16 model')),flush=True)
+    for shard in (() if gguf_path else sorted(model_dir.glob('model-*.safetensors'))):
         with shard.open('rb') as stream:
             header_size = struct.unpack('<Q', stream.read(8))[0]
             header = json.loads(stream.read(header_size))
@@ -67,6 +88,8 @@ def main():
         p.add_argument('--' + key, type=Path, required=True)
     p.add_argument('--binary', type=Path)
     p.add_argument('--steps', type=int, default=24)
+    p.add_argument('--official-gguf',type=Path,
+                   help='Use GGUF-dequantized weights in official model to isolate quantization effects')
     a = p.parse_args()
     import torch
     import transformers
@@ -83,13 +106,14 @@ def main():
         script_sha256=sha(Path(__file__)), model_revision=PROFILES['dream']['revision'],
         model_source_sha256={f.name:sha(f) for f in model_dir.glob('*.py')},
         torch=torch.__version__, transformers=transformers.__version__,
-        precision='BF16, original weights' if a.backend=='official' else 'Q4_K_M, existing native editor',
+        precision=('GGUF Q4_K_M dequantized and rounded to BF16' if a.official_gguf else 'BF16, original weights') if a.backend=='official' else 'Q4_K_M, existing native editor',
+        official_gguf_sha256=sha(a.official_gguf) if a.official_gguf else None,
         rng='Torch CUDA' if a.backend=='official' else 'counter SplitMix64',
         scope='Development comparison; different precision/RNG. No output-ID equivalence or matched speedup claim.'))
     rows, state = [], dict(success=None, phase='loading', completed=0, planned=20)
     atomic_json(a.output_dir/'status.json', state)
     try:
-        model = load_official(model_dir) if a.backend == 'official' else None
+        model = load_official(model_dir,a.official_gguf) if a.backend == 'official' else None
         if model is not None:
             atomic_json(a.output_dir/'gpu.json',dict(device=torch.cuda.get_device_name(),
                 parameters=sum(parameter.numel() for parameter in model.parameters()),
