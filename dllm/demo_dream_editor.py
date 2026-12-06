@@ -1,0 +1,88 @@
+"""Run a documented follow-up example after structural editor qualification."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from controlled_baseline import require_clean
+from dream_editor_backend import check_edit_response, editor_server, make_edit_request
+from dream_work import same_output
+from measure_http import http_json
+from model_profiles import PROFILES
+from native_backend import sha
+from primary_pair import read
+from profile_dllm import atomic_json
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    for key in ('binary', 'manifest', 'dataset', 'qualification', 'output-dir'):
+        p.add_argument('--' + key, type=Path, required=True)
+    a = p.parse_args()
+    source = require_clean()
+    if read(a.qualification / 'status.json')['success'] is not True:
+        raise ValueError('Complete structural qualification required')
+    if read(a.qualification / 'config.json')['binary_sha256'] != sha(a.binary):
+        raise ValueError('Qualified editor worker changed')
+    previous = read(a.qualification / 'example.json')
+    if previous['original'] != previous['edited_angry']:
+        raise ValueError('Follow-up protocol requires retained unchanged first example')
+    manifest = read(a.manifest)
+    from transformers import AutoTokenizer
+    tokenizer = AutoTokenizer.from_pretrained(str(Path(manifest['sources_root']) / 'dream'),
+                                              trust_remote_code=True, local_files_only=True)
+    case = next(c for c in read(a.dataset / 'editing-workload.json')['cases']
+                if c['id'] == 'oot-saria-0882-angry')
+    prompt = ("Rewrite the following line as Saria speaking angrily to Link. "
+              "She is irritated with his careless attitude toward her ocarina. "
+              "Make her anger obvious through a direct rebuke or sharp question. "
+              "Keep the reference to her ocarina. Do not copy the original unchanged. "
+              "Return only one or two complete dialogue sentences.\nOriginal:\n"
+              + case['original_dialogue'])
+    request = make_edit_request(tokenizer, case['original_dialogue'], prompt,
+                                steps=16, protected_ranges=((7, 10),))
+    a.output_dir.mkdir(parents=True, exist_ok=False)
+    state = dict(success=None, phase='starting', completed=[])
+    atomic_json(a.output_dir / 'config.json', dict(source=source, binary_sha256=sha(a.binary),
+        manifest_sha256=sha(a.manifest), dataset_manifest_sha256=sha(a.dataset / 'manifest.json'),
+        preceding_qualification_sha256=sha(a.qualification / 'status.json'),
+        preceding_example_sha256=sha(a.qualification / 'example.json'),
+        case_id=case['id'], request=request, protected_source_ranges=[[7, 10]],
+        amendment='First demonstration retained the original wording. This development follow-up frees the opening/ending, fixes only the item name, and strengthens the anger instruction. No benchmark accuracy selection or speedup claim.'))
+    atomic_json(a.output_dir / 'status.json', state)
+    reference = None
+    try:
+        for label, backend, verify in [('cpu-reference', 'cpu', False),
+                                        ('cuda-verified', 'cuda-f64', True),
+                                        ('cuda-production', 'cuda-f64', False)]:
+            state['phase'] = label
+            atomic_json(a.output_dir / 'status.json', state)
+            print(json.dumps(dict(phase=label)), flush=True)
+            with editor_server(a.binary, manifest, a.output_dir / label / 'server',
+                               backend=backend, verify=verify) as (uri, health):
+                response = http_json(uri + '/completion', request)
+                check = check_edit_response(request, response, set(PROFILES['dream']['eos_ids']))
+                atomic_json(a.output_dir / label / 'response.json', response)
+                if reference is None:
+                    reference = response
+                elif not same_output(reference, response):
+                    raise ValueError('Follow-up CPU/CUDA outputs differ')
+                if label == 'cuda-production':
+                    atomic_json(a.output_dir / 'example.json', dict(case_id=case['id'],
+                        original=case['original_dialogue'], edited_angry=response['content'],
+                        request=request, response=response, structural_check=check,
+                        preceding_unchanged_example_preserved=True, accuracy_scored=False,
+                        scope='Development example after an explicitly documented prompt/edit-mask amendment; not an independent quality result or comparative timing.'))
+            state['completed'].append(dict(mode=label, exact_reference_match=True))
+            atomic_json(a.output_dir / 'status.json', state)
+        state.update(success=True, phase='complete', paper_ready=False)
+    except BaseException as exc:
+        state.update(success=False, error=f'{type(exc).__name__}: {exc}')
+        raise
+    finally:
+        atomic_json(a.output_dir / 'status.json', state)
+
+
+if __name__ == '__main__':
+    main()
