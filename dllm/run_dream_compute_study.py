@@ -8,10 +8,14 @@ import random
 import subprocess
 import sys
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from controlled_baseline import require_clean
 from native_backend import sha
 from primary_pair import read
 from profile_dllm import atomic_json
+
+for _name in ('controlled_baseline','native_backend','primary_pair','profile_dllm'):
+    if Path(sys.modules[_name].__file__).resolve().parent!=Path(__file__).resolve().parent:raise RuntimeError('Wrong implementation import: '+_name)
 
 
 def main():

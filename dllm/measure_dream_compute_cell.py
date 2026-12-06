@@ -24,6 +24,8 @@ def main():
     from process_cpu import ProcessCpu
     from profile_dllm import atomic_json
     from response_contract import load_workload,evaluate_response
+    for name in ('controlled_baseline','dream_compact_backend','native_backend','profile_dllm'):
+        if Path(sys.modules[name].__file__).resolve().parent!=(a.source_root/'dllm').resolve():raise RuntimeError('Wrong cell implementation import: '+name)
     if a.condition!='baseline-v2':
         from dream_work import check_work
         from model_profiles import dream_transfer_schedule

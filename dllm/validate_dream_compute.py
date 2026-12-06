@@ -3,9 +3,11 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import sys
 import time
 import urllib.error
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from controlled_baseline import require_clean
 from dream_compact_backend import compact_server,verify_build
 from dream_work import check_work,same_output
@@ -16,6 +18,9 @@ from primary_pair import read,bindings
 from profile_dllm import atomic_json
 from qualify_dense_pair import check_sampler,wait_control
 from response_contract import load_workload,evaluate_response
+
+for _name in ('controlled_baseline','dream_compact_backend','dream_work','native_backend','profile_dllm'):
+    if Path(sys.modules[_name].__file__).resolve().parent!=Path(__file__).resolve().parent:raise RuntimeError('Wrong implementation import: '+_name)
 
 
 def main():
