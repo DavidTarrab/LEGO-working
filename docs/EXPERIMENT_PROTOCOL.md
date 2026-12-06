@@ -1,5 +1,23 @@
 # Protocol for the autoregressive and diffusion comparison
 
+## Current direction: dialogue editing, 6 December
+
+The user now prioritizes occasional deadline-sensitive NPC dialogue edits and
+Dream compared against its own unrestricted execution. APM and AR are secondary;
+semantic accuracy evaluation is explicitly deferred during initial performance
+engineering. The [Saria workload](SARIA_DIALOGUE_WORKLOAD_2026-12-06.md) contains
+private source dialogue and angry/sad editing inputs with public provenance only.
+Track event-to-available-edit latency, deadline success and frame impact during
+edit bursts. Normal/forced completions, original-text fallback, unfinished output,
+late output and errors remain separate. Structural completion is not semantic
+accuracy. Native editing and deadline finalization are not implemented yet.
+
+The action/AR protocols below remain applicable to their archived experiments
+and regression checks. Their held-out95% fighter target is historical evidence,
+not an already established acceptance rule for the new dialogue workload.
+
+## Historical action/AR comparison
+
 The paper should test whether cooperative scheduling improves the joint tradeoff
 between rendering and useful on-time inference, and whether diffusion offers a
 better measured tradeoff than the chosen AR system. A negative or neutral result

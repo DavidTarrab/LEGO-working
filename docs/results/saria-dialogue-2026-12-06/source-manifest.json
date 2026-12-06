@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-12-06T06:10:22.557419+00:00",
+  "source_url": "https://giocatorinintendo.wordpress.com/text-dump/oot-eng-usa/",
+  "source_html_sha256": "0c92a26a4002838bd094f679a76641adefc2b75ac5f1c13fdbcf773bb35daf06",
+  "transport": "existing-local-snapshot",
+  "source_version_claim": "The Legend of Zelda: Ocarina of Time (NTSC ENG), English USA text-dump mirror; original N64 edition attribution, not an independently verified ROM revision",
+  "rom_revision_independently_verified": false,
+  "source_selection_sha256": "363d74c21a06a3f7cf5c42f925ba8975d607f32ee70def6c23193da61c6e4066",
+  "builder_sha256": "d9d73046d099bfc0a3c78435993c275cbc3e0e0e9a71266592d4f3d39a5daab2",
+  "tokenizer_file_sha256": {
+    "added_tokens.json": "32ad9d49fafda64e737853737fe3be3e33cce3f719a159ed73f04cbd81a690ce",
+    "config.json": "11afc7fe7a1881e73dcd70cca6868aaaf8eb89ad45ea5fc6426c3fb82dec9340",
+    "configuration_dream.py": "24d038962ccf16361595494461000ec0c1b043653c7494d7fc835c96f121f0b9",
+    "generation_config.json": "e4fa42a31ef22740804534395c7a18f335a3c1f9abd9db83a6941b1c8748b2ee",
+    "generation_utils.py": "7f8ad01484898946b3c9c9d5ebc85e5ac726061d0fa7b4a522c4b8110c13a921",
+    "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+    "model.safetensors.index.json": "998a078123ffc97763690de7f2a677eb89168af5eaf8a5e12e6bc24d18e25bdb",
+    "modeling_dream.py": "3166e789f0d69beb1f4fbdee2317953d1c1c3b9bc21479b109afc5dd059de5b3",
+    "special_tokens_map.json": "fa14641fdc084244b0a530556b1d5bfcb9fa0ed9151a780ffec3b44ba96a0dfe",
+    "tokenization_dream.py": "1d7f04104fa673831f48256e3cd42cd0bbd1bddd801b4abea5c74cc47d98bdd2",
+    "tokenizer_config.json": "b0e9c1a6299d8832a1362d6b24f007de8a2acfe0243d8a3a1d1b57aa8250f7ee",
+    "vocab.json": "87a257b04b17642a0688c98cd1df89c398bda4fee532d6f88b38a659ecb4ac8d"
+  },
+  "attribution": {
+    "game": "The Legend of Zelda: Ocarina of Time",
+    "platform": "Nintendo 64",
+    "publisher": "Nintendo",
+    "language": "English (USA)",
+    "mirror": "Giocatori Nintendo",
+    "original_dump_reference": "https://gamefaqs.gamespot.com/n64/197771-the-legend-of-zelda-ocarina-of-time/faqs/20240",
+    "original_dump_author": "davogones; original N64 dump reference, exact mirror lineage not independently established",
+    "speaker_context_reference": "https://github.com/zeldaret/oot/blob/1bef952ff61a6dd1945c7887c1babd94efe95f72/src/overlays/actors/ovl_En_Sa/z_en_sa.c",
+    "actor_blob_sha1": "a9bf9dec76e29b8c673361dc3361548f56ef6c7e"
+  },
+  "limitations": [
+    "Fan-maintained transcription; no independent ROM/checksum/version verification.",
+    "Source-cell indices are snapshot offsets, not original game message IDs.",
+    "Curated initial Saria subset, not exhaustive dialogue coverage; unreviewed mask reactions and most song hints excluded.",
+    "Speaker/context annotations are manual, not extracted from a complete gameplay control-flow map.",
+    "Two selected mirror entries contain known missing-space transcription defects; originals retained explicitly.",
+    "Angry/sad player-state descriptions are synthetic research conditions, not canonical game events.",
+    "All cases are performance/development inputs, with no blind split or semantic accuracy labels.",
+    "The native masked editing and deadline-finalization paths are not implemented by this data-preparation tool."
+  ],
+  "private_source_text": true,
+  "redistribution_in_git": false,
+  "files": {
+    "editing-workload.json": "7f8812f077bfce81e453b9d475d49866439d089552c79df605c7fde619755129",
+    "saria-dialogues.json": "134bd428ea0e2f49a0aa497bc774c052008f102f8daacc3b14167d885c71d17a",
+    "script-messages.json": "679f2fe4ef77f4e0a771e44a8191b58b336be99e6ea800795ec64f26672e3e36",
+    "script.txt": "eb3cd101a94f855d1f941c2f57a899148d99ce8bb36ae978fb60d5c5df96b63f",
+    "source.html": "0c92a26a4002838bd094f679a76641adefc2b75ac5f1c13fdbcf773bb35daf06",
+    "summary.json": "725997b4933e9b3f8990f47cff3b9d7991e21e24d730a68c892894572e6c3a61",
+    "tokenizer-inputs.json": "99c6e98dad3d34073b188e9f2398e1e0d5aa339d81499ce3b97eff0ca90904f4"
+  }
+}

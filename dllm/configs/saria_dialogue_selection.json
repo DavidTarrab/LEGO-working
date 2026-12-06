@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "source_url": "https://giocatorinintendo.wordpress.com/text-dump/oot-eng-usa/",
+  "source_version_claim": "The Legend of Zelda: Ocarina of Time (NTSC ENG), English USA text-dump mirror; original N64 edition attribution, not an independently verified ROM revision",
+  "source_message_count": 2159,
+  "attribution": {
+    "game": "The Legend of Zelda: Ocarina of Time",
+    "platform": "Nintendo 64",
+    "publisher": "Nintendo",
+    "language": "English (USA)",
+    "mirror": "Giocatori Nintendo",
+    "original_dump_reference": "https://gamefaqs.gamespot.com/n64/197771-the-legend-of-zelda-ocarina-of-time/faqs/20240",
+    "original_dump_author": "davogones; original N64 dump reference, exact mirror lineage not independently established",
+    "speaker_context_reference": "https://github.com/zeldaret/oot/blob/1bef952ff61a6dd1945c7887c1babd94efe95f72/src/overlays/actors/ovl_En_Sa/z_en_sa.c",
+    "actor_blob_sha1": "a9bf9dec76e29b8c673361dc3361548f56ef6c7e"
+  },
+  "limitations": [
+    "Fan-maintained transcription; no independent ROM/checksum/version verification.",
+    "Source-cell indices are snapshot offsets, not original game message IDs.",
+    "Curated initial Saria subset, not exhaustive dialogue coverage; unreviewed mask reactions and most song hints excluded.",
+    "Speaker/context annotations are manual, not extracted from a complete gameplay control-flow map.",
+    "Two selected mirror entries contain known missing-space transcription defects; originals retained explicitly.",
+    "Angry/sad player-state descriptions are synthetic research conditions, not canonical game events.",
+    "All cases are performance/development inputs, with no blind split or semantic accuracy labels.",
+    "The native masked editing and deadline-finalization paths are not implemented by this data-preparation tool."
+  ],
+  "dialogues": [
+    {
+      "id": "oot-saria-0709",
+      "source_cell_index": 709,
+      "source_text_sha256": "00806decce5409c80db35af2c571a8b9b9abd8f7cb320b370f419de50876b9c8",
+      "scene_context": "forest-greeting",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0710",
+      "source_cell_index": 710,
+      "source_text_sha256": "e3f9b3394d1a2389903bcd4b56a9e4226cbdb60b1aa09c3657802f72321c2717",
+      "scene_context": "forest-greeting",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0711",
+      "source_cell_index": 711,
+      "source_text_sha256": "3f80b565c5c2d11490ca15f82857fa64cb5d475e7426eb306ae546f8dc3fbc0a",
+      "scene_context": "forest-greeting",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0725",
+      "source_cell_index": 725,
+      "source_text_sha256": "168c7782608b74b911bc23fd6ba5bfa1dc5b7d49afe7040dcf70e900070ac59d",
+      "scene_context": "forest-farewell",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0726",
+      "source_cell_index": 726,
+      "source_text_sha256": "db339f22b31e6af6e3ed9ec80d80f300672aecc493103913acac432ef9c74359",
+      "scene_context": "forest-farewell",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0727",
+      "source_cell_index": 727,
+      "source_text_sha256": "fe816a94f4683ecc84b4189fd76ade1dbde7024a9802bb9c4af1d7ddfd2a7e0d",
+      "scene_context": "forest-farewell",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0728",
+      "source_cell_index": 728,
+      "source_text_sha256": "0b98048bd699835173bdbc99afd521645769b62dd331086529d2afb71563860c",
+      "scene_context": "forest-farewell",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0856",
+      "source_cell_index": 856,
+      "source_text_sha256": "c3cd26ad6f1cc559e020b066db29cd0ccf4722313176054e30e12a4a0dd3f181",
+      "scene_context": "forest-farewell",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false,
+      "transcription_note": "Mirror contains missing spaces between some words; raw and normalized text preserved without silent correction."
+    },
+    {
+      "id": "oot-saria-0757",
+      "source_cell_index": 757,
+      "source_text_sha256": "dd75a07404863b0adb5c07d054c0fff96c6bdc820f0b753b70c6bab8a64484df",
+      "scene_context": "mido-obstruction",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0758",
+      "source_cell_index": 758,
+      "source_text_sha256": "98ce8926e9d12f017fc1dcf3527f4234372df256a9f0e92918a9ec11fc412bab",
+      "scene_context": "mido-obstruction",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0779",
+      "source_cell_index": 779,
+      "source_text_sha256": "20f957e7e7ed0fad1b6b69c854b6adf1b19ebdb3167b1d6eb468a241eaef196d",
+      "scene_context": "forest-reunion",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0780",
+      "source_cell_index": 780,
+      "source_text_sha256": "fcac9c4fde1029c0299e3ac6f740670779668fc169bfb49ea7fdeee9530e6440",
+      "scene_context": "forest-reunion",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0814",
+      "source_cell_index": 814,
+      "source_text_sha256": "e5aab465b6072a0926ab267bd8e81d3b8204d70b8643b03db3d706c2fe516968",
+      "scene_context": "forest-sage",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0815",
+      "source_cell_index": 815,
+      "source_text_sha256": "d3c2ca4961cc5aa244070c2995be2ec17710cda2e3c57b3faf8e1da93d3fd7b3",
+      "scene_context": "forest-sage",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0851",
+      "source_cell_index": 851,
+      "source_text_sha256": "a1e3621280e53e8a1fe233a0c4454b550dfa5fe618dbca168f244c3e1868f905",
+      "scene_context": "forest-sage",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0852",
+      "source_cell_index": 852,
+      "source_text_sha256": "0fd6b95c69f143bc71149094fbd884f4d0c7aac199262d46c9cfd1241de64ab3",
+      "scene_context": "forest-sage",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0876",
+      "source_cell_index": 876,
+      "source_text_sha256": "89b6ca0d6018f74146c560aeee1baa1fcfcf4fa82c296ad07e4b5ebbb32a1f14",
+      "scene_context": "meadow-song",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false,
+      "transcription_note": "Mirror contains missing spaces between some words; raw and normalized text preserved without silent correction."
+    },
+    {
+      "id": "oot-saria-0877",
+      "source_cell_index": 877,
+      "source_text_sha256": "c23a9b34bc1e1de318e19c5af6e32de0c1a02e9f7b177ca77b1b44565aa157f1",
+      "scene_context": "meadow-song",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false,
+      "choice_labels": [
+        "Yes",
+        "Don’t do it"
+      ]
+    },
+    {
+      "id": "oot-saria-0878",
+      "source_cell_index": 878,
+      "source_text_sha256": "092bc492ccd92083eed6bf722e22d8d7334446820f3e4bcb7c742289bed96daf",
+      "scene_context": "meadow-song",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0879",
+      "source_cell_index": 879,
+      "source_text_sha256": "8cde4b06399cd95cfcd29bc656e31852ae103e0e59c9053e89952bab83682963",
+      "scene_context": "meadow-song",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0880",
+      "source_cell_index": 880,
+      "source_text_sha256": "8469162dd1a2b3768b0cc72897c37cf7b4bb8da40f8d3890b8904f7149bba72f",
+      "scene_context": "meadow-song",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0881",
+      "source_cell_index": 881,
+      "source_text_sha256": "4b65a15d0b0a228a410a0edff6f4b555c202f5b7852999fdc3fcf61cb364e70f",
+      "scene_context": "meadow-song",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0882",
+      "source_cell_index": 882,
+      "source_text_sha256": "ca36fb2494d4a348606f5829dd89809f8d57b93fdada53e141279193842e7df8",
+      "scene_context": "meadow-song",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-0225",
+      "source_cell_index": 225,
+      "source_text_sha256": "5e83a958ed15bd716d2d2b91e7af72d6271ba170c53b5f5dbdfdb2977f9766f2",
+      "scene_context": "song-contact",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    },
+    {
+      "id": "oot-saria-1900",
+      "source_cell_index": 1900,
+      "source_text_sha256": "63ed4eb2a785b2a3738b24984b469d2fb94c9a5348ff1dcfe340eb6e03c57104",
+      "scene_context": "forest-barrier",
+      "speaker": "Saria",
+      "speaker_attribution": "manual-transcript-review; actor-code-assisted context",
+      "original_tone_scored": false
+    }
+  ]
+}

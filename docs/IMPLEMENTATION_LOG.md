@@ -1,5 +1,35 @@
 # Diffusion implementation record
 
+### 6 December: private Saria dialogue workload and deadline-first direction
+
+The user replaced the primary APM/fighter benchmark direction with occasional NPC
+dialogue edits, comparing Dream scheduling against Dream itself. Accuracy is
+deferred for initial performance engineering. Two proposed compute controls are
+predictive pass allocation and deadline-triggered finalization; neither is a new
+implemented scheduler or usable early-return path yet.
+
+Downloaded the English USA original-N64-attributed fan text-dump mirror. The
+original host is suspended and exact ROM revision/mirror lineage is unverified.
+Private parsed script contains2,159 message cells. Curated25 Saria entries yield
+50 angry/sad rewrite requests, with source offsets/hashes, manual attribution,
+fixed choice labels and two explicit source-spacing defects. Full script/prompts
+remain ignored; only metadata and source-selection hashes are published.
+
+Final private dataset is `local/datasets/oot-saria-20261206-04`; the audit in
+`runs/saria-dialogue-20261206/preparation-audit-01.json` verifies all hashes,
+prompt reconstruction and current Dream tokenizer bytes. Unique source lengths
+are6–62 tokens (mean18.12); prompts124–182. Two originals exceed the old32 canvas;
+do not truncate or silently reuse that output limit. No inference ran, no output
+canvas was selected, and native editing/finalization remain next work. Source
+preparation checks and five synthetic parser/selection tests pass. Earlier failed
+download01 and intermediate preparation03 are preserved. See
+[workload notes](SARIA_DIALOGUE_WORKLOAD_2026-12-06.md) and
+[handoff](HANDOFF_2026-12-06_DIALOGUE.md). Active model/native/DLL/weight bytes are
+unchanged. Previous APM/quality data remain historical regression evidence.
+Checks pass:96 Python tests,29 JavaScript tests, two trace tests,24 PowerShell
+parses, publication scan and diff check. Metadata-only artifact hashes and the
+builder/selection bytes are verified against the staged Git blobs before commit.
+
 ### 5 December: independent Dream budgets and exact unused-forward elision
 
 The user asked whether computation can also be reduced. The isolated Dream

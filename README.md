@@ -1,5 +1,14 @@
 # LEGO: Windows scheduling experiments
 
+The current workload direction is **deadline-sensitive NPC dialogue editing**,
+with Dream compared against its own unrestricted execution. The initial
+[Saria workload](docs/SARIA_DIALOGUE_WORKLOAD_2026-12-06.md) prepares25 original
+N64-attributed dialogue entries and50 angry/sad edit requests. Source text stays
+private; public metadata records provenance and input sizing. Native constrained
+editing and deadline finalization are the next implementation milestones. Semantic
+evaluation is deferred during this initial performance work; APM/AR experiments
+below remain historical controls.
+
 The primary model pair is now **dense Dream 7B Instruct / Qwen2.5-7B-Instruct**,
 selected to remove MoE routing from the main game-scheduling experiment.
 [Migration, exact settings and qualification](docs/DREAM_QWEN_MIGRATION.md).
