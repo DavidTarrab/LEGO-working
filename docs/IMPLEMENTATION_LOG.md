@@ -1,5 +1,18 @@
 # Diffusion implementation record
 
+### 6 December: source review of game headroom prediction and admission
+
+Traced original public LEGO7f99039 and maintained Windows3ae733b. The original
+predictor forecasts aggregate post-frame headroom from three previous windows
+using online linear RLS/.98; NewLlama consumes it for layer-skip adaptation.
+Maintained AR admission does not call this forecast. It uses tracked frame,
+GPU-fence and RHI state, plus calibrated inference-chunk maxima and a0.05ms
+outside-frame fit margin. The intra-frame branch has no predicted gap-length
+test. Dream remains outside this game-controlled path. Source review only:
+no new capture, forecast-accuracy result, code change or test harness. See
+[findings](LEGO_GAME_GPU_PREDICTION_2026-12-06.md) for call sites, limitations
+and the distinction between aggregate headroom and contiguous GPU gaps.
+
 ### 6 December: official GPU editing reference and quantized-weight comparison
 
 User requested a focused prototype investigation without unnecessary harnesses.

@@ -1,5 +1,12 @@
 # Resume checkpoint: corrected GPU Dream dialogue editor
 
+Latest scheduling investigation: read
+[game headroom prediction review](LEGO_GAME_GPU_PREDICTION_2026-12-06.md).
+Original LEGO forecasts aggregate post-frame headroom for adaptive layer skipping;
+the maintained AR admission path does not consume that forecast. Its reactive
+state/cost gate and the unconnected Dream editor are separate. No scheduler
+implementation or experiments were added during this review.
+
 Latest investigation: [official GPU comparison](DREAM_OFFICIAL_EDITING_2026-12-06.md)
 is complete. Full original BF16 runs entirely on GPU using the streaming loader
 in `dllm/investigate_dream_editing.py`; direct safetensors mmap loading crashes
