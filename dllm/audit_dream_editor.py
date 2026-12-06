@@ -11,6 +11,7 @@ def main():
     for key in ('source-root','run-root','manifest','binary','output'):
         p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--gpu-demo',type=Path)
+    p.add_argument('--excluded-empty-demo',type=Path)
     a=p.parse_args();sys.path.insert(0,str(a.source_root/'dllm'))
     from dream_editor_backend import check_edit_response,verify_editor_build
     from dream_work import same_output
@@ -99,11 +100,23 @@ def main():
         if example['cpu_reference_compared'] is not False or not same_output(response,example['response']):raise ValueError('GPU example differs or falsely claims CPU reference')
         for name in ('config.json','status.json','example.json','cuda-production/response.json'):remember(block/name)
         rows_checked+=1;gpu_rows=1
+    excluded=[]
+    if a.excluded_empty_demo:
+        block=a.excluded_empty_demo;config=read(block/'config.json');source_check(config)
+        server(block/'cuda-production');response=read(block/'cuda-production/response.json')
+        if response['content'].strip() or response['diffusion']['unresolved_masks']!=0:raise ValueError('Excluded empty output differs')
+        try:check_edit_response(config['request'],response,set(PROFILES['dream']['eos_ids']))
+        except ValueError as exc:
+            if 'empty visible' not in str(exc):raise
+        else:raise ValueError('Empty output acceptance gate did not reject')
+        excluded.append(dict(attempt=block.name,reason='Empty visible dialogue despite mask-complete canvas',usable_edit=False))
+        for name in ('config.json','status.json','example.json','cuda-production/response.json'):remember(block/name)
     atomic_json(a.output,dict(success=True,worker_sha256=sha(binary),manifest_sha256=sha(a.manifest),
         source_revisions=sorted(sources),retained_response_rows=rows_checked,qualification_response_rows=30,
         maximum_verified_qualification_confidence_error=max_error,all_fixed_tokens_preserved=True,
         identity_zero_forward_verified=True,all_compared_cpu_cuda_canvases_ids_contents_match=True,
         paired_response_rows=paired_rows,gpu_only_development_response_rows=gpu_rows,
+        excluded_outputs=excluded,
         pause_resume_stop_recovery=True,invalid_requests_rejected=4,examples=examples,files=files,
         semantic_accuracy_scored=False,deadline_finalization_implemented=False,game_scheduler_implemented=False,paper_ready=False,
         scope='Saved native structural/numerical/input/runtime/control evidence; all development attempts retained. No semantic-quality or comparative performance claim.'))
