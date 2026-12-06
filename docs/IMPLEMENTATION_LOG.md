@@ -1,5 +1,23 @@
 # Diffusion implementation record
 
+### 6 December: user-requested ten-entry diffusion-pass sweep
+
+Frozen source93ba2e2 executes10 predeclared short/medium Saria entries at
+4/8/16/24/32/64/96 scheduled passes on the same persistent GPU editor. Within
+each entry, official-template prompt, origin/.6/.95, seed11, editable mask and
+positions stay fixed. One sample per cell, no retries or output selection.
+All70 responses are retained:67 nonempty, three empty and two source copies.
+The original plus seven responses for each entry gives80 displayed cells.
+
+Every canvas/transfer/work ledger and decoded output ID passes; all sampling
+stays on GPU without full-logit D2H. Saved audit rerun is identical, source and
+model/runtime hashes match, and the owned server closes cleanly. More passes
+do not consistently improve the inspected text; factual drift, malformed wording
+and lost instructions persist. This is qualitative development evidence, not
+an accuracy score, balanced timing result or new game-scheduling milestone.
+See [sweep report](DREAM_DIALOGUE_SWEEP_2026-12-06.md), its metadata-only evidence
+and private `runs/dream-dialogue-sweep-20261206/study-01/comparison.md`.
+
 ### 6 December: bucketed editor and publisher-informed GPU setup correction
 
 Added a separate native Dream editor with source IDs, editable masks, protected

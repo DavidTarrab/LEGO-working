@@ -1,5 +1,13 @@
 # Resume checkpoint: corrected GPU Dream dialogue editor
 
+Latest follow-up: the user's requested ten-entry pass sweep is complete. Read
+[sweep results](DREAM_DIALOGUE_SWEEP_2026-12-06.md):70 responses, three empty,
+two unchanged, varied grammar/factual drift. More passes are not consistently
+better. Raw root `runs/dream-dialogue-sweep-20261206/study-01` contains the full
+80-cell comparison and two identical audits. Do not infer robustness from the
+earlier favorable single-passage origin study. The same unmodified GPU editor,
+seed11 and16/32/64 buckets served this subset. No quality retuning was performed.
+
 Read [editor results and publisher review](DREAM_EDITOR_RESULTS_2026-12-06.md),
 [experiment protocol](EXPERIMENT_PROTOCOL.md) and the implementation log first.
 Maintained checkout is `local/github-publication/LEGO`, branch
