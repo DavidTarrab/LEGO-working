@@ -1,0 +1,42 @@
+import unittest
+
+from dream_editor_backend import bucket_for, make_edit_request, transfer_tables
+
+
+class TokenizerStub:
+    all_special_ids = [99]
+
+    def encode(self, text, add_special_tokens=False):
+        return list(range(1, len(text.split()) + 1))
+
+
+class DreamEditorTests(unittest.TestCase):
+    def test_bucket_growth_and_boundaries(self):
+        self.assertEqual([bucket_for(n) for n in (1, 6, 8, 11, 25, 40, 62)],
+                         [16, 16, 32, 32, 64, 64, 96])
+        for value in (0, -1, True, 1.5, 100):
+            with self.assertRaises(ValueError):
+                bucket_for(value)
+
+    def test_explicit_protected_ranges_and_bucket(self):
+        result = make_edit_request(TokenizerStub(), 'one two three four', 'Change tone.',
+                                   protected_ranges=((0, 1), (3, 4)), steps=24)
+        self.assertEqual(result['n_predict'], 16)
+        self.assertEqual(result['steps'], 24)
+        self.assertEqual(result['edit']['editable_mask'], [False, True, True, False])
+        for ranges in (((0, 5),), ((-1, 2),), ((True, 3),)):
+            with self.assertRaises(ValueError):
+                make_edit_request(TokenizerStub(), 'one two', 'Edit.', protected_ranges=ranges)
+
+    def test_editable_schedule_including_noop(self):
+        table = transfer_tables(buckets=(16,), passes=(16, 24))
+        self.assertEqual(table['0']['24'], [0] * 24)
+        self.assertEqual(len(table['7']['24']), 24)
+        self.assertEqual(sum(table['7']['24']), 7)
+        self.assertTrue(all(type(n) is int and n >= 0 for n in table['7']['24']))
+        with self.assertRaises(ValueError):
+            transfer_tables(passes=(16, 16))
+
+
+if __name__ == '__main__':
+    unittest.main()

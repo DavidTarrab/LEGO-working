@@ -12,6 +12,7 @@
 *.json text eol=lf
 *.md text eol=lf
 *.csv text eol=lf
+tools/native-dream-editing/CMakeLists.txt text eol=lf
 
 # Preserve published experiment hashes, including original JSON/CSV line endings.
 docs/results/dream-optimization-2026-12-04/* -text !eol whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

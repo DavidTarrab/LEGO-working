@@ -1,0 +1,189 @@
+"""Opt-in bucketed native Dream token editor; active primary manifest is unchanged."""
+from contextlib import contextmanager
+from pathlib import Path
+import socket
+import subprocess
+import time
+
+from ar_backend import startup_metadata
+from measure_http import http_json
+from model_profiles import dream_transfer_schedule
+from native_backend import prepare, sha
+from primary_pair import read
+from profile_dllm import atomic_json
+
+ROOT = Path(__file__).resolve().parents[1]
+BUCKETS = (16, 32, 64, 96)
+PASSES = (4, 8, 16, 24, 32)
+
+
+def bucket_for(length, buckets=BUCKETS, minimum_growth=8):
+    if type(length) is not int or length < 1:
+        raise ValueError('Positive original token count required')
+    if type(minimum_growth) is not int or minimum_growth < 0:
+        raise ValueError('Nonnegative integer growth reserve required')
+    if not buckets or any(type(n) is not int or not 1 <= n <= 2048 for n in buckets) or list(buckets) != sorted(set(buckets)):
+        raise ValueError('Unique sorted positive bounded buckets required')
+    required = length + max(minimum_growth, (length + 3) // 4) + 1
+    for count in buckets:
+        if count >= required:
+            return count
+    raise ValueError('Dialogue and growth allowance exceed available buckets')
+
+
+def make_edit_request(tokenizer, dialogue, prompt, *, steps=16, protected_ranges=(), buckets=BUCKETS):
+    if type(steps) is not int or steps not in PASSES:
+        raise ValueError('Unsupported editing pass budget')
+    if not isinstance(dialogue, str) or not dialogue.strip() or not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError('Original dialogue and editing instruction required')
+    ids = tokenizer.encode(dialogue, add_special_tokens=False)
+    if any(i in tokenizer.all_special_ids for i in ids):
+        raise ValueError('Dialogue contains special/control token IDs')
+    editable = [True] * len(ids)
+    for begin, end in protected_ranges:
+        if type(begin) is not int or type(end) is not int or not 0 <= begin < end <= len(ids):
+            raise ValueError('Invalid fixed token range')
+        editable[begin:end] = [False] * (end - begin)
+    count = bucket_for(len(ids), buckets)
+    return dict(prompt=prompt, n_predict=count, steps=steps, temperature=0, seed=1,
+                stream=False, cache_prompt=False, edit=dict(source_ids=ids, editable_mask=editable))
+
+
+def transfer_tables(buckets=BUCKETS, passes=PASSES):
+    bucket_for(1, buckets)
+    if not passes or any(type(s) is not int or not 1 <= s <= 2048 for s in passes) or len(set(passes)) != len(passes):
+        raise ValueError('Unique bounded pass budgets required')
+    return {str(n): {str(s): dream_transfer_schedule(n, s) if n else [0] * s for s in passes}
+            for n in range(max(buckets))}
+
+
+def check_edit_response(request, response, eos_ids):
+    source = request['edit']['source_ids']
+    mask = request['edit']['editable_mask']
+    count = bucket_for(len(source))
+    any_edit = any(mask)
+    editable = [
+        i for i in range(count) if (mask[i] if i < len(source) else any_edit and i < count - 1)]
+    fixed = [i for i in range(count) if i not in editable]
+    initial = source + [min(eos_ids)] * (count - len(source))
+    for i in editable:
+        initial[i] = 151666
+    diffusion = response['diffusion']
+    editing = diffusion['editing']
+    canvas = diffusion['canvas_ids']
+    expected = dream_transfer_schedule(len(editable), request['steps']) if editable else [0] * request['steps']
+    if diffusion['requested_tokens'] != count or diffusion['transfer_counts'] != expected:
+        raise ValueError('Actual editing canvas or transfer schedule differs')
+    if editing['initial_canvas_ids'] != initial or editing['source_ids'] != source or editing['editable_positions'] != editable or editing['fixed_positions'] != fixed:
+        raise ValueError('Native initialization or fixed/editable map differs')
+    if len(canvas) != count or 151666 in canvas or any(canvas[i] != initial[i] for i in fixed):
+        raise ValueError('Incomplete edit or changed fixed tokens')
+    end = next((i for i, token in enumerate(canvas) if token in eos_ids), count)
+    if any(i >= end for i in fixed if i < len(source)):
+        raise ValueError('EOS hides fixed source text')
+    executed = [i for i, n in enumerate(expected) if n]
+    work = diffusion['work_policy']
+    if diffusion['executed_forwards'] != len(executed) or work['executed_forward_step_indices'] != executed or work['forward_policy'] != 'skip-no-transfer':
+        raise ValueError('Editing actual-forward ledger differs')
+    if work['skipped_zero_transfer_step_indices'] != [i for i, n in enumerate(expected) if not n] or work['diagnostic_forced_forward_step_indices']:
+        raise ValueError('Editing skipped-step ledger differs')
+    remaining = len(editable)
+    rows = []
+    for n in expected:
+        if n:
+            rows.append(remaining)
+        remaining -= n
+    compact = diffusion['compact_prediction']
+    if compact['prediction_rows_per_forward'] != rows:
+        raise ValueError('Actual masked-row ledger differs')
+    if compact['confidence_backend'] == 'cuda-f64' and compact['observed_output_callbacks'] != len(executed):
+        raise ValueError('Actual CUDA forward callback count differs')
+    if compact['verify_compact'] and compact['verified_steps'] != len(executed):
+        raise ValueError('Not every actual editing forward was verified')
+    if not editing['complete'] or not editing['fixed_tokens_preserved'] or editing['completion_kind'] != 'normal':
+        raise ValueError('Unexpected editor completion status')
+    return dict(success=True, bucket=count, editable_positions=len(editable), fixed_positions=len(fixed),
+                scheduled_passes=request['steps'], actual_forwards=len(executed))
+
+
+def verify_editor_build(binary, manifest):
+    build = read(binary.parent / 'build-info.json')
+    feature = build['editor']
+    if sha(ROOT / 'tools/Build-DreamEditor.ps1') != feature['builder_sha256']:
+        raise ValueError('Editor builder changed after compilation')
+    for name, digest in feature['source_inputs'].items():
+        if sha(ROOT / 'tools' / name) != digest:
+            raise ValueError('Editor source changed after build: ' + name)
+    for name, digest in feature['generated_source']['files'].items():
+        if sha(binary.parent.parent / 'source' / name) != digest:
+            raise ValueError('Generated editor source changed: ' + name)
+    dlls = {p.name: sha(p) for p in binary.parent.glob('*.dll')}
+    expected = {k: v for k, v in manifest['bindings']['files'].items() if k.endswith('.dll')}
+    if dlls != expected or dlls != feature['primary_dll_sha256']:
+        raise ValueError('Editor runtime differs from original primary DLLs')
+    status = read(binary.parent.parent / 'status.json')
+    if status['success'] is not True or status['worker_sha256'] != sha(binary):
+        raise ValueError('Editor compilation/unit gate missing or worker changed')
+    return build
+
+
+@contextmanager
+def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=False, port=8089):
+    with socket.socket() as check:
+        if check.connect_ex(('127.0.0.1', port)) == 0:
+            raise RuntimeError('Port occupied; refusing unrelated server')
+    build = verify_editor_build(binary, manifest)
+    command = prepare(binary, Path(manifest['models_root']) / 'dream/dream-Q4_K_M.gguf', directory,
+                      profile='dream', tokenizer_dir=Path(manifest['sources_root']) / 'dream',
+                      tokens=32, steps=16, flash_attention='on', threads=8,
+                      max_total_tokens=512, logits_mode='masked', port=port)
+    config = read(directory / 'native-config.json')
+    config.update(confidence_backend=backend, verify_compact=verify, forward_policy='skip-no-transfer',
+                  editor_buckets=list(BUCKETS), editor_steps=list(PASSES), editor_minimum_growth=8,
+                  editor_transfer_schedules=transfer_tables())
+    atomic_json(directory / 'native-config.json', config)
+    launch = read(directory / 'server-launch.json')
+    launch.update(configuration=config, editor_implementation=build['editor'])
+    atomic_json(directory / 'server-launch.json', launch)
+    status = dict(success=None, phase='starting')
+    atomic_json(directory / 'status.json', status)
+    with (directory / 'stdout.log').open('x') as stdout, (directory / 'stderr.log').open('x') as stderr:
+        process = subprocess.Popen(command, stdout=stdout, stderr=stderr)
+        uri = f'http://127.0.0.1:{port}'
+        try:
+            deadline = time.monotonic() + 180
+            while True:
+                try:
+                    health = http_json(uri + '/health', timeout=2)
+                    if health.get('status') == 'ok':
+                        break
+                except Exception:
+                    pass
+                if process.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError('Editor startup failed')
+                time.sleep(.2)
+            runtime = startup_metadata((directory / 'stderr.log').read_text(encoding='utf-8', errors='replace'))
+            if tuple(runtime['placement']) != ('29', '29') or runtime['flash_attention_effective'] != 'enabled':
+                raise ValueError('Editor placement/attention differs')
+            if health['model']['editing']['buckets'] != list(BUCKETS) or health['model']['editing']['allowed_steps'] != list(PASSES) or health['model']['confidence_reduction'] != backend:
+                raise ValueError('Editor actual configuration differs')
+            status.update(phase='ready', pid=process.pid, runtime=runtime)
+            atomic_json(directory / 'status.json', status)
+            atomic_json(directory / 'health.json', health)
+            yield uri, health
+            status.update(success=True, phase='complete')
+        except BaseException as exc:
+            status.update(success=False, error=f'{type(exc).__name__}: {exc}')
+            raise
+        finally:
+            if process.poll() is None:
+                try:
+                    http_json(uri + '/control', {'action': 'stop'}, timeout=2)
+                except Exception:
+                    pass
+                process.terminate()
+            try:
+                process.wait(10)
+            except subprocess.TimeoutExpired:
+                process.kill(); process.wait()
+            atomic_json(directory / 'status.json', status)
