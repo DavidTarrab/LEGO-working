@@ -61,7 +61,7 @@ def main():
         amendment=('First demonstration retained the original wording. This development follow-up '
                    + ('fixes only the item name and strengthens the anger instruction.' if protected else
                       'allows the entire line to change because fixed-position item-name infilling also reproduced the source.')
-                   + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.'))
+                   + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.')))
     atomic_json(a.output_dir / 'status.json', state)
     reference = None
     try:
