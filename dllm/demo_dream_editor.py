@@ -21,6 +21,7 @@ def main():
         p.add_argument('--' + key, type=Path, required=True)
     p.add_argument('--protection', choices=('item-name', 'none'), default='item-name')
     p.add_argument('--preceding-demo', type=Path)
+    p.add_argument('--case-id', default='oot-saria-0882-angry')
     a = p.parse_args()
     source = require_clean()
     if read(a.qualification / 'status.json')['success'] is not True:
@@ -35,20 +36,25 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(str(Path(manifest['sources_root']) / 'dream'),
                                               trust_remote_code=True, local_files_only=True)
     case = next(c for c in read(a.dataset / 'editing-workload.json')['cases']
-                if c['id'] == 'oot-saria-0882-angry')
+                if c['id'] == a.case_id)
     prompt = ("Rewrite the following line as Saria speaking angrily to Link. "
               "She is irritated with his careless attitude toward her ocarina. "
               "Make her anger obvious through a direct rebuke or sharp question. "
               "Keep the reference to her ocarina. Do not copy the original unchanged. "
               "Return only one or two complete dialogue sentences.\nOriginal:\n"
               + case['original_dialogue'])
+    if a.case_id == 'oot-saria-0709-angry':
+        prompt = ("Saria recognizes Link but is angry with him. Rewrite her cheerful greeting "
+                  "as a sharp, irritated greeting or rebuke addressed to Link. "
+                  "Keep Link's name. Return only ONE short spoken line, with no explanation.\n"
+                  "Original greeting:\n" + case['original_dialogue'])
     protected = ((7, 10),) if a.protection == 'item-name' else ()
     request = make_edit_request(tokenizer, case['original_dialogue'], prompt,
                                 steps=16, protected_ranges=protected)
     predecessor = None
     if a.preceding_demo:
         predecessor = read(a.preceding_demo / 'example.json')
-        if predecessor['edited_angry'] != predecessor['original']:
+        if a.case_id == 'oot-saria-0882-angry' and predecessor['edited_angry'] != predecessor['original']:
             raise ValueError('Full rewrite amendment expects the retained unchanged constrained edit')
     a.output_dir.mkdir(parents=True, exist_ok=False)
     state = dict(success=None, phase='starting', completed=[])
@@ -61,7 +67,8 @@ def main():
         amendment=('First demonstration retained the original wording. This development follow-up '
                    + ('fixes only the item name and strengthens the anger instruction.' if protected else
                       'allows the entire line to change because fixed-position item-name infilling also reproduced the source.')
-                   + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.')))
+                   + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.'),
+        development_case_changed=a.case_id != 'oot-saria-0882-angry'))
     atomic_json(a.output_dir / 'status.json', state)
     reference = None
     try:
@@ -85,6 +92,7 @@ def main():
                         original=case['original_dialogue'], edited_angry=response['content'],
                         request=request, response=response, structural_check=check,
                         preceding_unchanged_example_preserved=True, accuracy_scored=False,
+                        development_case_changed=a.case_id != 'oot-saria-0882-angry',
                         scope='Development example after an explicitly documented prompt/edit-mask amendment; not an independent quality result or comparative timing.'))
             state['completed'].append(dict(mode=label, exact_reference_match=True))
             atomic_json(a.output_dir / 'status.json', state)
