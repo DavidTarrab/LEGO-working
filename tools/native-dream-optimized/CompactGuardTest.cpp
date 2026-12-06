@@ -69,5 +69,31 @@ int main(){try{
     bad=configuration;bad["step_schedules"].erase("4");invalid.push_back(bad);
     bad=configuration;bad["step_schedules"]["2"]={3.5,4.5};invalid.push_back(bad);
     for(const auto& value:invalid){bool rejected=false;try{DreamStepBudgets test;test.configure(value,8,4);}catch(const std::exception&){rejected=true;}require(rejected,"Invalid pass schedule configuration accepted");++step_fixtures;}
-    std::cout<<"{\"success\":true,\"cpu_selection_guard_fixtures\":"<<fixtures<<",\"step_budget_fixtures\":"<<step_fixtures<<"}\n";return 0;
+    {
+        DreamStepBudgets short_canvas;short_canvas.configure(json{{"transfer_counts",{0,0,0,2}}},2,4);
+        require(short_canvas.for_request(2,4)==std::vector<int>({0,0,0,2}),"Independent pass budget rejected");++step_fixtures;
+        for(auto dimensions:std::vector<std::pair<int,int>>{{0,4},{2,0},{2049,4},{2,2049}}){
+            bool rejected=false;try{lego_dream::dimensions(dimensions.first,dimensions.second);}catch(const std::invalid_argument&){rejected=true;}
+            require(rejected,"Independent Dream bounds not enforced");++step_fixtures;
+        }
+    }
+    int work_fixtures=0;
+    for(bool probe:{false,true}){
+        DreamWorkPolicy work;work.configure(json{{"forward_policy","skip-no-transfer"}});work.reset();
+        const std::vector<int> counts={0,0,0,2};
+        for(int step=0;step<4;++step)if(!work.skip(step,counts[step],probe))work.done_forward(step);
+        require(work.forwards==(probe?2:1),"Zero-transfer forward count differs");
+        require(work.executed==(probe?std::vector<int>{0,3}:std::vector<int>{3}),"Forward indices differ");
+        require(work.skipped==(probe?std::vector<int>{1,2}:std::vector<int>{0,1,2}),"Skipped indices differ");
+        require(work.probe_forced==(probe?std::vector<int>{0}:std::vector<int>{}),"Diagnostic first forward was not retained");++work_fixtures;
+        work.reset();require(work.forwards==0 && work.executed.empty() && work.skipped.empty() && work.probe_forced.empty(),"Work accounting leaked between requests");++work_fixtures;
+    }
+    {
+        DreamWorkPolicy work;work.configure(json{{"forward_policy","preserve"}});
+        for(int step=0;step<4;++step){require(!work.skip(step,step==3?2:0,false),"Reference policy elided a forward");work.done_forward(step);}
+        require(work.forwards==4 && work.skipped.empty(),"Reference forward count differs");++work_fixtures;
+        bool rejected=false;try{work.configure(json{{"forward_policy","unknown"}});}catch(const std::invalid_argument&){rejected=true;}
+        require(rejected,"Unknown execution policy accepted");++work_fixtures;
+    }
+    std::cout<<"{\"success\":true,\"cpu_selection_guard_fixtures\":"<<fixtures<<",\"step_budget_fixtures\":"<<step_fixtures<<",\"work_policy_fixtures\":"<<work_fixtures<<"}\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

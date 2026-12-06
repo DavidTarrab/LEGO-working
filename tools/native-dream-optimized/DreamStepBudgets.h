@@ -1,5 +1,6 @@
 #pragma once
 #include <map>
+#include "DreamWorkPolicy.h"
 
 // Positions are fixed for the process. A complete publisher schedule is selected
 // before a request begins; this does not reschedule a generation already running.
@@ -20,7 +21,7 @@ struct DreamStepBudgets {
     }
     void configure(const json& config,int canvas,int default_steps){
         positions=canvas;schedules.clear();
-        lego_diffusion::transfer_schedule(canvas,default_steps);
+        lego_dream::dimensions(canvas,default_steps);
         const auto reference=counts(config.at("transfer_counts"),canvas,default_steps);
         if(config.contains("step_schedules")){
             const auto& table=config.at("step_schedules");
@@ -28,7 +29,7 @@ struct DreamStepBudgets {
             for(auto it=table.begin();it!=table.end();++it){
                 size_t consumed=0;const int steps=std::stoi(it.key(),&consumed);
                 if(consumed!=it.key().size() || std::to_string(steps)!=it.key())throw std::invalid_argument("Noncanonical Dream step count");
-                lego_diffusion::transfer_schedule(canvas,steps);
+                lego_dream::dimensions(canvas,steps);
                 schedules.emplace(steps,counts(it.value(),canvas,steps));
             }
             if(!schedules.count(default_steps) || schedules.at(default_steps)!=reference)throw std::invalid_argument("Default Dream schedule differs from its pinned reference");

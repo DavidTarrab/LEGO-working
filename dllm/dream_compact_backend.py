@@ -9,7 +9,7 @@ from ar_backend import startup_metadata
 from measure_http import http_json
 from native_backend import prepare,sha
 from primary_pair import read
-from model_profiles import dream_transfer_schedule
+from model_profiles import dream_transfer_schedule,MAX_DREAM_STEPS
 from profile_dllm import atomic_json
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -31,20 +31,22 @@ def verify_build(binary,manifest):
 def schedule_table(positions,steps,allowed_steps):
     if type(positions) is not int or type(steps) is not int:raise ValueError('Integer positions/steps required')
     allowed=list(allowed_steps)
-    if not allowed or any(type(s) is not int or not 1<=s<=positions for s in allowed) or len(set(allowed))!=len(allowed) or steps not in allowed:
-        raise ValueError('Require unique integer step budgets within the fixed canvas, including the default')
+    if not allowed or any(type(s) is not int or not 1<=s<=MAX_DREAM_STEPS for s in allowed) or len(set(allowed))!=len(allowed) or steps not in allowed:
+        raise ValueError('Require unique bounded integer step budgets including the default')
     return {str(s):dream_transfer_schedule(positions,s) for s in sorted(allowed)}
 
 @contextmanager
-def compact_server(binary,manifest,directory,*,positions,steps,backend='cuda-f64',verify=False,port=8087,allowed_steps=None):
+def compact_server(binary,manifest,directory,*,positions,steps,backend='cuda-f64',verify=False,port=8087,allowed_steps=None,forward_policy='preserve'):
     import socket
     with socket.socket() as check:
         if check.connect_ex(('127.0.0.1',port))==0:raise RuntimeError('Port occupied; refusing unrelated server')
     build=verify_build(binary,manifest)
+    if forward_policy not in ('preserve','skip-no-transfer'):raise ValueError('Unknown forward policy')
+    if forward_policy!='preserve' and forward_policy not in build['optimization'].get('forward_policies',[]):raise ValueError('Executable does not support this forward policy')
     command=prepare(binary,Path(manifest['models_root'])/'dream/dream-Q4_K_M.gguf',directory,
         profile='dream',tokenizer_dir=Path(manifest['sources_root'])/'dream',tokens=positions,steps=steps,
         flash_attention='on',threads=8,max_total_tokens=512,logits_mode='masked',port=port)
-    config=read(directory/'native-config.json');config.update(confidence_backend=backend,verify_compact=verify)
+    config=read(directory/'native-config.json');config.update(confidence_backend=backend,verify_compact=verify,forward_policy=forward_policy)
     if allowed_steps is not None:config['step_schedules']=schedule_table(positions,steps,allowed_steps)
     atomic_json(directory/'native-config.json',config)
     launch=read(directory/'server-launch.json');launch.update(configuration=config,compact_implementation=build['optimization'])
@@ -64,6 +66,7 @@ def compact_server(binary,manifest,directory,*,positions,steps,backend='cuda-f64
             runtime=startup_metadata((directory/'stderr.log').read_text(encoding='utf-8',errors='replace'))
             if tuple(runtime['placement'])!=('29','29') or runtime['flash_attention_effective']!='enabled':raise ValueError('Compact placement/attention changed')
             if health['model']['confidence_reduction']!=backend:raise ValueError('Actual confidence backend changed')
+            if health['model'].get('forward_policy','preserve')!=forward_policy:raise ValueError('Actual forward policy differs')
             expected_steps=sorted(allowed_steps) if allowed_steps is not None else [steps]
             if health['model']['fixed_positions']!=positions or health['model']['allowed_steps']!=expected_steps or health['model']['step_change_boundary']!='between-requests':raise ValueError('Static position/dynamic step contract differs')
             status.update(phase='ready',pid=process.pid,runtime=runtime);atomic_json(directory/'status.json',status)

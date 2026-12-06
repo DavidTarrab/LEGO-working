@@ -22,8 +22,14 @@ class CompactDispatchTests(unittest.TestCase):
         table=schedule_table(32,32,[32,4,16,8])
         self.assertEqual(list(table),['4','8','16','32'])
         for steps in (4,8,16,32):self.assertEqual(table[str(steps)],dream_transfer_schedule(32,steps))
-        for invalid in ([4,4,32],[0,32],[33,32],[True,32],[4,8]):
+        for invalid in ([4,4,32],[0,32],[2049,32],[True,32],[4,8]):
             with self.assertRaises(ValueError):schedule_table(32,32,invalid)
+
+    def test_fixed_short_canvas_accepts_independent_pass_budgets(self):
+        schedules=schedule_table(24,32,[4,8,16,32])
+        self.assertEqual(set(schedules),{'4','8','16','32'})
+        self.assertEqual([len(schedules[str(s)]) for s in (4,8,16,32)],[4,8,16,32])
+        self.assertTrue(all(sum(counts)==24 for counts in schedules.values()))
 
     def manifest(self,root):
         binary=root/'worker.exe';binary.write_bytes(b'qualification dispatch fixture')
@@ -58,6 +64,19 @@ class CompactDispatchTests(unittest.TestCase):
                 if mutation=='binary':(root/'worker.exe').write_bytes(b'changed executable')
                 if mutation=='attention':manifest['settings']['diffusion']['flash_attention']='off'
                 with self.assertRaises(ValueError):diffusion_server(manifest,root/'output')
+
+    def test_primary_elision_requires_a_bound_policy_qualification(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);manifest=self.manifest(root);manifest['settings']['diffusion']['forward_policy']='skip-no-transfer'
+            with self.assertRaises(ValueError):diffusion_server(manifest,root/'output')
+            gate=root/'execution';gate.mkdir();atomic_json(gate/'status.json',{'success':True})
+            atomic_json(gate/'config.json',{'worker_sha256':manifest['optimization']['worker_sha256'],'positions':32,'steps':16,'forward_policy':'skip-no-transfer'})
+            manifest['optimization'].update(execution_qualification=str(gate),execution_qualification_status_sha256=sha(gate/'status.json'),execution_qualification_config_sha256=sha(gate/'config.json'))
+            with patch('dream_compact_backend.compact_server',return_value='owned-context') as mock:
+                self.assertEqual(diffusion_server(manifest,root/'output'),'owned-context')
+                self.assertEqual(mock.call_args.kwargs['forward_policy'],'skip-no-transfer')
+            atomic_json(gate/'config.json',{'worker_sha256':manifest['optimization']['worker_sha256'],'positions':32,'steps':16,'forward_policy':'preserve'})
+            with self.assertRaises(ValueError):diffusion_server(manifest,root/'output')
 
     def test_bound_qualification_configuration_cannot_be_edited_under_a_passing_status(self):
         with tempfile.TemporaryDirectory() as d:

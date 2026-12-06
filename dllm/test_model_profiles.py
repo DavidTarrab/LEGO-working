@@ -13,5 +13,12 @@ class DenseProfilesTests(unittest.TestCase):
         self.assertEqual(PROFILES['dream']['mask_id'],151666)
         self.assertEqual(PROFILES['dream']['eos_ids'],[151643])
         self.assertEqual(PROFILES['llada-moe']['logit_shift'],0)
-        for tokens,steps in [(0,1),(8,9),(True,1),(8,0)]:
+        for tokens,steps in [(0,1),(8,2049),(2049,8),(True,1),(8,True),(8,0)]:
             with self.assertRaises(ValueError):dream_transfer_schedule(tokens,steps)
+
+    def test_more_passes_than_positions_keeps_zero_updates_and_final_fill(self):
+        self.assertEqual(dream_transfer_schedule(2,4),[0,0,0,2])
+        self.assertEqual(dream_transfer_schedule(1,4),[0,0,0,1])
+        schedule=dream_transfer_schedule(24,32)
+        self.assertEqual((len(schedule),sum(schedule)),(32,24))
+        self.assertTrue(all(c>=0 for c in schedule))

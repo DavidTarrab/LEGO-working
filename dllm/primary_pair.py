@@ -39,6 +39,15 @@ def diffusion_server(manifest,directory,*,port=8087):
         if (settings['context'],settings['threads'],diffusion['flash_attention'],diffusion['logits_mode'])!=(512,8,'on','masked'):
             raise ValueError('Compact primary settings differ from qualification')
         extra={}
+        policy=diffusion.get('forward_policy','preserve')
+        if policy!='preserve':
+            if policy!='skip-no-transfer':raise ValueError('Unsupported primary forward policy')
+            if not feature.get('execution_qualification') or not feature.get('execution_qualification_status_sha256') or not feature.get('execution_qualification_config_sha256'):raise ValueError('Forward-elision qualification is missing')
+            execution_gate=Path(feature['execution_qualification'])
+            if sha(execution_gate/'status.json')!=feature['execution_qualification_status_sha256'] or sha(execution_gate/'config.json')!=feature['execution_qualification_config_sha256'] or read(execution_gate/'status.json')['success'] is not True:raise ValueError('Forward-elision qualification changed')
+            execution_config=read(execution_gate/'config.json')
+            if execution_config['worker_sha256']!=feature['worker_sha256'] or (execution_config['positions'],execution_config['steps'],execution_config['forward_policy'])!=(diffusion['positions'],diffusion['steps'],policy):raise ValueError('Forward-elision budget/policy differs from qualification')
+            extra['forward_policy']=policy
         if 'supported_steps' in diffusion:
             if not feature.get('step_qualification') or not feature.get('step_qualification_status_sha256'):raise ValueError('Adjustable-pass qualification is missing')
             step_gate=Path(feature['step_qualification'])
@@ -46,6 +55,7 @@ def diffusion_server(manifest,directory,*,port=8087):
             if feature.get('step_qualification_config_sha256') and sha(step_gate/'config.json')!=feature['step_qualification_config_sha256']:raise ValueError('Adjustable-pass qualification configuration changed')
             step_config=read(step_gate/'config.json')
             if step_config['worker_sha256']!=feature['worker_sha256'] or (step_config['positions'],step_config['default_steps'],step_config['supported_steps'])!=(diffusion['positions'],diffusion['steps'],diffusion['supported_steps']):raise ValueError('Enabled pass budgets differ from qualification')
+            if policy!='preserve' and step_config.get('forward_policy')!=policy:raise ValueError('Mixed-pass gate did not qualify this forward policy')
             extra['allowed_steps']=diffusion['supported_steps']
         return compact_server(binary,manifest,directory,positions=diffusion['positions'],steps=diffusion['steps'],port=port,**extra)
     if backend!='cpu':raise ValueError('Unsupported primary confidence backend')

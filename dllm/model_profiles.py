@@ -12,6 +12,13 @@ PROFILES = {
 QWEN_ID = 'Qwen/Qwen2.5-7B-Instruct'
 QWEN_REVISION = 'a09a35458c702b33eeacc393d103063234e8bc28'
 PRIMARY_DIFFUSION_PROFILE = 'dream'
+MAX_DREAM_POSITIONS=2048
+MAX_DREAM_STEPS=2048
+
+
+def validate_dream_budget(tokens,steps):
+    if type(tokens) is not int or type(steps) is not int or not 1<=tokens<=MAX_DREAM_POSITIONS or not 1<=steps<=MAX_DREAM_STEPS:
+        raise ValueError('Dream requires independent integer positions/passes in 1..2048')
 
 
 def dream_transfer_schedule(tokens, steps):
@@ -20,8 +27,7 @@ def dream_transfer_schedule(tokens, steps):
     Unlike the LLaDA quotient/remainder rule this may have zero-transfer steps.
     Preserve those forwards. Confidence ties use ascending position in native.
     """
-    if type(tokens) is not int or type(steps) is not int or not 1 <= steps <= tokens <= 2048:
-        raise ValueError('Require integer 1 <= steps <= tokens <= 2048')
+    validate_dream_budget(tokens,steps)
     import torch
     time = torch.linspace(1, .001, steps + 1, dtype=torch.float32)
     remaining = tokens

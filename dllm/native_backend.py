@@ -13,7 +13,7 @@ import time
 from measure_http import http_json
 from profile_dllm import atomic_json,source_manifest
 from runtime import MODEL_ID,MODEL_REVISION,transfer_schedule
-from model_profiles import PROFILES, dream_transfer_schedule
+from model_profiles import PROFILES, dream_transfer_schedule,validate_dream_budget
 
 UPSTREAM='0a1ef309cdbb9f2024f58a38fb4c42352c5db569'
 
@@ -23,12 +23,15 @@ def sha(path):
 def prepare(binary,model,directory,*,cache_dir=None,tokens=64,steps=64,port=8087,
             flash_attention='off',threads=8,cpu_only=False,max_total_tokens=512,logits_mode='full-sequence',
             profile='llada-moe',tokenizer_dir=None):
-    transfer_schedule(tokens,steps)
+    if profile=='dream':validate_dream_budget(tokens,steps)
+    else:transfer_schedule(tokens,steps)
     if not 1024<=port<=65535 or not 1<=threads<=64 or not tokens<=max_total_tokens<=8192:
         raise ValueError('Invalid native capacity/port/thread settings')
     directory.mkdir(parents=True,exist_ok=False)
     binary,model=binary.resolve(),model.resolve()
     build=json.loads((binary.parent/'build-info.json').read_text(encoding='utf-8-sig'))
+    if profile=='dream' and steps>tokens and not build.get('optimization',{}).get('independent_dream_pass_budget'):
+        raise ValueError('This native executable has not enabled independent Dream pass budgets')
     if build['upstream_commit']!=UPSTREAM or build['cuda_graphs_compiled'] is not True:
         raise ValueError('Expected pinned optimized native build')
     native=Path(__file__).resolve().parents[1]/'tools/native-diffusion'
