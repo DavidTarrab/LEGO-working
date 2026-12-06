@@ -22,6 +22,7 @@ def main():
     p.add_argument('--protection', choices=('item-name', 'none'), default='item-name')
     p.add_argument('--preceding-demo', type=Path)
     p.add_argument('--case-id', default='oot-saria-0882-angry')
+    p.add_argument('--explicit-anger', action='store_true')
     a = p.parse_args()
     source = require_clean()
     if read(a.qualification / 'status.json')['success'] is not True:
@@ -48,6 +49,8 @@ def main():
                   "as a sharp, irritated greeting or rebuke addressed to Link. "
                   "Keep Link's name. Return only ONE short spoken line, with no explanation.\n"
                   "Original greeting:\n" + case['original_dialogue'])
+    if a.explicit_anger:
+        prompt = "The edited spoken line must explicitly use the word angry to express Saria's emotion.\n" + prompt
     protected = ((7, 10),) if a.protection == 'item-name' else ()
     request = make_edit_request(tokenizer, case['original_dialogue'], prompt,
                                 steps=16, protected_ranges=protected)
@@ -68,7 +71,8 @@ def main():
                    + ('fixes only the item name and strengthens the anger instruction.' if protected else
                       'allows the entire line to change because fixed-position item-name infilling also reproduced the source.')
                    + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.'),
-        development_case_changed=a.case_id != 'oot-saria-0882-angry'))
+        development_case_changed=a.case_id != 'oot-saria-0882-angry',
+        explicit_emotion_word_requested=a.explicit_anger))
     atomic_json(a.output_dir / 'status.json', state)
     reference = None
     try:
