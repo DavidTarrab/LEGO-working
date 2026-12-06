@@ -30,10 +30,11 @@
     "flash_attention": "on",
     "logits_mode": "masked",
     "confidence_backend": "cuda-f64",
+    "forward_policy": "skip-no-transfer",
     "supported_steps": [4, 8, 16, 32],
     "step_budget_policy": "scheduler-selected-before-request",
     "cross_request_cache": false,
-    "budget_status": "Static 32-position canvas; 32-pass reference/default, with qualified pass budgets chosen before requests. Pass count is a scheduling knob. Separate 95% paper quality target remains unmet."
+    "budget_status": "Static 32-position canvas; 32 scheduled passes by default, with 31 actual forwards after exact unused-step elision. Qualified pass budgets are chosen before requests; pass count remains a scheduling knob. Separate 95% paper quality target remains unmet."
   },
   "paper_ready": false,
   "historical_pair": "Llama-3.1-8B-Instruct / LLaDA-MoE-7B-A1B-Instruct; retained as historical evidence, not the primary pair"

@@ -38,6 +38,13 @@ Source/Git metadata and offered-case setup now run before the arrival origin;
 the native game's QPC origin remains authoritative. Preserve the earlier client
 records and explicit method amendment instead of adjusting old timestamps.
 
+The [5 December compute study](DREAM_COMPUTE_REDUCTION_RESULTS_2026-12-05.md)
+keeps 32 positions and 32 scheduled default passes while omitting unused model
+calls: ordinary defaults execute 31 forwards. Keep logical schedules and actual
+work as separate counters. First-step probes retain their observed forward.
+The 24-position diagnostic is not a selected replacement canvas. This standalone
+study adds no achieved APM, game-frame result or renderer admission policy.
+
 ## Workload and metric definitions
 
 Record prompt text and token counts for each tokenizer. Use the existing fighter

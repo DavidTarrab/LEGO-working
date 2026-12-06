@@ -15,3 +15,4 @@
 
 # Preserve published experiment hashes, including original JSON/CSV line endings.
 docs/results/dream-optimization-2026-12-04/* -text !eol whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/results/dream-compute-2026-12-05/* -text !eol whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

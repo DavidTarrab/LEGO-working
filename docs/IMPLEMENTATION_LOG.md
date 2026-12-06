@@ -1,5 +1,34 @@
 # Diffusion implementation record
 
+### 5 December: independent Dream budgets and exact unused-forward elision
+
+The user asked whether computation can also be reduced. The isolated Dream
+worker now validates positions/passes independently (1..2048), preserves the
+publisher transfer schedule and omits forwards whose zero-transfer predictions
+are unused. At unchanged32/32 the default executes31 calls; diagnostic first-step
+probes retain32. Actual work indices/counters are explicit, while logical steps
+and cooperative checkpoints remain intact. Original native files, DLLs, weights,
+precision, attention and Qwen settings remain unchanged.
+
+Build01 and study03 pass:384 qualification rows, all168 known32-position outputs
+identical,72 mixed-budget rows, three independent actual-logit probes and full
+pause/hold/resume/stop/recovery. Diagnostic24/32 works with23 actual forwards but
+only15/18 calibration decisions correct versus16/18 at32; keep32 active. Six
+balanced ordinary rounds/108 timed replies give1916.10/1912.82/1855.21 ms for
+old/new-preserve/new-elide. Elision alone saves3.01%; overall3.18%. Independent
+audits rehash outputs, QPC/CPU arithmetic, runtime/models and measured source.
+
+See [results](DREAM_COMPUTE_REDUCTION_RESULTS_2026-12-05.md),
+[protocol](DREAM_COMPUTE_REDUCTION_PROTOCOL.md) and
+[handoff](HANDOFF_2026-12-05_COMPUTE.md). Raw root is
+`runs/dream-compute-20261205`; failed startup01/02 remain preserved. Source roots
+are explicitly bound before imports after diagnosing embedded Python's pinned
+project path. A frozen441 physical-source snapshot permits historical re-audits
+after integration. Activation and actual serve-smoke statuses are saved separately.
+Portable checks:91 Python,29 JavaScript, two trace tests,24 PowerShell parses.
+No new game/APM/renderer-admission or fresh quality result is claimed. The95%
+target remains unmet. Selective vocabulary projection remains a separate candidate.
+
 ### 4 December: resumed static-canvas study; client-clock correction
 
 The user resumed and clarified that positions stay static while pass count is a
