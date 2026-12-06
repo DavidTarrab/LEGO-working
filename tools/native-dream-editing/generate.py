@@ -26,6 +26,8 @@ def generate(primary, compact_root):
          '!compact.request_supported(request)')
     edit('Only full-depth deterministic, uncached, nonstreaming generation is validated','Unsupported full-depth sampling, cache or streaming configuration')
     edit('compact.begin_request(tokens);work.reset();','compact.begin_request(tokens);compact.begin_sampling(request);work.reset();')
+    edit('wait+=gate.checkpoint();auto tick=Clock::now();',
+         'wait+=gate.checkpoint();auto tick=Clock::now();compact.plan_step(step,x,prompt,tokens,mask_id,steps,schedule);')
     edit('compact.begin_step(vocabulary,total,prompt,logit_shift,masked,schedule[step],step==0 && request.value("probe",false));',
          'compact.set_step(step);compact.begin_step(vocabulary,total,prompt,logit_shift,masked,schedule[step],step==0 && request.value("probe",false));')
     edit('auto schedule=dream?std::vector<int>{}:lego_diffusion::transfer_schedule(tokens,steps);',

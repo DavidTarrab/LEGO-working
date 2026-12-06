@@ -19,6 +19,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('binary','manifest','dataset','previous-empty-demo','output-dir'):
         p.add_argument('--'+key,type=Path,required=True)
+    p.add_argument('--origin-recipe',action='store_true')
     a=p.parse_args();source=require_clean();manifest=read(a.manifest)
     if bindings(Path(manifest['binary_dir']),Path(manifest['models_root']))!=manifest['bindings']:
         raise ValueError('Protected runtime/model bytes changed')
@@ -41,6 +42,12 @@ def main():
     conditions += [dict(id=f'clear-entropy06-seed{seed}',temperature=.6,top_p=.95,algorithm='entropy',seed=seed,prompt='official-template-clear',steps=24) for seed in (11,22,33)]
     conditions.append(dict(id='clear-entropy06-96pass',temperature=.6,top_p=.95,algorithm='entropy',seed=11,prompt='official-template-clear',steps=96))
     plan=[dict(padding='fixed-eos-legacy',conditions=[conditions[0],conditions[2]]),dict(padding='publisher-masked',conditions=conditions)]
+    if a.origin_recipe:
+        conditions=[dict(id='origin-legacy-prompt',temperature=.6,top_p=.95,algorithm='origin',seed=11,prompt='legacy',steps=24)]
+        conditions += [dict(id=f'origin-clear-seed{seed}',temperature=.6,top_p=.95,algorithm='origin',seed=seed,prompt='official-template-clear',steps=24) for seed in (11,22,33)]
+        conditions.append(dict(id='origin-clear-96pass',temperature=.6,top_p=.95,algorithm='origin',seed=11,prompt='official-template-clear',steps=96))
+        conditions.append(dict(conditions[1],id='origin-clear-seed11-repeat'))
+        plan=[dict(padding='publisher-masked',conditions=conditions)]
     a.output_dir.mkdir(parents=True,exist_ok=False)
     atomic_json(a.output_dir/'config.json',dict(source=source,worker_sha256=sha(a.binary),manifest_sha256=sha(a.manifest),
         dataset_manifest_sha256=sha(a.dataset/'manifest.json'),preceding_empty_example_sha256=sha(a.previous_empty_demo/'example.json'),
@@ -51,7 +58,7 @@ def main():
         numerical_scope='Same Q4_K_M CUDA model. Stochastic FP64 nucleus/entropy uses a counter RNG, not publisher Torch RNG or output-ID equivalence.',
         scope='Predeclared development setup ablation; all outputs retained, no accuracy or comparative latency benchmark.'))
     state=dict(success=None,phase='starting',completed=[]);atomic_json(a.output_dir/'status.json',state)
-    all_rows=[]
+    all_rows=[];repeat_reference=None
     try:
         for group in plan:
             padding=group['padding'];terminal=padding=='fixed-eos-legacy';state['phase']=padding
@@ -85,6 +92,9 @@ def main():
                         expected_ids=tokenizer.encode(request['prompt'],add_special_tokens=False)
                         if len(expected_ids)!=response['diffusion']['prompt_tokens']:raise ValueError('Official rendered prompt length differs')
                         row['formatted_prompt_ids']=expected_ids
+                    if condition['id']=='origin-clear-seed11':repeat_reference=response
+                    if condition['id']=='origin-clear-seed11-repeat' and not same_output(repeat_reference,response):
+                        raise ValueError('Seeded origin sampling changed across requests')
                     atomic_json(a.output_dir/'responses.json',all_rows)
                     state['completed'].append(dict(padding=padding,id=condition['id'],nonempty=row['output_nonempty'],source_unchanged=row['source_unchanged']))
                     atomic_json(a.output_dir/'status.json',state)

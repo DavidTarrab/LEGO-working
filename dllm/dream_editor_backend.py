@@ -63,6 +63,34 @@ def transfer_tables(buckets=BUCKETS, passes=PASSES):
             for n in range(max(buckets) + 1)}
 
 
+def origin_probabilities(passes=PASSES):
+    import torch
+    result = {}
+    for steps in passes:
+        t = torch.linspace(1, .001, steps + 1, dtype=torch.float32, device='cpu')
+        result[str(steps)] = [float(1 - t[i + 1] / t[i]) if i < steps - 1 else 1. for i in range(steps)]
+    return result
+
+
+def counter_uniform(seed, step, position):
+    mask = (1 << 64) - 1
+    x = (seed ^ (((step + 1) * 0x9e3779b97f4a7c15) & mask) ^ (((position + 1) * 0xd1b54a32d192ed03) & mask)) & mask
+    x = ((x ^ (x >> 30)) * 0xbf58476d1ce4e5b9) & mask
+    x = ((x ^ (x >> 27)) * 0x94d049bb133111eb) & mask
+    x ^= x >> 31
+    return ((x >> 11) + .5) / 9007199254740992.
+
+
+def origin_counts(editable, probabilities, seed):
+    remaining = list(editable)
+    counts = []
+    for step, p in enumerate(probabilities):
+        selected = [i for i in remaining if step == len(probabilities) - 1 or counter_uniform(seed ^ 0xa0761d6478bd642f, step, i) < p]
+        counts.append(len(selected))
+        remaining = [i for i in remaining if i not in selected]
+    return counts
+
+
 def check_edit_response(request, response, eos_ids, *, terminal_eos=None):
     if not isinstance(response.get('content'), str) or not response['content'].strip():
         raise ValueError('Editing returned empty visible dialogue')
@@ -82,7 +110,14 @@ def check_edit_response(request, response, eos_ids, *, terminal_eos=None):
     diffusion = response['diffusion']
     editing = diffusion['editing']
     canvas = diffusion['canvas_ids']
-    expected = dream_transfer_schedule(len(editable), request['steps']) if editable else [0] * request['steps']
+    sampling = diffusion['compact_prediction'].get('sampling', {})
+    if sampling.get('algorithm') == 'origin':
+        probabilities = origin_probabilities((request['steps'],))[str(request['steps'])]
+        if sampling['origin_transfer_probabilities'] != probabilities:
+            raise ValueError('Origin transfer probabilities differ from publisher float32 schedule')
+        expected = origin_counts(editable, probabilities, request['seed'])
+    else:
+        expected = dream_transfer_schedule(len(editable), request['steps']) if editable else [0] * request['steps']
     if diffusion['requested_tokens'] != count or diffusion['transfer_counts'] != expected:
         raise ValueError('Actual editing canvas or transfer schedule differs')
     if editing['initial_canvas_ids'] != initial or editing['source_ids'] != source or editing['editable_positions'] != editable or editing['fixed_positions'] != fixed:
@@ -165,6 +200,7 @@ def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=Fal
     config.update(confidence_backend=backend, verify_compact=verify, forward_policy='skip-no-transfer',
                   editor_buckets=list(BUCKETS), editor_steps=list(PASSES), editor_minimum_growth=8,
                   editor_terminal_eos=terminal_eos,
+                  editor_origin_transfer_probabilities=origin_probabilities(),
                   editor_transfer_schedules=transfer_tables())
     atomic_json(directory / 'native-config.json', config)
     launch = read(directory / 'server-launch.json')

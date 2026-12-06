@@ -1,6 +1,6 @@
 import unittest
 
-from dream_editor_backend import bucket_for, check_edit_response, make_edit_request, transfer_tables
+from dream_editor_backend import bucket_for, check_edit_response, make_edit_request, origin_counts, origin_probabilities, transfer_tables
 
 
 class TokenizerStub:
@@ -11,6 +11,14 @@ class TokenizerStub:
 
 
 class DreamEditorTests(unittest.TestCase):
+    def test_origin_completes_last_step_and_replays_seeded_transfers(self):
+        self.assertEqual(origin_counts([2, 5, 11], [0, 0, 1], 9), [0, 0, 3])
+        self.assertEqual(origin_counts([2, 5, 11], [1, 1, 1], 9), [3, 0, 0])
+        probabilities = origin_probabilities((24,))['24']
+        counts = origin_counts(list(range(96)), probabilities, 11)
+        self.assertEqual(sum(counts), 96)
+        self.assertEqual(counts, origin_counts(list(range(96)), probabilities, 11))
+
     def test_empty_visible_output_is_not_a_usable_edit(self):
         with self.assertRaisesRegex(ValueError, 'empty visible'):
             check_edit_response({}, {'content': ''}, {151643})

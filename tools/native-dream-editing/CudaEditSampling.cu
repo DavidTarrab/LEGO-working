@@ -40,7 +40,7 @@ __global__ void draw(const float* sorted,const int* ids,int vocabulary,const int
     for(int width=128;width;width/=2){if(tid<width)sums[tid]+=sums[tid+width];__syncthreads();}
     if(tid==0){
         double retained=0;int count=0;
-        do{retained+=exp(double(values[count])-maximum);++count;}while(count<vocabulary && retained<top_p*sums[0]);
+        do{retained+=exp(double(values[count])-maximum);++count;}while(count<vocabulary && retained<=top_p*sums[0]);
         double target=edit_uniform(seed,step,positions[row])*retained,cdf=0,score=0;int chosen=count-1;
         bool found=false;
         for(int i=0;i<count;++i){double probability=exp(double(values[i])-maximum)/retained;
