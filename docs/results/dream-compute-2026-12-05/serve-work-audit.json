@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "smoke_status_sha256": "967ec304458360d6bf35c55de1bd5bd671ed452ca9d10789d9e4b0036a44cde4",
+  "smoke_config_sha256": "7968a7cbaacb4a2a5c1e178127b6eb5984c35f9624ecef2393706515033e4e3b",
+  "manifest_sha256": "5a31ea0dadcc3bb5446c276298d616d928272092b0627fa987d8be6d85bc8764",
+  "actual_forward_counts": [
+    31,
+    4,
+    8,
+    16,
+    31
+  ],
+  "normal_default_forwards": 31,
+  "static_positions": 32,
+  "qwen_prompt_cache_reuse": 0,
+  "paper_ready": false,
+  "scope": "Actual default serve-context output checks plus actual-work ledger and active forward policy; not comparative timings"
+}

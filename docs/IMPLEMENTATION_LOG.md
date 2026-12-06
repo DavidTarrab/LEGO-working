@@ -25,6 +25,12 @@ See [results](DREAM_COMPUTE_REDUCTION_RESULTS_2026-12-05.md),
 are explicitly bound before imports after diagnosing embedded Python's pinned
 project path. A frozen441 physical-source snapshot permits historical re-audits
 after integration. Activation and actual serve-smoke statuses are saved separately.
+Atomic activation01 and actual serve-smoke02 pass, including31/4/8/16/31 actual
+Dream forwards, unchanged Qwen IDs and zero prompt-cache reuse. Failed smoke01
+omitted the process-local cache helper and stopped before model launch; its
+records remain intact. Eight unchanged Python files needed physical LF alignment
+after integration; no Git content changed. Maintained-root audit03 reproduces
+audit02 byte for byte. All owned servers close after checks.
 Portable checks:91 Python,29 JavaScript, two trace tests,24 PowerShell parses.
 No new game/APM/renderer-admission or fresh quality result is claimed. The95%
 target remains unmet. Selective vocabulary projection remains a separate candidate.

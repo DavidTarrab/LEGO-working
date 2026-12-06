@@ -38,9 +38,17 @@ shorter per-forward bound or renderer admission result is established.
   After integration, historical audits must supply `--baseline-source-override`
   for this snapshot. Do not verify old builds against new source or use today's
   active pointer as the historical manifest.
-- Active pointer is `local/models/primary-pair.json`. New candidate/atomic backup
-  use the compute20261205 label. Check actual activation and serve-smoke statuses
-  before subsequent experiments; selected public statuses accompany the report.
+- Active pointer is `local/models/primary-pair.json`; candidate is
+  `primary-pair-compute-20261205-01.json`, backed-up prior bytes are
+  `primary-pair.before-compute-20261205-01.json` beside it. `activation-01.json`
+  and `primary-serve-smoke-02/status.json` under the raw root succeed. Additional
+  `primary-serve-work-audit-02.json` verifies31/4/8/16/31 actual counts and cold
+  Qwen prompt cache. Owned servers close. Failed smoke01 lacked the environment
+  helper; it failed before model launch and remains preserved. The corrected
+  private launcher is `local/run-dream-compute-smoke-20261205.ps1`.
+- After integration, eight unchanged maintained Python files were aligned to the
+  measured LF bytes; only line endings differed, with no Git content change.
+  Maintained-root `independent-audit-03.json` reproduces audit02 byte for byte.
 - Embedded Python pins a project path in `_pth`. New tools insert source root
   before imports; measurement children assert module origins. Do not change
   global Python/Git config; use process-local safe-directory settings.

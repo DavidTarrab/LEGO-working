@@ -144,8 +144,15 @@ The primary settings add only the qualified forward policy and its description.
 Positions 32, reference passes 32, enabled 4/8/16/32 budgets, weights, precision,
 runtime DLLs, attention and Qwen settings are retained. The manifest binds the
 new executable and successful numerical/mixed-budget/execution-policy gates.
-Default Dream/Qwen serve contexts must pass a smoke after atomic pointer
-replacement; its separately published status records the actual outcome.
+[Atomic activation](results/dream-compute-2026-12-05/activation.json) succeeds,
+and [actual default serve smoke](results/dream-compute-2026-12-05/serve-smoke-status.json)
+passes five Dream requests and one Qwen request. Dream defaults/explicit budgets
+match stored CPU references; static-position changes are rejected. The
+[additional work audit](results/dream-compute-2026-12-05/serve-work-audit.json)
+checks active policy and counts 31/4/8/16/31 for omitted/4/8/16/32 requests. Qwen
+IDs/content remain unchanged, with zero prompt-cache reuse. Owned servers close.
+The smoke uses the preceding study's unchanged per-budget references; its
+selection hash is historical provenance, not a new selection or timing claim.
 
 Raw records: `runs/dream-compute-20261205`; `plan-01.json` and `protocol-01.md`
 precede measurements. `build-01` and `study-03` succeed. Final study index:
@@ -164,13 +171,20 @@ For historical audit after integration, pass `--source-root CURRENT_CHECKOUT
 --baseline-source-override FROZEN_441_CHECKOUT --study INDEX --output NEW_JSON`.
 The frozen private source is `local/reproduction/dream-v2-441377d`; its measured
 Python/builder/native bytes were copied before integration to preserve recorded
-hashes. Use the archived manifest from the study rather than today's pointer.
+hashes. Eight unchanged maintained Python files differed only in physical line
+endings after integration; they were aligned to measured LF bytes, with no Git
+content change. A maintained-root replay (`independent-audit-03.json`) reproduces
+audit02 byte for byte. Use the archived manifest rather than today's pointer.
 Exporter and plotter accept the audited study/portable summary, respectively.
 
 Startup attempt01 imported maintained modules because of the pinned Python path
 and failed before inference. Attempt02 was rejected for dirty experimental source
 before model work. Both logs remain preserved. Attempt03 binds the intended
-clean source and passes the entire chain. Failed starts supply no timing evidence.
+clean source and passes the entire chain. The first final smoke omitted the
+process-local environment helper and failed during tokenizer preparation before
+model launch. Fresh smoke02 uses the workspace cache helper and passes. All
+[failure records](results/dream-compute-2026-12-05/failures.json) are retained;
+failed starts supply no timing evidence.
 
 ## Remaining computation and scheduling work
 

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "excluded_attempts": [
+    {
+      "label": "study-01",
+      "stage": "startup before inference",
+      "reason": "Embedded Python imported maintained checkout modules instead of experimental modules; required dream_work module unavailable.",
+      "resolution": "Bind intended source roots before imports and assert project module origins.",
+      "measurement_rows": 0,
+      "raw_logs_preserved": true
+    },
+    {
+      "label": "study-02 launcher",
+      "stage": "startup before inference or study directory creation",
+      "reason": "Truncated help-output pipeline failed before source commit; runner correctly rejected dirty source.",
+      "resolution": "Redirect complete help output to files, commit the source, and launch a new attempt.",
+      "measurement_rows": 0,
+      "raw_logs_preserved": true
+    },
+    {
+      "label": "primary-serve-smoke-01",
+      "stage": "tokenizer preparation before model launch",
+      "reason": "Launcher omitted process-local environment helper; default Hugging Face module cache was outside writable workspace.",
+      "resolution": "Set shared LEGO_STORAGE_ROOT, dot-source the maintained environment helper, and run fresh primary-serve-smoke-02.",
+      "measurement_rows": 0,
+      "raw_logs_preserved": true
+    }
+  ],
+  "successful_study": "study-03",
+  "successful_final_smoke": "primary-serve-smoke-02",
+  "scope": "Excluded startup failures contribute no timing or quality samples. Raw diagnostic paths and private logs remain unpublished."
+}

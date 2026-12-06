@@ -1,0 +1,14 @@
+{
+    "source":  "c6e933e1558099f6a4a6aed7b7db19bca58a47f1",
+    "previous_manifest_sha256":  "69438d1a91b26dfb40461f532edd04f308eb66b63f3f5cdfec586af7b80bd219",
+    "scheduled_passes":  32,
+    "paper_ready":  false,
+    "forward_policy":  "skip-no-transfer",
+    "positions":  32,
+    "phase":  "complete",
+    "success":  true,
+    "normal_actual_forwards":  31,
+    "manifest_sha256":  "5a31ea0dadcc3bb5446c276298d616d928272092b0627fa987d8be6d85bc8764",
+    "scope":  "Atomic runtime activation after completed independent audit; serve smoke follows separately",
+    "new_worker_sha256":  "8f9bd49e3e0a664f3ddacbb7f5120382b9a8b93e9ce26299a3813df0afd437f5"
+}

@@ -6,6 +6,14 @@ selected to remove MoE routing from the main game-scheduling experiment.
 The new pair activates only after its own correctness checks; historical
 Llama/LLaDA-MoE results and game plans do not qualify it.
 
+[The 5 December compute study](docs/DREAM_COMPUTE_REDUCTION_RESULTS_2026-12-05.md)
+keeps 32 fixed positions and 32 scheduled default passes, while omitting one
+unused model call. Actual default forwards fall from 32 to 31; mean standalone
+generation falls 1,916 to 1,855 ms (3.18%) across six balanced rounds. All 168 known
+responses match exactly. Pass count remains a scheduling knob. This adds no new
+game-frame or achieved-APM result; selective vocabulary projection remains a
+separate compute candidate.
+
 [The 4 December fixed-canvas study](docs/DREAM_STATIC_CANVAS_RESULTS_2026-12-04.md)
 activates Dream with 32 static positions, compact GPU predictions, and 32 passes
 as the reference default. Qualified 4/8/16/32-pass schedules can be selected
