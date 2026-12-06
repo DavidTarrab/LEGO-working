@@ -1,6 +1,6 @@
 import unittest
 
-from dream_editor_backend import bucket_for, make_edit_request, transfer_tables
+from dream_editor_backend import bucket_for, check_edit_response, make_edit_request, transfer_tables
 
 
 class TokenizerStub:
@@ -11,6 +11,10 @@ class TokenizerStub:
 
 
 class DreamEditorTests(unittest.TestCase):
+    def test_empty_visible_output_is_not_a_usable_edit(self):
+        with self.assertRaisesRegex(ValueError, 'empty visible'):
+            check_edit_response({}, {'content': ''}, {151643})
+
     def test_bucket_growth_and_boundaries(self):
         self.assertEqual([bucket_for(n) for n in (1, 6, 8, 11, 25, 40, 62)],
                          [16, 16, 32, 32, 64, 64, 96])

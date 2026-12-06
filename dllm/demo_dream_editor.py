@@ -25,6 +25,7 @@ def main():
     p.add_argument('--explicit-anger', action='store_true')
     p.add_argument('--gpu-only', action='store_true')
     p.add_argument('--steps', type=int, choices=(16, 24), default=16)
+    p.add_argument('--protect-token-range', type=int, nargs=2, action='append')
     a = p.parse_args()
     source = require_clean()
     if read(a.qualification / 'status.json')['success'] is not True:
@@ -58,6 +59,8 @@ def main():
     if a.explicit_anger:
         prompt = "The edited spoken line must explicitly use the word angry to express Saria's emotion.\n" + prompt
     protected = ((7, 10),) if a.protection == 'item-name' else ()
+    if a.protect_token_range:
+        protected = tuple(tuple(r) for r in a.protect_token_range)
     request = make_edit_request(tokenizer, case['original_dialogue'], prompt,
                                 steps=a.steps, protected_ranges=protected)
     predecessor = None
@@ -93,8 +96,8 @@ def main():
             with editor_server(a.binary, manifest, a.output_dir / label / 'server',
                                backend=backend, verify=verify) as (uri, health):
                 response = http_json(uri + '/completion', request)
-                check = check_edit_response(request, response, set(PROFILES['dream']['eos_ids']))
                 atomic_json(a.output_dir / label / 'response.json', response)
+                check = check_edit_response(request, response, set(PROFILES['dream']['eos_ids']))
                 if reference is None:
                     reference = response
                 elif not same_output(reference, response):

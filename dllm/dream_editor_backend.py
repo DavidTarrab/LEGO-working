@@ -58,6 +58,8 @@ def transfer_tables(buckets=BUCKETS, passes=PASSES):
 
 
 def check_edit_response(request, response, eos_ids):
+    if not isinstance(response.get('content'), str) or not response['content'].strip():
+        raise ValueError('Editing returned empty visible dialogue')
     source = request['edit']['source_ids']
     mask = request['edit']['editable_mask']
     count = bucket_for(len(source))
