@@ -10,7 +10,7 @@ using json=nlohmann::json;
 #include "DreamEditProtocol.h"
 int main(){try{
     json config={{"editor_buckets",{8,16}},{"editor_steps",{2,4}},{"editor_minimum_growth",2}};
-    for(int count=0;count<16;++count)for(int s:{2,4}){
+    for(int count=0;count<=16;++count)for(int s:{2,4}){
         std::vector<int> values(s,0);values.back()=count;
         config["editor_transfer_schedules"][std::to_string(count)][std::to_string(s)]=values;
     }
@@ -39,5 +39,8 @@ int main(){try{
     if(editor.bucket_for(8)!=16)throw std::runtime_error("Bucket growth reserve differs");++fixtures;
     bool overflow=false;try{editor.bucket_for(16);}catch(const std::exception&){overflow=true;}
     if(!overflow)throw std::runtime_error("Oversized dialogue accepted");++fixtures;
+    config["editor_terminal_eos"]=false;DreamEditProtocol publisher;publisher.configure(config);tokens=32;
+    auto masked_tail=publisher.prepare(request,tokens,4,100,98,{99},{98,99});
+    if(masked_tail.terminal_eos_reserved || masked_tail.editable!=std::vector<int>({1,2,4,5,6,7}) || masked_tail.fixed!=std::vector<int>({0,3}))throw std::runtime_error("Publisher masked tail differs");++fixtures;
     std::cout<<"{\"success\":true,\"editing_protocol_fixtures\":"<<fixtures<<"}\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

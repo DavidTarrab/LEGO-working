@@ -15,10 +15,19 @@ def generate(primary, compact_root):
         if text.count(before)!=1:raise ValueError('Nonunique editing anchor: '+before[:100])
         text=text.replace(before,after)
     edit('#include "DreamStepBudgets.h"','#include "DreamStepBudgets.h"\n#include "DreamEditProtocol.h"')
+    edit('#include "CompactHooks.h"','#include "CompactHooks.h"\n#include "EditingHooks.h"')
+    edit('CompactHooks compact;','EditingHooks compact;')
+    edit('cp.cb_eval=CompactHooks::evaluate;','cp.cb_eval=EditingHooks::evaluate;')
     edit('DreamWorkPolicy work;','DreamWorkPolicy work;DreamEditProtocol editor;')
     edit('work.configure(config);','work.configure(config);editor.configure(config);')
     edit('info["independent_pass_budget"]=true;','info["independent_pass_budget"]=true;info["editing"]=editor.health();')
-    edit('"probe","logits_mode"','"probe","logits_mode","edit"')
+    edit('"probe","logits_mode"','"probe","logits_mode","edit","top_p","sampling_alg"')
+    edit('!request.value("temperature",json(0)).is_number() || request.value("temperature",json(0)).get<double>()!=0',
+         '!compact.request_supported(request)')
+    edit('Only full-depth deterministic, uncached, nonstreaming generation is validated','Unsupported full-depth sampling, cache or streaming configuration')
+    edit('compact.begin_request(tokens);work.reset();','compact.begin_request(tokens);compact.begin_sampling(request);work.reset();')
+    edit('compact.begin_step(vocabulary,total,prompt,logit_shift,masked,schedule[step],step==0 && request.value("probe",false));',
+         'compact.set_step(step);compact.begin_step(vocabulary,total,prompt,logit_shift,masked,schedule[step],step==0 && request.value("probe",false));')
     edit('auto schedule=dream?std::vector<int>{}:lego_diffusion::transfer_schedule(tokens,steps);',
          'auto edit_plan=editor.prepare(request,tokens,steps,llama_vocab_n_tokens(vocab),mask_id,eos_ids,special);\n        auto schedule=dream?std::vector<int>{}:lego_diffusion::transfer_schedule(tokens,steps);')
     edit('schedule=step_budgets.for_request(tokens,steps);','schedule=edit_plan.enabled?edit_plan.schedule:step_budgets.for_request(tokens,steps);')
@@ -28,6 +37,8 @@ def generate(primary, compact_root):
     edit('bool eos=false;','edit_plan.verify(canvas,mask_id,eos_ids);\n        bool eos=false;')
     edit('diffusion["compact_prediction"]=compact.result();',
          'if(edit_plan.enabled)diffusion["editing"]=edit_plan.result(canvas);\n        diffusion["compact_prediction"]=compact.result();')
+    edit('auto request_info=info;request_info["logits_rows"]=mode;',
+         'auto request_info=info;request_info["logits_rows"]=mode;if(compact.temperature>0)request_info["sampler"]="dream-gpu-nucleus-"+compact.algorithm;')
     return text
 
 
@@ -39,7 +50,7 @@ def main():
     (a.output/'LegoDiffusionWorker.cpp').write_text(generate((a.primary/'LegoDiffusionWorker.cpp').read_bytes(),a.compact),encoding='utf-8',newline='\n')
     for root,names in [(a.primary,('ReferenceSampler.h','EncoderOutputApi.h')),
                        (a.compact,('CudaPrediction.h','CudaPrediction.cu','CompactHooks.h','DreamStepBudgets.h','DreamWorkPolicy.h','CudaPredictionTest.cpp','CompactGuardTest.cpp')),
-                       (Path(__file__).parent,('DreamEditProtocol.h','DreamEditProtocolTest.cpp'))]:
+                       (Path(__file__).parent,('DreamEditProtocol.h','DreamEditProtocolTest.cpp','CudaEditSampling.h','CudaEditSampling.cu','CudaEditSamplingTest.cpp','EditingHooks.h'))]:
         for name in names:(a.output/name).write_bytes((root/name).read_bytes())
     record={'files':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in a.output.iterdir()}}
     (a.output/'source-manifest.json').write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8',newline='\n')

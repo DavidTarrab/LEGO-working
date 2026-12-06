@@ -1,6 +1,8 @@
 """Opt-in bucketed native Dream token editor; active primary manifest is unchanged."""
 from contextlib import contextmanager
+import hashlib
 from pathlib import Path
+import re
 import socket
 import subprocess
 import time
@@ -14,7 +16,7 @@ from profile_dllm import atomic_json
 
 ROOT = Path(__file__).resolve().parents[1]
 BUCKETS = (16, 32, 64, 96)
-PASSES = (4, 8, 16, 24, 32)
+PASSES = (4, 8, 16, 24, 32, 64, 96)
 
 
 def bucket_for(length, buckets=BUCKETS, minimum_growth=8):
@@ -31,7 +33,8 @@ def bucket_for(length, buckets=BUCKETS, minimum_growth=8):
     raise ValueError('Dialogue and growth allowance exceed available buckets')
 
 
-def make_edit_request(tokenizer, dialogue, prompt, *, steps=16, protected_ranges=(), buckets=BUCKETS):
+def make_edit_request(tokenizer, dialogue, prompt, *, steps=16, protected_ranges=(), buckets=BUCKETS,
+                      temperature=0, top_p=1, sampling_alg='maskgit_plus', seed=1):
     if type(steps) is not int or steps not in PASSES:
         raise ValueError('Unsupported editing pass budget')
     if not isinstance(dialogue, str) or not dialogue.strip() or not isinstance(prompt, str) or not prompt.strip():
@@ -45,8 +48,11 @@ def make_edit_request(tokenizer, dialogue, prompt, *, steps=16, protected_ranges
             raise ValueError('Invalid fixed token range')
         editable[begin:end] = [False] * (end - begin)
     count = bucket_for(len(ids), buckets)
-    return dict(prompt=prompt, n_predict=count, steps=steps, temperature=0, seed=1,
-                stream=False, cache_prompt=False, edit=dict(source_ids=ids, editable_mask=editable))
+    result = dict(prompt=prompt, n_predict=count, steps=steps, temperature=temperature, seed=seed,
+                  stream=False, cache_prompt=False, edit=dict(source_ids=ids, editable_mask=editable))
+    if temperature or sampling_alg != 'maskgit_plus' or top_p != 1:
+        result.update(top_p=top_p, sampling_alg=sampling_alg)
+    return result
 
 
 def transfer_tables(buckets=BUCKETS, passes=PASSES):
@@ -54,18 +60,21 @@ def transfer_tables(buckets=BUCKETS, passes=PASSES):
     if not passes or any(type(s) is not int or not 1 <= s <= 2048 for s in passes) or len(set(passes)) != len(passes):
         raise ValueError('Unique bounded pass budgets required')
     return {str(n): {str(s): dream_transfer_schedule(n, s) if n else [0] * s for s in passes}
-            for n in range(max(buckets))}
+            for n in range(max(buckets) + 1)}
 
 
-def check_edit_response(request, response, eos_ids):
+def check_edit_response(request, response, eos_ids, *, terminal_eos=None):
     if not isinstance(response.get('content'), str) or not response['content'].strip():
         raise ValueError('Editing returned empty visible dialogue')
     source = request['edit']['source_ids']
     mask = request['edit']['editable_mask']
+    reported_terminal = response['diffusion']['editing'].get('terminal_eos_reserved', True)
+    if terminal_eos is not None and reported_terminal != (terminal_eos or not any(mask)):
+        raise ValueError('Native edit padding policy differs')
     count = bucket_for(len(source))
     any_edit = any(mask)
     editable = [
-        i for i in range(count) if (mask[i] if i < len(source) else any_edit and i < count - 1)]
+        i for i in range(count) if (mask[i] if i < len(source) else any_edit and (i < count - 1 or not reported_terminal))]
     fixed = [i for i in range(count) if i not in editable]
     initial = source + [min(eos_ids)] * (count - len(source))
     for i in editable:
@@ -108,13 +117,23 @@ def check_edit_response(request, response, eos_ids):
                 scheduled_passes=request['steps'], actual_forwards=len(executed))
 
 
-def verify_editor_build(binary, manifest):
+def verify_editor_build(binary, manifest, *, source_revision=None):
     build = read(binary.parent / 'build-info.json')
     feature = build['editor']
-    if sha(ROOT / 'tools/Build-DreamEditor.ps1') != feature['builder_sha256']:
+    def source_matches(relative, expected):
+        if source_revision is None:
+            return sha(ROOT / relative) == expected
+        if not re.fullmatch(r'[0-9a-f]{40}', source_revision):
+            raise ValueError('Historical source revision must be a full Git SHA')
+        blob = subprocess.check_output(['git', 'show', source_revision + ':' + relative], cwd=ROOT)
+        candidates = [blob]
+        if relative.endswith('.ps1'):
+            candidates.append(blob.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
+        return any(hashlib.sha256(data).hexdigest() == expected for data in candidates)
+    if not source_matches('tools/Build-DreamEditor.ps1', feature['builder_sha256']):
         raise ValueError('Editor builder changed after compilation')
     for name, digest in feature['source_inputs'].items():
-        if sha(ROOT / 'tools' / name) != digest:
+        if not source_matches('tools/' + name, digest):
             raise ValueError('Editor source changed after build: ' + name)
     for name, digest in feature['generated_source']['files'].items():
         if sha(binary.parent.parent / 'source' / name) != digest:
@@ -130,11 +149,14 @@ def verify_editor_build(binary, manifest):
 
 
 @contextmanager
-def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=False, port=8089):
+def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=False, port=8089,
+                  terminal_eos=None):
     with socket.socket() as check:
         if check.connect_ex(('127.0.0.1', port)) == 0:
             raise RuntimeError('Port occupied; refusing unrelated server')
     build = verify_editor_build(binary, manifest)
+    if terminal_eos is None:
+        terminal_eos = not build['editor'].get('publisher_masked_padding', False)
     command = prepare(binary, Path(manifest['models_root']) / 'dream/dream-Q4_K_M.gguf', directory,
                       profile='dream', tokenizer_dir=Path(manifest['sources_root']) / 'dream',
                       tokens=32, steps=16, flash_attention='on', threads=8,
@@ -142,6 +164,7 @@ def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=Fal
     config = read(directory / 'native-config.json')
     config.update(confidence_backend=backend, verify_compact=verify, forward_policy='skip-no-transfer',
                   editor_buckets=list(BUCKETS), editor_steps=list(PASSES), editor_minimum_growth=8,
+                  editor_terminal_eos=terminal_eos,
                   editor_transfer_schedules=transfer_tables())
     atomic_json(directory / 'native-config.json', config)
     launch = read(directory / 'server-launch.json')
@@ -169,6 +192,8 @@ def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=Fal
                 raise ValueError('Editor placement/attention differs')
             if health['model']['editing']['buckets'] != list(BUCKETS) or health['model']['editing']['allowed_steps'] != list(PASSES) or health['model']['confidence_reduction'] != backend:
                 raise ValueError('Editor actual configuration differs')
+            if health['model']['editing']['terminal_eos_reserved'] != terminal_eos:
+                raise ValueError('Editor actual padding differs')
             status.update(phase='ready', pid=process.pid, runtime=runtime)
             atomic_json(directory / 'status.json', status)
             atomic_json(directory / 'health.json', health)

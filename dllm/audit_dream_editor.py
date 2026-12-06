@@ -12,6 +12,7 @@ def main():
         p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--gpu-demo',type=Path)
     p.add_argument('--excluded-empty-demo',type=Path)
+    p.add_argument('--build-source-revision')
     a=p.parse_args();sys.path.insert(0,str(a.source_root/'dllm'))
     from dream_editor_backend import check_edit_response,verify_editor_build
     from dream_work import same_output
@@ -22,7 +23,7 @@ def main():
     if a.output.exists():raise ValueError('Preserve preceding audit')
     manifest=read(a.manifest);root=a.run_root;qual=root/'qualification-01';cfg=read(qual/'config.json')
     binary=a.binary
-    verify_editor_build(binary,manifest)
+    verify_editor_build(binary,manifest,source_revision=a.build_source_revision)
     if bindings(Path(manifest['binary_dir']),Path(manifest['models_root']))!=manifest['bindings']:raise ValueError('Protected runtime/model bytes differ')
     if sha(a.manifest)!=cfg['manifest_sha256'] or sha(binary)!=cfg['binary_sha256']:raise ValueError('Frozen primary manifest or editor changed')
     files={};sources=set()

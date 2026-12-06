@@ -2,6 +2,7 @@
 
 struct DreamEditPlan {
     bool enabled=false;
+    bool terminal_eos_reserved=true;
     int source_length=0,bucket=0;
     std::vector<int> source,initial,editable,fixed,schedule;
     void verify(const std::vector<int>& canvas,int mask,const std::set<int>& eos)const{
@@ -19,7 +20,7 @@ struct DreamEditPlan {
         return {{"enabled",true},{"source_ids",source},{"initial_canvas_ids",initial},
             {"editable_positions",editable},{"fixed_positions",fixed},{"bucket_positions",bucket},
             {"source_token_count",source_length},{"changed_source_token_positions",changes},
-            {"fixed_tokens_preserved",true},{"complete",true},{"completion_kind","normal"},
+            {"fixed_tokens_preserved",true},{"complete",true},{"completion_kind","normal"},{"terminal_eos_reserved",terminal_eos_reserved},
             {"scope","Constrained token infilling; fixed token IDs and visibility verified. Tone and factual quality are not scored."}};
     }
 };
@@ -28,6 +29,7 @@ struct DreamEditProtocol {
     std::vector<int> buckets,steps;
     std::map<int,std::map<int,std::vector<int>>> schedules;
     int minimum_growth=8;
+    bool terminal_eos=true;
     static int integer(const json& value){
         if(!value.is_number_integer() || value.get<int64_t>()<0 || value.get<int64_t>()>2048)
             throw std::invalid_argument("Bounded nonnegative editing integer required");
@@ -44,8 +46,9 @@ struct DreamEditProtocol {
            std::set<int>(steps.begin(),steps.end()).size()!=steps.size())
             throw std::invalid_argument("Unique sorted editing buckets and unique passes required");
         minimum_growth=integer(config.value("editor_minimum_growth",json(8)));
+        terminal_eos=config.value("editor_terminal_eos",true);
         const auto& table=config.at("editor_transfer_schedules");
-        for(int masked=0;masked<buckets.back();++masked)for(int s:steps){
+        for(int masked=0;masked<=buckets.back();++masked)for(int s:steps){
             const auto& counts=table.at(std::to_string(masked)).at(std::to_string(s));
             schedules[masked][s]=DreamStepBudgets::counts(counts,masked,s);
         }
@@ -84,10 +87,11 @@ struct DreamEditProtocol {
             if(!value.is_boolean())throw std::invalid_argument("Editable mask must contain booleans");
             any|=value.get<bool>();plan.source.push_back(id);
         }
+        plan.terminal_eos_reserved=terminal_eos || !any;
         plan.initial.assign(plan.bucket,*eos.begin());
         for(int i=0;i<plan.source_length;++i)plan.initial[i]=plan.source[i];
         for(int i=0;i<plan.bucket;++i){
-            bool change=i<plan.source_length?edit.at("editable_mask")[i].get<bool>():any && i<plan.bucket-1;
+            bool change=i<plan.source_length?edit.at("editable_mask")[i].get<bool>():any && (i<plan.bucket-1 || !terminal_eos);
             if(change){plan.initial[i]=mask;plan.editable.push_back(i);}else plan.fixed.push_back(i);
         }
         plan.schedule=schedules.at(int(plan.editable.size())).at(requested_steps);
@@ -96,5 +100,5 @@ struct DreamEditProtocol {
     json health()const{return {{"enabled",!buckets.empty()},{"buckets",buckets},{"allowed_steps",steps},
         {"minimum_growth_tokens",minimum_growth},{"fractional_growth","ceil(source_tokens/4)"},
         {"position_change_boundary","between-requests"},{"requires_reload_per_bucket",false},
-        {"terminal_eos_reserved",true},{"deadline_finalization",false}};}
+        {"terminal_eos_reserved",terminal_eos},{"deadline_finalization",false},{"gpu_stochastic_sampling",true}};}
 };

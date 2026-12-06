@@ -37,6 +37,7 @@ class DreamEditorTests(unittest.TestCase):
         self.assertEqual(table['0']['24'], [0] * 24)
         self.assertEqual(len(table['7']['24']), 24)
         self.assertEqual(sum(table['7']['24']), 7)
+        self.assertEqual(sum(table['16']['24']), 16)
         self.assertTrue(all(type(n) is int and n >= 0 for n in table['7']['24']))
         with self.assertRaises(ValueError):
             transfer_tables(passes=(16, 16))
