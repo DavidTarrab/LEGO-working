@@ -1,5 +1,6 @@
 """Small GPU comparison against unmodified publisher Dream generation code."""
 import argparse
+import copy
 from contextlib import nullcontext
 import gc
 import hashlib
@@ -88,6 +89,8 @@ def main():
         p.add_argument('--' + key, type=Path, required=True)
     p.add_argument('--binary', type=Path)
     p.add_argument('--steps', type=int, default=24)
+    p.add_argument('--case-ids',nargs='+',help='Restrict a follow-up to selected sweep entries')
+    p.add_argument('--preserve-from',type=int,help='Keep the source suffix from this token position fixed (publisher token hook)')
     p.add_argument('--official-gguf',type=Path,
                    help='Use GGUF-dequantized weights in official model to isolate quantization effects')
     a = p.parse_args()
@@ -98,11 +101,15 @@ def main():
     model_dir = Path(manifest['sources_root']) / 'dream'
     tokenizer = transformers.AutoTokenizer.from_pretrained(str(model_dir), trust_remote_code=True, local_files_only=True)
     sweep = read(a.sweep_dir / 'config.json')
+    cases=[case for case in sweep['cases'] if not a.case_ids or case['id'] in a.case_ids]
+    if not cases or (a.case_ids and {case['id'] for case in cases}!=set(a.case_ids)):
+        raise ValueError('Unknown or empty case selection')
     if a.steps not in sweep['passes'] or (a.backend == 'native' and not a.binary):
         raise ValueError('Supported sweep budget and native binary required')
     a.output_dir.mkdir(parents=True, exist_ok=False)
     atomic_json(a.output_dir / 'config.json', dict(backend=a.backend, steps=a.steps, seed=11,
-        profiles=PROFILES_TO_TRY, sweep_config_sha256=sha(a.sweep_dir/'config.json'),
+        profiles=PROFILES_TO_TRY, case_ids=[case['id'] for case in cases],preserve_from=a.preserve_from,
+        sweep_config_sha256=sha(a.sweep_dir/'config.json'),
         script_sha256=sha(Path(__file__)), model_revision=PROFILES['dream']['revision'],
         model_source_sha256={f.name:sha(f) for f in model_dir.glob('*.py')},
         torch=torch.__version__, transformers=transformers.__version__,
@@ -110,7 +117,7 @@ def main():
         official_gguf_sha256=sha(a.official_gguf) if a.official_gguf else None,
         rng='Torch CUDA' if a.backend=='official' else 'counter SplitMix64',
         scope='Development comparison; different precision/RNG. No output-ID equivalence or matched speedup claim.'))
-    rows, state = [], dict(success=None, phase='loading', completed=0, planned=20)
+    rows, state = [], dict(success=None, phase='loading', completed=0, planned=2*len(cases))
     atomic_json(a.output_dir/'status.json', state)
     try:
         model = load_official(model_dir,a.official_gguf) if a.backend == 'official' else None
@@ -121,12 +128,25 @@ def main():
                 attention=model.config._attn_implementation,cpu_offload=False))
         server = editor_server(a.binary, manifest, a.output_dir/'server', terminal_eos=False) if model is None else nullcontext((None, None))
         with server as (uri, _):
-            for case in sweep['cases']:
+            for case in cases:
                 for algorithm, temperature in PROFILES_TO_TRY:
-                    request = dict(next(req for req in case['requests'] if req['steps'] == a.steps),
-                                   sampling_alg=algorithm, temperature=temperature)
+                    request = copy.deepcopy(next(req for req in case['requests'] if req['steps'] == a.steps))
+                    request.update(sampling_alg=algorithm,temperature=temperature)
+                    if a.preserve_from is not None:
+                        mask=request['edit']['editable_mask']
+                        if not 0<a.preserve_from<len(mask):
+                            raise ValueError('Fixed suffix starts outside original dialogue')
+                        mask[a.preserve_from:]=[False]*(len(mask)-a.preserve_from)
                     if model is not None:
                         ids = torch.tensor([tokenizer.encode(request['prompt'],add_special_tokens=False)],device='cuda')
+                        fixed=[i for i,editable in enumerate(request['edit']['editable_mask']) if not editable]
+                        indices=torch.tensor([ids.shape[1]+i for i in fixed],device='cuda',dtype=torch.long)
+                        values=torch.tensor([request['edit']['source_ids'][i] for i in fixed],device='cuda',dtype=torch.long)
+                        # Token-control hook adapted from DreamLM/Dream/demo_token_control.py.
+                        def keep_fixed(step,x,logits):
+                            if fixed:
+                                x[0,indices]=values
+                            return x
                         torch.manual_seed(11)
                         torch.cuda.synchronize()
                         start = time.perf_counter()
@@ -134,14 +154,16 @@ def main():
                             # Publisher README / demo_token_control.py recipes.
                             output = model.diffusion_generate(ids, max_new_tokens=request['n_predict'],
                                 steps=a.steps, temperature=temperature, top_p=.95, alg=algorithm,
-                                alg_temp=0., return_dict_in_generate=True)
+                                alg_temp=0., return_dict_in_generate=True,generation_tokens_hook_func=keep_fixed)
                         torch.cuda.synchronize()
                         elapsed = (time.perf_counter()-start)*1000
                         canvas = output.sequences[0,ids.shape[1]:].tolist()
                         end = next((i for i,t in enumerate(canvas) if t==tokenizer.eos_token_id),len(canvas))
                         visible = [t for t in canvas[:end] if t not in tokenizer.all_special_ids]
                         reply = dict(content=tokenizer.decode(visible,clean_up_tokenization_spaces=False).strip(),
-                            canvas_ids=canvas,output_ids=visible,generation_wall_ms=elapsed,actual_forwards=a.steps)
+                            canvas_ids=canvas,output_ids=visible,generation_wall_ms=elapsed,actual_forwards=a.steps,
+                            fixed_tokens_preserved=all(canvas[i]==request['edit']['source_ids'][i] for i in fixed),
+                            fixed_tokens_visible=all(i<end for i in fixed))
                         if tokenizer.mask_token_id in canvas:
                             raise ValueError('Unresolved masks in official completion')
                     else:
