@@ -1,5 +1,39 @@
 # Diffusion implementation record
 
+### 6 December: bucketed editor and publisher-informed GPU setup correction
+
+Added a separate native Dream editor with source IDs, editable masks, protected
+tokens, identity/no-forward behavior and16/32/64/96 buckets on one loaded model.
+Initial greedy fixed-EOS qualification passes30 rows across CPU confidence,
+CUDA-verified and CUDA-production modes, plus controls. Short accepted edit:
+“You're late, Link!” Longer edits initially return empty or unchanged text;
+all attempts and launcher failures are preserved rather than called quality wins.
+
+User requested online setup investigation and GPU-only routine development.
+Publisher infilling uses origin, temperature0.6, top_p0.95 and masked padding;
+author guidance also identifies low-randomness all-EOS failures. Implemented GPU
+nucleus/entropy sampling and reproducible origin transfers in an isolated editor.
+No full logits return to CPU on stochastic rows. Independent76 CUDA sampling
+fixtures pass; no Torch RNG/full-model output equivalence is claimed. Corrected
+high-level dialogue helper applies the official chat template. Low-level greedy
+helper and archived source remain for numerical regression.
+
+Eleven-condition setup ablation retains five empty outputs and unfavorable
+copies/repetition/gibberish. Subsequent six predeclared origin requests on one
+longer passage are all changed/nonempty, with exact same-seed repeat. Four GPU
+buckets and pause/hold/resume, stop409/recovery pass. Fresh default demo11 also
+works. Grammar/factual preservation remain unscored and imperfect; these are
+development examples, not general accuracy or balanced latency results.
+
+Saved audits rehash source/build/model/runtime bytes and check43 legacy and25
+new setup/control responses, excluding empty outputs as usable. Original active
+manifest, native references, compact worker, DLLs and weights are unchanged.
+No deadline finalization or game-controlled editor admission is implemented.
+See [results](DREAM_EDITOR_RESULTS_2026-12-06.md) and
+[current handoff](HANDOFF_2026-12-06_EDITOR.md). Checks pass:102 Python,29
+JavaScript, two trace tests,25 PowerShell parses, compileall and publication/diff
+checks; native units and selected staged metadata hashes are recorded separately.
+
 ### 6 December: private Saria dialogue workload and deadline-first direction
 
 The user replaced the primary APM/fighter benchmark direction with occasional NPC

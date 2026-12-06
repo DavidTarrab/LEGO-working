@@ -10,7 +10,16 @@ private source dialogue and angry/sad editing inputs with public provenance only
 Track event-to-available-edit latency, deadline success and frame impact during
 edit bursts. Normal/forced completions, original-text fallback, unfinished output,
 late output and errors remain separate. Structural completion is not semantic
-accuracy. Native editing and deadline finalization are not implemented yet.
+accuracy. The [opt-in GPU editor](DREAM_EDITOR_RESULTS_2026-12-06.md) now implements
+source IDs, editable masks, fixed tokens and16/32/64/96 length buckets. The
+corrected profile uses official chat formatting, origin, temperature0.6,
+top_p0.95 and a fully masked growth tail; greedy fixed-EOS v1 results are
+historical controls. Pass count stays selectable. Log actual forwards separately
+from scheduled passes, including seeded zero-transfer steps. Empty outputs must
+be rejected as usable even if all masks are filled. Deadline finalization and
+renderer-controlled admission remain unimplemented; manual controls do not
+establish them. GPU-only routine development follows the user's preference;
+synthetic independent scalar references validate new sampler arithmetic.
 
 The action/AR protocols below remain applicable to their archived experiments
 and regression checks. Their held-out95% fighter target is historical evidence,

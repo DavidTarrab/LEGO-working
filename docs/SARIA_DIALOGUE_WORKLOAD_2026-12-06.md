@@ -110,6 +110,11 @@ No copyrighted game dialogue is embedded in the tests or public selection file.
 
 ## Next implementation milestone
 
+The initial preparation-only status below is historical. The later
+[GPU editor results](DREAM_EDITOR_RESULTS_2026-12-06.md) implement this path and
+correct the sampling recipe. Follow the [editor handoff](HANDOFF_2026-12-06_EDITOR.md)
+for the current state; usable deadline finalization is still future work.
+
 Build a native editing path that accepts an existing text canvas and an explicit
 editable-position mask. The current worker initializes a blank masked response;
 these rewrite prompts do not establish native constrained editing. Keep fixed

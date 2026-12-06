@@ -4,8 +4,11 @@ The current workload direction is **deadline-sensitive NPC dialogue editing**,
 with Dream compared against its own unrestricted execution. The initial
 [Saria workload](docs/SARIA_DIALOGUE_WORKLOAD_2026-12-06.md) prepares25 original
 N64-attributed dialogue entries and50 angry/sad edit requests. Source text stays
-private; public metadata records provenance and input sizing. Native constrained
-editing and deadline finalization are the next implementation milestones. Semantic
+private; public metadata records provenance and input sizing. The opt-in
+[GPU editor](docs/DREAM_EDITOR_RESULTS_2026-12-06.md) now supports length buckets,
+fixed tokens, publisher-style stochastic sampling and qualified pause/resume.
+Longer rewrites work in development examples, with remaining grammar/fact issues.
+Deadline finalization and game-controlled admission remain future work. Semantic
 evaluation is deferred during this initial performance work; APM/AR experiments
 below remain historical controls.
 

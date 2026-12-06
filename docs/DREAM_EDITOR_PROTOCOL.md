@@ -1,5 +1,10 @@
 # Bucketed native Dream editor: first example protocol
 
+This is the frozen v1 greedy/fixed-EOS protocol. The later
+[publisher setup review and GPU results](DREAM_EDITOR_RESULTS_2026-12-06.md)
+supersede those dialogue defaults with masked-tail origin sampling, while
+preserving this original qualification and every unsuccessful example.
+
 Implement a separate editor executable without changing the active32-position
 primary service, original native references, compact sampler, DLLs or weights.
 The first goal is one actual Saria angry edit and a correct reusable editing path.

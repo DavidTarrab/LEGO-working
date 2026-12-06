@@ -61,6 +61,8 @@ def make_dialogue_edit_request(tokenizer, dialogue, prompt, *, steps=24, protect
 
     Pass count is caller-selected; 24 is a reference setting, not a selected optimum.
     The fixed seed makes development reproducible; quality evaluation must vary seeds.
+    Include the original passage in prompt: dialogue supplies canvas constraints,
+    and a fully editable canvas initially contains masks rather than source text.
     """
     rendered = tokenizer.apply_chat_template([{'role': 'user', 'content': prompt}],
                                              tokenize=False, add_generation_prompt=True)
