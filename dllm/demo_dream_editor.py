@@ -19,6 +19,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ('binary', 'manifest', 'dataset', 'qualification', 'output-dir'):
         p.add_argument('--' + key, type=Path, required=True)
+    p.add_argument('--protection', choices=('item-name', 'none'), default='item-name')
+    p.add_argument('--preceding-demo', type=Path)
     a = p.parse_args()
     source = require_clean()
     if read(a.qualification / 'status.json')['success'] is not True:
@@ -40,16 +42,26 @@ def main():
               "Keep the reference to her ocarina. Do not copy the original unchanged. "
               "Return only one or two complete dialogue sentences.\nOriginal:\n"
               + case['original_dialogue'])
+    protected = ((7, 10),) if a.protection == 'item-name' else ()
     request = make_edit_request(tokenizer, case['original_dialogue'], prompt,
-                                steps=16, protected_ranges=((7, 10),))
+                                steps=16, protected_ranges=protected)
+    predecessor = None
+    if a.preceding_demo:
+        predecessor = read(a.preceding_demo / 'example.json')
+        if predecessor['edited_angry'] != predecessor['original']:
+            raise ValueError('Full rewrite amendment expects the retained unchanged constrained edit')
     a.output_dir.mkdir(parents=True, exist_ok=False)
     state = dict(success=None, phase='starting', completed=[])
     atomic_json(a.output_dir / 'config.json', dict(source=source, binary_sha256=sha(a.binary),
         manifest_sha256=sha(a.manifest), dataset_manifest_sha256=sha(a.dataset / 'manifest.json'),
         preceding_qualification_sha256=sha(a.qualification / 'status.json'),
         preceding_example_sha256=sha(a.qualification / 'example.json'),
-        case_id=case['id'], request=request, protected_source_ranges=[[7, 10]],
-        amendment='First demonstration retained the original wording. This development follow-up frees the opening/ending, fixes only the item name, and strengthens the anger instruction. No benchmark accuracy selection or speedup claim.'))
+        case_id=case['id'], request=request, protected_source_ranges=list(protected),
+        preceding_demo_example_sha256=sha(a.preceding_demo / 'example.json') if predecessor else None,
+        amendment=('First demonstration retained the original wording. This development follow-up '
+                   + ('fixes only the item name and strengthens the anger instruction.' if protected else
+                      'allows the entire line to change because fixed-position item-name infilling also reproduced the source.')
+                   + ' All preceding outputs are retained. No benchmark accuracy selection or speedup claim.'))
     atomic_json(a.output_dir / 'status.json', state)
     reference = None
     try:
