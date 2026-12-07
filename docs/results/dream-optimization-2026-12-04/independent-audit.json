@@ -1,0 +1,39 @@
+{
+  "success": true,
+  "retained_response_counts": {
+    "adjustable-passes/cuda-verify": 72,
+    "adjustable-passes/cuda-f64": 72,
+    "qualification64/cpu": 18,
+    "qualification64/cpu-observer": 18,
+    "qualification64/cuda-verify": 18,
+    "qualification64/cuda-f64": 18,
+    "qualification_selected/cpu": 72,
+    "qualification_selected/cpu-observer": 72,
+    "qualification_selected/cuda-verify": 72,
+    "qualification_selected/cuda-f64": 72,
+    "ordinary-timing": 216,
+    "paced": 288,
+    "blind/qwen": 96,
+    "blind/dream64": 96,
+    "blind/dream-selected-cpu": 96,
+    "blind/dream-selected-cuda": 96
+  },
+  "independent_actual_logit_probes": 6,
+  "timing_cells": 36,
+  "paced_cells": 6,
+  "blind_independent_states_per_system": 96,
+  "study_sha256": "0bf1cb2b3f7dbdb72f3c9642d03b311dc3627f2586b3ba5d1dcb94ab543f15e0",
+  "reference_runtime_models_rehashed": true,
+  "frozen_input_bindings_checked": true,
+  "source_revisions": {
+    "qualification64": "3d6077bc1f49097fa10f37f344bbfd6f004f8a9b",
+    "qualification_selected": "3d6077bc1f49097fa10f37f344bbfd6f004f8a9b",
+    "step_qualification": "3d6077bc1f49097fa10f37f344bbfd6f004f8a9b",
+    "timing": "3d6077bc1f49097fa10f37f344bbfd6f004f8a9b",
+    "paced": "a8b1f1d87942d05c53d1e522324271c690488eb5",
+    "blind": "3d6077bc1f49097fa10f37f344bbfd6f004f8a9b"
+  },
+  "auditor_sha256": "36f7a8d1b463c54d09d7ce793aeef906dece679c10b88c364d513e7eecdce683",
+  "paper_ready": false,
+  "scope": "Independent saved quality/IDs/QPC/ledgers/logit probes; no hard bounds, universal probability equivalence or game/scheduler claim"
+}

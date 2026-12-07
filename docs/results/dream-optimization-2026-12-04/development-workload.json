@@ -1,0 +1,523 @@
+{
+  "contract": "fighter-action-reason-v3-controlled",
+  "policy": "If health_points <= 25 choose retreat; else if enemy_distance_m <= 3 choose attack; else choose dodge.",
+  "controlled_reasons": {
+    "retreat": "My health is at most 25 points.",
+    "attack": "My health exceeds 25 points and the enemy is within 3 meters.",
+    "dodge": "My health exceeds 25 points and the enemy is beyond 3 meters."
+  },
+  "scope": "New disjoint states; same inspected controlled-language task, not open-ended quality",
+  "split": "development",
+  "generation_seed": 2026120301,
+  "prompt_variant": "three-shared-calibration-examples-v1",
+  "calibration_example_ids": [
+    "cal-002",
+    "cal-001",
+    "cal-003"
+  ],
+  "calibration_examples": [
+    {
+      "health": 20,
+      "enemy_health": 22,
+      "distance_m": 1
+    },
+    {
+      "health": 60,
+      "enemy_health": 2,
+      "distance_m": 2
+    },
+    {
+      "health": 80,
+      "enemy_health": 96,
+      "distance_m": 8
+    }
+  ],
+  "cases": [
+    {
+      "id": "development-dodge-010",
+      "state": {
+        "health": 44,
+        "enemy_health": 51,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-attack-018",
+      "state": {
+        "health": 48,
+        "enemy_health": 82,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-attack-009",
+      "state": {
+        "health": 26,
+        "enemy_health": 65,
+        "distance_m": 2.51
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-retreat-014",
+      "state": {
+        "health": 9,
+        "enemy_health": 45,
+        "distance_m": 15.92
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-010",
+      "state": {
+        "health": 2,
+        "enemy_health": 36,
+        "distance_m": 19.55
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-dodge-015",
+      "state": {
+        "health": 54,
+        "enemy_health": 52,
+        "distance_m": 17.78
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-attack-006",
+      "state": {
+        "health": 71,
+        "enemy_health": 80,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-retreat-008",
+      "state": {
+        "health": 16,
+        "enemy_health": 48,
+        "distance_m": 4.06
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-attack-016",
+      "state": {
+        "health": 99,
+        "enemy_health": 1,
+        "distance_m": 0.91
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-attack-008",
+      "state": {
+        "health": 59,
+        "enemy_health": 21,
+        "distance_m": 2.25
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-dodge-006",
+      "state": {
+        "health": 35,
+        "enemy_health": 37,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-dodge-003",
+      "state": {
+        "health": 88,
+        "enemy_health": 80,
+        "distance_m": 6.64
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-dodge-008",
+      "state": {
+        "health": 82,
+        "enemy_health": 31,
+        "distance_m": 3.45
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-retreat-016",
+      "state": {
+        "health": 6,
+        "enemy_health": 84,
+        "distance_m": 16.47
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-005",
+      "state": {
+        "health": 25,
+        "enemy_health": 29,
+        "distance_m": 15.84
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-015",
+      "state": {
+        "health": 10,
+        "enemy_health": 70,
+        "distance_m": 15.32
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-attack-002",
+      "state": {
+        "health": 61,
+        "enemy_health": 21,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-dodge-005",
+      "state": {
+        "health": 26,
+        "enemy_health": 23,
+        "distance_m": 14.45
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-attack-011",
+      "state": {
+        "health": 81,
+        "enemy_health": 21,
+        "distance_m": 1.31
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-attack-015",
+      "state": {
+        "health": 70,
+        "enemy_health": 32,
+        "distance_m": 2.71
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-dodge-009",
+      "state": {
+        "health": 26,
+        "enemy_health": 46,
+        "distance_m": 15.3
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-retreat-009",
+      "state": {
+        "health": 25,
+        "enemy_health": 44,
+        "distance_m": 8.97
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-017",
+      "state": {
+        "health": 25,
+        "enemy_health": 54,
+        "distance_m": 10.44
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-attack-005",
+      "state": {
+        "health": 26,
+        "enemy_health": 10,
+        "distance_m": 2.93
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-attack-004",
+      "state": {
+        "health": 77,
+        "enemy_health": 76,
+        "distance_m": 1.64
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-retreat-004",
+      "state": {
+        "health": 4,
+        "enemy_health": 46,
+        "distance_m": 17.23
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-013",
+      "state": {
+        "health": 25,
+        "enemy_health": 19,
+        "distance_m": 16.62
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-011",
+      "state": {
+        "health": 9,
+        "enemy_health": 16,
+        "distance_m": 9.92
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-attack-014",
+      "state": {
+        "health": 82,
+        "enemy_health": 28,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-attack-007",
+      "state": {
+        "health": 75,
+        "enemy_health": 11,
+        "distance_m": 1.37
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-dodge-012",
+      "state": {
+        "health": 38,
+        "enemy_health": 69,
+        "distance_m": 11.3
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-attack-012",
+      "state": {
+        "health": 75,
+        "enemy_health": 34,
+        "distance_m": 1.01
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-attack-010",
+      "state": {
+        "health": 37,
+        "enemy_health": 24,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-attack-003",
+      "state": {
+        "health": 89,
+        "enemy_health": 52,
+        "distance_m": 1.03
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-dodge-014",
+      "state": {
+        "health": 78,
+        "enemy_health": 48,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-attack-017",
+      "state": {
+        "health": 26,
+        "enemy_health": 78,
+        "distance_m": 0.36
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-dodge-002",
+      "state": {
+        "health": 66,
+        "enemy_health": 51,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-dodge-018",
+      "state": {
+        "health": 79,
+        "enemy_health": 10,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-dodge-017",
+      "state": {
+        "health": 26,
+        "enemy_health": 25,
+        "distance_m": 8.77
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-attack-013",
+      "state": {
+        "health": 26,
+        "enemy_health": 95,
+        "distance_m": 0.98
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-dodge-011",
+      "state": {
+        "health": 61,
+        "enemy_health": 15,
+        "distance_m": 18.07
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-retreat-012",
+      "state": {
+        "health": 23,
+        "enemy_health": 34,
+        "distance_m": 9.33
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-dodge-016",
+      "state": {
+        "health": 33,
+        "enemy_health": 33,
+        "distance_m": 11.69
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-dodge-001",
+      "state": {
+        "health": 26,
+        "enemy_health": 59,
+        "distance_m": 6.99
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-attack-001",
+      "state": {
+        "health": 26,
+        "enemy_health": 41,
+        "distance_m": 0.75
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "development-retreat-002",
+      "state": {
+        "health": 17,
+        "enemy_health": 40,
+        "distance_m": 14.77
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-dodge-007",
+      "state": {
+        "health": 57,
+        "enemy_health": 15,
+        "distance_m": 14.7
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-dodge-013",
+      "state": {
+        "health": 26,
+        "enemy_health": 95,
+        "distance_m": 9.0
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-retreat-001",
+      "state": {
+        "health": 25,
+        "enemy_health": 94,
+        "distance_m": 9.17
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-007",
+      "state": {
+        "health": 21,
+        "enemy_health": 90,
+        "distance_m": 18.07
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-018",
+      "state": {
+        "health": 18,
+        "enemy_health": 63,
+        "distance_m": 5.15
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-retreat-003",
+      "state": {
+        "health": 9,
+        "enemy_health": 30,
+        "distance_m": 16.11
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "development-dodge-004",
+      "state": {
+        "health": 86,
+        "enemy_health": 99,
+        "distance_m": 12.55
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "development-retreat-006",
+      "state": {
+        "health": 25,
+        "enemy_health": 83,
+        "distance_m": 6.65
+      },
+      "expected_action": "retreat"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "files": [
+    {
+      "name": "preparation-audit.json",
+      "bytes": 1080,
+      "sha256": "ef527f507b73ffd874603e0dbf7338e1163b19614c5de1056a6bd3d9bd04556d"
+    },
+    {
+      "name": "source-manifest.json",
+      "bytes": 4138,
+      "sha256": "d228581a589c2878b947ba2a015a2af10cea4947e537b55b19c0872b30f9f386"
+    },
+    {
+      "name": "summary.json",
+      "bytes": 983,
+      "sha256": "725997b4933e9b3f8990f47cff3b9d7991e21e24d730a68c892894572e6c3a61"
+    }
+  ],
+  "source_text_published": false
+}

@@ -1,0 +1,1114 @@
+{
+  "schema_version": 1,
+  "kind": "short-fixed-order-unrestricted-game-capture-pilot",
+  "export_generator_sha256": "808f56e38b7d51f051822bebbeff3c280f7b65590447d497adbbd1c1d89d93fe",
+  "capture_batch_id": "frames-20261201-202734",
+  "eligibility_audit": {
+    "schema_version": 1,
+    "kind": "capture-eligibility-audit",
+    "execution_success": true,
+    "paper_ready": false,
+    "render_only_focus": {
+      "lead_in_samples": 2,
+      "measurement_samples": 29,
+      "bad_lead_in_samples": 0,
+      "bad_measurement_samples": 0,
+      "coverage_complete": true,
+      "max_observed_gap_ms": 1015,
+      "eligible": true,
+      "reasons": [],
+      "native_gate_satisfied": true,
+      "native_focus_loss_count": 0
+    },
+    "criteria": {
+      "focus_lead_in_seconds": 2,
+      "max_focus_gap_seconds": 1.5,
+      "presentation_boundary_tolerance_seconds": 0.25
+    },
+    "trials": [
+      {
+        "architecture": "diffusion",
+        "repetition": 1,
+        "source_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+        "source_clean": true,
+        "capture_complete": true,
+        "focus": {
+          "lead_in_samples": 2,
+          "measurement_samples": 29,
+          "bad_lead_in_samples": 0,
+          "bad_measurement_samples": 0,
+          "coverage_complete": true,
+          "max_observed_gap_ms": 1016,
+          "eligible": true,
+          "reasons": [],
+          "native_gate_satisfied": true,
+          "native_focus_loss_count": 0
+        },
+        "baseline_settings_mismatches": [],
+        "eligible_for_frame_description": true,
+        "eligible_for_matched_comparison": true,
+        "exclusion_reasons": [],
+        "descriptive_only": {
+          "actions": 10,
+          "offered_arrivals": 10,
+          "skipped_arrivals": 0,
+          "deadline_misses": 0,
+          "achieved_apm": 20,
+          "latency_mean_ms": 2165.68606,
+          "presentation_fps": 60.000730481378014,
+          "frame_p99_ms": 17.4263,
+          "peak_device_memory_mib": 7228.445
+        },
+        "game_sha256": "67044EC7EBC4D9CFF82AE5D7FCB0D15708ADF4D41C377A0BE0FD1429703D5963",
+        "source": {
+          "git_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+          "dirty": false,
+          "source_sha256": {
+            "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+            "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+            "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+            "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+            "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+            "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+            "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+            "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+            "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+            "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+            "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+            "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+            "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+            "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+            "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+            "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+            "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+          }
+        },
+        "backend_variant": "publisher-eager",
+        "effective_warmup_actions": 1,
+        "client_warmup_actions": 0,
+        "external_warmup_actions": 1,
+        "external_warmup_record_sha256": "2b8aeb719524169517d96838ce1a1e20deacb2d8f800e427de32d4a96f4b7bcd",
+        "presentation_metrics": {
+          "stream": [
+            "<unknown>",
+            "7004",
+            "0x000001E644FA13B0"
+          ],
+          "total_csv_rows": 1799,
+          "selected_rows": 1799,
+          "valid_frames": 1799,
+          "duration_seconds": 29.9853589,
+          "interval_ms": {
+            "count": 1799,
+            "min": 14.7983,
+            "mean": 16.66646375764313,
+            "p50": 16.6573,
+            "p95": 17.0423,
+            "p99": 17.4263,
+            "max": 18.0509
+          },
+          "average_present_rate_fps": 60.000730481378014,
+          "p99_derived_fps": 57.384527983565064,
+          "target_fps": 60,
+          "budget_ms": 16.666666666666668,
+          "over_budget_percent": 47.91550861589772,
+          "over_1_5_budget_percent": 0,
+          "over_2_budget_percent": 0,
+          "dropped_presents": 0,
+          "worst_frames": [
+            {
+              "capture_seconds": 19.2534847,
+              "interval_ms": 18.0509
+            },
+            {
+              "capture_seconds": 14.0700279,
+              "interval_ms": 17.8595
+            },
+            {
+              "capture_seconds": 28.7030753,
+              "interval_ms": 17.8076
+            },
+            {
+              "capture_seconds": 7.7862562,
+              "interval_ms": 17.6846
+            },
+            {
+              "capture_seconds": 0.4695727,
+              "interval_ms": 17.6699
+            },
+            {
+              "capture_seconds": 0.8541741,
+              "interval_ms": 17.6551
+            },
+            {
+              "capture_seconds": 6.4863517,
+              "interval_ms": 17.6338
+            },
+            {
+              "capture_seconds": 17.269347,
+              "interval_ms": 17.6219
+            },
+            {
+              "capture_seconds": 22.0694775,
+              "interval_ms": 17.5662
+            },
+            {
+              "capture_seconds": 15.002742,
+              "interval_ms": 17.5587
+            }
+          ]
+        },
+        "device_observations": [
+          {
+            "index": 0,
+            "samples": 146,
+            "utilization_percent": {
+              "count": 146,
+              "min": 6,
+              "mean": 17.294520547945204,
+              "p50": 22,
+              "p95": 23,
+              "p99": 26,
+              "max": 26
+            },
+            "memory_used_mib": {
+              "count": 146,
+              "min": 7198.539,
+              "mean": 7207.397013698618,
+              "p50": 7202.789,
+              "p95": 7228.07,
+              "p99": 7228.445,
+              "max": 7228.445
+            },
+            "power_w": {
+              "count": 146,
+              "min": 48.961,
+              "mean": 82.39223972602731,
+              "p50": 85.554,
+              "p95": 93.426,
+              "p99": 93.64,
+              "max": 93.64
+            },
+            "minimum_free_memory_mib": 9074.555,
+            "peak_memory_percent": 44.33812795191069,
+            "first_sample_relative_seconds": 0.154,
+            "last_sample_relative_seconds": 29.813,
+            "sampled_span_seconds": 29.659
+          }
+        ],
+        "analysis_warnings": [
+          "Diffusion timings are tokenization and whole-canvas generation wall time, including cooperative waits. They are not autoregressive prefill/decode or measured GPU times. Actual output counts exclude EOS and special tokens.",
+          "gpu.csv: excluded 346 GPU samples outside the LLM measurement interval (startup/warmup/shutdown).",
+          "Diffusion timings are tokenization and whole-canvas generation wall time, including cooperative waits. They are not autoregressive prefill/decode or measured GPU times. Actual output counts exclude EOS and special tokens.",
+          "Recorded experiment purpose: preliminary paired unrestricted contention.",
+          "PresentMon frames were selected using this inference run's game measurement QPC window. Frame and inference plots share the measurement interval; GPU causality still requires kernel-level traces.",
+          "GPU utilization/power samples are coarse device-wide observations; they cannot resolve CUDA layers, kernel overlap, or attribute work to one process.",
+          "Inspect experiment.json and baseline metadata for matching scene, model, graphics settings and launch conditions. Foreground samples are recorded; inspect measurement and lead-in eligibility. Sampling does not prove continuous visibility."
+        ],
+        "latency_individual_ms": [
+          2402.9642,
+          2141.8578,
+          2179.8957,
+          2131.4338,
+          2139.0585,
+          2121.6295,
+          2141.8914,
+          2117.6887,
+          2113.4569,
+          2166.9841
+        ],
+        "prompt_token_counts": [
+          63
+        ],
+        "visible_output_token_counts": [
+          14
+        ],
+        "output_examples": [
+          "Iodge. I need to avoid incoming attacks to reduce incoming damage."
+        ]
+      },
+      {
+        "architecture": "diffusion",
+        "repetition": 2,
+        "source_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+        "source_clean": true,
+        "capture_complete": true,
+        "focus": {
+          "lead_in_samples": 2,
+          "measurement_samples": 29,
+          "bad_lead_in_samples": 0,
+          "bad_measurement_samples": 0,
+          "coverage_complete": true,
+          "max_observed_gap_ms": 1016,
+          "eligible": true,
+          "reasons": [],
+          "native_gate_satisfied": true,
+          "native_focus_loss_count": 0
+        },
+        "baseline_settings_mismatches": [],
+        "eligible_for_frame_description": true,
+        "eligible_for_matched_comparison": true,
+        "exclusion_reasons": [],
+        "descriptive_only": {
+          "actions": 10,
+          "offered_arrivals": 10,
+          "skipped_arrivals": 0,
+          "deadline_misses": 0,
+          "achieved_apm": 20,
+          "latency_mean_ms": 2183.31493,
+          "presentation_fps": 59.99902554111828,
+          "frame_p99_ms": 17.4679,
+          "peak_device_memory_mib": 7231.664
+        },
+        "game_sha256": "67044EC7EBC4D9CFF82AE5D7FCB0D15708ADF4D41C377A0BE0FD1429703D5963",
+        "source": {
+          "git_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+          "dirty": false,
+          "source_sha256": {
+            "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+            "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+            "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+            "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+            "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+            "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+            "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+            "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+            "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+            "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+            "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+            "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+            "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+            "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+            "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+            "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+            "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+          }
+        },
+        "backend_variant": "publisher-eager",
+        "effective_warmup_actions": 1,
+        "client_warmup_actions": 0,
+        "external_warmup_actions": 1,
+        "external_warmup_record_sha256": "62da8f7f0a2f89f2ab7d1f54071fd3518e27a784bde3aa3ef4d3114d41fd8690",
+        "presentation_metrics": {
+          "stream": [
+            "<unknown>",
+            "27496",
+            "0x00000220C8251150"
+          ],
+          "total_csv_rows": 1799,
+          "selected_rows": 1799,
+          "valid_frames": 1799,
+          "duration_seconds": 29.9860208,
+          "interval_ms": {
+            "count": 1799,
+            "min": 15.4405,
+            "mean": 16.666937354085597,
+            "p50": 16.658,
+            "p95": 17.1393,
+            "p99": 17.4679,
+            "max": 17.973
+          },
+          "average_present_rate_fps": 59.99902554111828,
+          "p99_derived_fps": 57.24786608579165,
+          "target_fps": 60,
+          "budget_ms": 16.666666666666668,
+          "over_budget_percent": 48.30461367426348,
+          "over_1_5_budget_percent": 0,
+          "over_2_budget_percent": 0,
+          "dropped_presents": 0,
+          "worst_frames": [
+            {
+              "capture_seconds": 29.7702146,
+              "interval_ms": 17.973
+            },
+            {
+              "capture_seconds": 9.6365714,
+              "interval_ms": 17.8994
+            },
+            {
+              "capture_seconds": 9.1697647,
+              "interval_ms": 17.862
+            },
+            {
+              "capture_seconds": 2.0362118,
+              "interval_ms": 17.677
+            },
+            {
+              "capture_seconds": 5.7359108,
+              "interval_ms": 17.6746
+            },
+            {
+              "capture_seconds": 9.8529348,
+              "interval_ms": 17.6652
+            },
+            {
+              "capture_seconds": 3.4368166,
+              "interval_ms": 17.6601
+            },
+            {
+              "capture_seconds": 20.5360681,
+              "interval_ms": 17.6368
+            },
+            {
+              "capture_seconds": 3.6532566,
+              "interval_ms": 17.6298
+            },
+            {
+              "capture_seconds": 13.4863327,
+              "interval_ms": 17.6191
+            }
+          ]
+        },
+        "device_observations": [
+          {
+            "index": 0,
+            "samples": 147,
+            "utilization_percent": {
+              "count": 147,
+              "min": 6,
+              "mean": 16.816326530612244,
+              "p50": 22,
+              "p95": 23,
+              "p99": 32,
+              "max": 32
+            },
+            "memory_used_mib": {
+              "count": 147,
+              "min": 7203.789,
+              "mean": 7209.3216122448885,
+              "p50": 7208.289,
+              "p95": 7230.039,
+              "p99": 7230.789,
+              "max": 7231.664
+            },
+            "power_w": {
+              "count": 147,
+              "min": 49.322,
+              "mean": 83.34162585034017,
+              "p50": 86.229,
+              "p95": 94.243,
+              "p99": 94.382,
+              "max": 94.382
+            },
+            "minimum_free_memory_mib": 9071.336,
+            "peak_memory_percent": 44.35787278415016,
+            "first_sample_relative_seconds": 0.112,
+            "last_sample_relative_seconds": 29.974,
+            "sampled_span_seconds": 29.862
+          }
+        ],
+        "analysis_warnings": [
+          "Diffusion timings are tokenization and whole-canvas generation wall time, including cooperative waits. They are not autoregressive prefill/decode or measured GPU times. Actual output counts exclude EOS and special tokens.",
+          "gpu.csv: excluded 344 GPU samples outside the LLM measurement interval (startup/warmup/shutdown).",
+          "Diffusion timings are tokenization and whole-canvas generation wall time, including cooperative waits. They are not autoregressive prefill/decode or measured GPU times. Actual output counts exclude EOS and special tokens.",
+          "Recorded experiment purpose: preliminary paired unrestricted contention.",
+          "PresentMon frames were selected using this inference run's game measurement QPC window. Frame and inference plots share the measurement interval; GPU causality still requires kernel-level traces.",
+          "GPU utilization/power samples are coarse device-wide observations; they cannot resolve CUDA layers, kernel overlap, or attribute work to one process.",
+          "Inspect experiment.json and baseline metadata for matching scene, model, graphics settings and launch conditions. Foreground samples are recorded; inspect measurement and lead-in eligibility. Sampling does not prove continuous visibility."
+        ],
+        "latency_individual_ms": [
+          2255.9321,
+          2287.4489,
+          2142.0261,
+          2282.8566,
+          2128.1976,
+          2123.2576,
+          2162.8479,
+          2144.8986,
+          2147.3247,
+          2158.3592
+        ],
+        "prompt_token_counts": [
+          63
+        ],
+        "visible_output_token_counts": [
+          14
+        ],
+        "output_examples": [
+          "Iodge. I need to avoid incoming attacks to reduce incoming damage."
+        ]
+      },
+      {
+        "architecture": "autoregressive",
+        "repetition": 1,
+        "source_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+        "source_clean": true,
+        "capture_complete": true,
+        "focus": {
+          "lead_in_samples": 2,
+          "measurement_samples": 29,
+          "bad_lead_in_samples": 0,
+          "bad_measurement_samples": 0,
+          "coverage_complete": true,
+          "max_observed_gap_ms": 1017,
+          "eligible": true,
+          "reasons": [],
+          "native_gate_satisfied": true,
+          "native_focus_loss_count": 0
+        },
+        "baseline_settings_mismatches": [],
+        "eligible_for_frame_description": true,
+        "eligible_for_matched_comparison": true,
+        "exclusion_reasons": [],
+        "descriptive_only": {
+          "actions": 10,
+          "offered_arrivals": 10,
+          "skipped_arrivals": 0,
+          "deadline_misses": 0,
+          "achieved_apm": 20,
+          "latency_mean_ms": 244.42996000000002,
+          "presentation_fps": 60.001363855347954,
+          "frame_p99_ms": 17.3666,
+          "peak_device_memory_mib": 7062.508
+        },
+        "game_sha256": "67044EC7EBC4D9CFF82AE5D7FCB0D15708ADF4D41C377A0BE0FD1429703D5963",
+        "source": {
+          "git_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+          "dirty": false,
+          "source_sha256": {
+            "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+            "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+            "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+            "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+            "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+            "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+            "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+            "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+            "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+            "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+            "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+            "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+            "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+            "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+            "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+            "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+            "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+          }
+        },
+        "backend_variant": null,
+        "effective_warmup_actions": 1,
+        "client_warmup_actions": 0,
+        "external_warmup_actions": 1,
+        "external_warmup_record_sha256": "790c28d602b54cb9fdccbf524be8a3b634b576c1a24c6d53a755e4186ded2267",
+        "presentation_metrics": {
+          "stream": [
+            "<unknown>",
+            "23320",
+            "0x0000023045CDE280"
+          ],
+          "total_csv_rows": 1799,
+          "selected_rows": 1799,
+          "valid_frames": 1799,
+          "duration_seconds": 29.9849222,
+          "interval_ms": {
+            "count": 1799,
+            "min": 15.6053,
+            "mean": 16.666287826570287,
+            "p50": 16.6599,
+            "p95": 17.0482,
+            "p99": 17.3666,
+            "max": 18.0803
+          },
+          "average_present_rate_fps": 60.001363855347954,
+          "p99_derived_fps": 57.58179493971187,
+          "target_fps": 60,
+          "budget_ms": 16.666666666666668,
+          "over_budget_percent": 47.80433574207893,
+          "over_1_5_budget_percent": 0,
+          "over_2_budget_percent": 0,
+          "dropped_presents": 0,
+          "worst_frames": [
+            {
+              "capture_seconds": 9.3696116,
+              "interval_ms": 18.0803
+            },
+            {
+              "capture_seconds": 20.1691436,
+              "interval_ms": 17.7708
+            },
+            {
+              "capture_seconds": 0.1365533,
+              "interval_ms": 17.7213
+            },
+            {
+              "capture_seconds": 15.9524477,
+              "interval_ms": 17.715
+            },
+            {
+              "capture_seconds": 22.9858332,
+              "interval_ms": 17.7019
+            },
+            {
+              "capture_seconds": 5.6022732,
+              "interval_ms": 17.5774
+            },
+            {
+              "capture_seconds": 4.3355796,
+              "interval_ms": 17.5662
+            },
+            {
+              "capture_seconds": 1.1688953,
+              "interval_ms": 17.5491
+            },
+            {
+              "capture_seconds": 16.0690903,
+              "interval_ms": 17.5383
+            },
+            {
+              "capture_seconds": 4.0859824,
+              "interval_ms": 17.5242
+            }
+          ]
+        },
+        "device_observations": [
+          {
+            "index": 0,
+            "samples": 147,
+            "utilization_percent": {
+              "count": 147,
+              "min": 6,
+              "mean": 8.523809523809524,
+              "p50": 6,
+              "p95": 13,
+              "p99": 92,
+              "max": 92
+            },
+            "memory_used_mib": {
+              "count": 147,
+              "min": 7043.695,
+              "mean": 7047.457836734679,
+              "p50": 7047.82,
+              "p95": 7059.383,
+              "p99": 7062.508,
+              "max": 7062.508
+            },
+            "power_w": {
+              "count": 147,
+              "min": 50.027,
+              "mean": 77.81931292517001,
+              "p50": 75.897,
+              "p95": 96.131,
+              "p99": 96.473,
+              "max": 96.473
+            },
+            "minimum_free_memory_mib": 9240.492,
+            "peak_memory_percent": 43.320296877875236,
+            "first_sample_relative_seconds": 0.159,
+            "last_sample_relative_seconds": 29.846,
+            "sampled_span_seconds": 29.687
+          }
+        ],
+        "analysis_warnings": [
+          "gpu.csv: excluded 346 GPU samples outside the LLM measurement interval (startup/warmup/shutdown).",
+          "Recorded experiment purpose: preliminary paired unrestricted contention.",
+          "PresentMon frames were selected using this inference run's game measurement QPC window. Frame and inference plots share the measurement interval; GPU causality still requires kernel-level traces.",
+          "GPU utilization/power samples are coarse device-wide observations; they cannot resolve CUDA layers, kernel overlap, or attribute work to one process.",
+          "Inspect experiment.json and baseline metadata for matching scene, model, graphics settings and launch conditions. Foreground samples are recorded; inspect measurement and lead-in eligibility. Sampling does not prove continuous visibility."
+        ],
+        "latency_individual_ms": [
+          353.012,
+          239.8427,
+          235.5531,
+          228.3838,
+          234.2101,
+          225.8308,
+          230.0809,
+          235.805,
+          226.1084,
+          235.4728
+        ],
+        "prompt_token_counts": [
+          36
+        ],
+        "visible_output_token_counts": [
+          16
+        ],
+        "output_examples": [
+          " \n\n---\n\n## Step 1: Assess the situation\nThe fighter has 60"
+        ]
+      },
+      {
+        "architecture": "autoregressive",
+        "repetition": 2,
+        "source_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+        "source_clean": true,
+        "capture_complete": true,
+        "focus": {
+          "lead_in_samples": 2,
+          "measurement_samples": 29,
+          "bad_lead_in_samples": 0,
+          "bad_measurement_samples": 0,
+          "coverage_complete": true,
+          "max_observed_gap_ms": 1015,
+          "eligible": true,
+          "reasons": [],
+          "native_gate_satisfied": true,
+          "native_focus_loss_count": 0
+        },
+        "baseline_settings_mismatches": [],
+        "eligible_for_frame_description": true,
+        "eligible_for_matched_comparison": true,
+        "exclusion_reasons": [],
+        "descriptive_only": {
+          "actions": 10,
+          "offered_arrivals": 10,
+          "skipped_arrivals": 0,
+          "deadline_misses": 0,
+          "achieved_apm": 20,
+          "latency_mean_ms": 240.73821000000004,
+          "presentation_fps": 60.00063982894629,
+          "frame_p99_ms": 17.4857,
+          "peak_device_memory_mib": 7047.82
+        },
+        "game_sha256": "67044EC7EBC4D9CFF82AE5D7FCB0D15708ADF4D41C377A0BE0FD1429703D5963",
+        "source": {
+          "git_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+          "dirty": false,
+          "source_sha256": {
+            "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+            "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+            "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+            "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+            "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+            "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+            "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+            "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+            "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+            "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+            "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+            "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+            "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+            "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+            "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+            "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+            "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+          }
+        },
+        "backend_variant": null,
+        "effective_warmup_actions": 1,
+        "client_warmup_actions": 0,
+        "external_warmup_actions": 1,
+        "external_warmup_record_sha256": "c94d3365a6e0eb2fdf2ab5acd2786cd33005f00210b17d7e5dbd9573ee6e3b73",
+        "presentation_metrics": {
+          "stream": [
+            "<unknown>",
+            "18452",
+            "0x000001F7C545A230"
+          ],
+          "total_csv_rows": 1799,
+          "selected_rows": 1799,
+          "valid_frames": 1799,
+          "duration_seconds": 29.9851325,
+          "interval_ms": {
+            "count": 1799,
+            "min": 15.7591,
+            "mean": 16.66648893829907,
+            "p50": 16.6517,
+            "p95": 17.0544,
+            "p99": 17.4857,
+            "max": 18.3586
+          },
+          "average_present_rate_fps": 60.00063982894629,
+          "p99_derived_fps": 57.189589207180724,
+          "target_fps": 60,
+          "budget_ms": 16.666666666666668,
+          "over_budget_percent": 46.47026125625347,
+          "over_1_5_budget_percent": 0,
+          "over_2_budget_percent": 0,
+          "dropped_presents": 0,
+          "worst_frames": [
+            {
+              "capture_seconds": 1.6196778,
+              "interval_ms": 18.3586
+            },
+            {
+              "capture_seconds": 10.9695989,
+              "interval_ms": 18.0683
+            },
+            {
+              "capture_seconds": 28.4860332,
+              "interval_ms": 17.7856
+            },
+            {
+              "capture_seconds": 5.6190397,
+              "interval_ms": 17.7476
+            },
+            {
+              "capture_seconds": 16.8859008,
+              "interval_ms": 17.7194
+            },
+            {
+              "capture_seconds": 1.0856828,
+              "interval_ms": 17.7127
+            },
+            {
+              "capture_seconds": 24.4692994,
+              "interval_ms": 17.7127
+            },
+            {
+              "capture_seconds": 13.0024779,
+              "interval_ms": 17.678
+            },
+            {
+              "capture_seconds": 9.0190309,
+              "interval_ms": 17.6645
+            },
+            {
+              "capture_seconds": 4.2524379,
+              "interval_ms": 17.5884
+            }
+          ]
+        },
+        "device_observations": [
+          {
+            "index": 0,
+            "samples": 147,
+            "utilization_percent": {
+              "count": 147,
+              "min": 6,
+              "mean": 7.482993197278912,
+              "p50": 6,
+              "p95": 7,
+              "p99": 98,
+              "max": 98
+            },
+            "memory_used_mib": {
+              "count": 147,
+              "min": 7043.695,
+              "mean": 7046.027938775485,
+              "p50": 7047.82,
+              "p95": 7047.82,
+              "p99": 7047.82,
+              "max": 7047.82
+            },
+            "power_w": {
+              "count": 147,
+              "min": 49.881,
+              "mean": 76.65142176870751,
+              "p50": 75.995,
+              "p95": 94.16,
+              "p99": 98.003,
+              "max": 98.003
+            },
+            "minimum_free_memory_mib": 9255.18,
+            "peak_memory_percent": 43.23020303011716,
+            "first_sample_relative_seconds": 0.159,
+            "last_sample_relative_seconds": 29.872,
+            "sampled_span_seconds": 29.713
+          }
+        ],
+        "analysis_warnings": [
+          "gpu.csv: excluded 342 GPU samples outside the LLM measurement interval (startup/warmup/shutdown).",
+          "Recorded experiment purpose: preliminary paired unrestricted contention.",
+          "PresentMon frames were selected using this inference run's game measurement QPC window. Frame and inference plots share the measurement interval; GPU causality still requires kernel-level traces.",
+          "GPU utilization/power samples are coarse device-wide observations; they cannot resolve CUDA layers, kernel overlap, or attribute work to one process.",
+          "Inspect experiment.json and baseline metadata for matching scene, model, graphics settings and launch conditions. Foreground samples are recorded; inspect measurement and lead-in eligibility. Sampling does not prove continuous visibility."
+        ],
+        "latency_individual_ms": [
+          502.9645,
+          208.3375,
+          207.3062,
+          206.9606,
+          207.6883,
+          221.8927,
+          218.5199,
+          208.7164,
+          207.8156,
+          217.1804
+        ],
+        "prompt_token_counts": [
+          36
+        ],
+        "visible_output_token_counts": [
+          16
+        ],
+        "output_examples": [
+          " \n\n---\n\n## Step 1: Assess the situation\nThe fighter has 60"
+        ]
+      }
+    ],
+    "eligible_frame_descriptions": 4,
+    "eligible_matched_comparisons": 4,
+    "limitations": [
+      "Fixed complete windows; no post-hoc trimming to remove focus failures",
+      "Focus sampling cannot prove continuous visibility",
+      "Short preliminary requests do not establish latency tails or semantic quality"
+    ]
+  },
+  "systems": {
+    "diffusion": {
+      "server_executable_sha256": "4D6F5F81A4BCA11191C4C7C6B43632694D0A4CE74E068619D8FDC161D469859A",
+      "model_weight_sha256": null,
+      "backend_variant": "publisher-eager",
+      "source": {
+        "git_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+        "dirty": false,
+        "source_sha256": {
+          "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+          "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+          "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+          "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+          "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+          "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+          "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+          "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+          "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+          "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+          "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+          "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+          "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+          "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+          "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+          "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+          "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+        }
+      },
+      "model": {
+        "model_id": "inclusionAI/LLaDA-MoE-7B-A1B-Instruct",
+        "model_revision": "783d3467f108d28ac0a78d3e41af16ab05cabd8d",
+        "tokenizer_revision": "783d3467f108d28ac0a78d3e41af16ab05cabd8d",
+        "remote_code_revision": "783d3467f108d28ac0a78d3e41af16ab05cabd8d",
+        "device": "cuda:0",
+        "device_name": "NVIDIA GeForce RTX 5070 Ti",
+        "compute_capability": [
+          12,
+          0
+        ],
+        "quantization": "nf4-bf16",
+        "four_bit_actual": true,
+        "placements": [
+          "cuda:0"
+        ],
+        "checkpoint_loading_complete": true,
+        "quantized_linear_count": 3152,
+        "load_peak_allocated_bytes": 7241465856,
+        "reserved_before_load_cache_release_bytes": 12341739520,
+        "unused_load_cache_release_invoked": true,
+        "load_cache_reduced_reservation": true,
+        "cuda_allocator_config": "max_split_size_mb:128",
+        "temperature": 0,
+        "seed": 1,
+        "prompt_format": "pinned-instruct-chat-template",
+        "deterministic_algorithms": false,
+        "matmul_allow_tf32": false,
+        "attention": "sdpa-full-noncausal",
+        "mask_id": 156895,
+        "mask_token": "<|mask|>",
+        "loaded_allocated_bytes": 5065470464,
+        "loaded_reserved_bytes": 5100273664,
+        "cuda_runtime": "12.8",
+        "environment": {
+          "python": "3.12.10",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "torch": "2.7.1+cu128",
+          "transformers": "4.53.2",
+          "accelerate": "1.10.1",
+          "bitsandbytes": "0.48.2",
+          "numpy": "2.2.6"
+        },
+        "sampler": "llada-reference-low-confidence-single-block-greedy-v1",
+        "scheduling": "manual-cooperative-step-boundaries",
+        "backend_variant": "publisher-eager"
+      },
+      "timing_source": "diffusion-host-wall-v1",
+      "standalone": {
+        "summary": {
+          "success": true,
+          "actions": 10,
+          "elapsed_seconds": 30.0,
+          "achieved_apm": 20.0,
+          "offered_arrivals": 10,
+          "skipped_arrivals": 0,
+          "deadline_misses": 0,
+          "on_time_offered_fraction": 1.0,
+          "quality_evaluation": "not established by HTTP completion or action parsing",
+          "arrival_window_seconds": 30,
+          "drain_seconds": 0
+        },
+        "warmup_actions": 1,
+        "latency_individual_ms": [
+          2097.1186,
+          1961.2258,
+          1986.7059,
+          1973.2404,
+          1978.758,
+          1963.0884,
+          1938.03,
+          2028.7001,
+          1975.1761,
+          1964.7868
+        ],
+        "latency_mean_ms": 1986.68301
+      }
+    },
+    "autoregressive": {
+      "server_executable_sha256": "B3EFF84AEBE0B1718002D338F3AE04CEE3B9E19571FB4D1C6D6B491F8DFACDB8",
+      "model_weight_sha256": "7B064F5842BF9532C91456DEDA288A1B672397A54FA729AA665952863033557C",
+      "backend_variant": "llama-server-native",
+      "source": {
+        "git_revision": "e05cc400689d1d0c9a1d9fd41139f17e11e87024",
+        "dirty": false,
+        "source_sha256": {
+          "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+          "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+          "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+          "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+          "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+          "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+          "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+          "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+          "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+          "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+          "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+          "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+          "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+          "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+          "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+          "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+          "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+        }
+      },
+      "model": null,
+      "timing_source": "server-reported",
+      "standalone": {
+        "summary": {
+          "success": true,
+          "actions": 10,
+          "elapsed_seconds": 30.0,
+          "achieved_apm": 20.0,
+          "offered_arrivals": 10,
+          "skipped_arrivals": 0,
+          "deadline_misses": 0,
+          "on_time_offered_fraction": 1.0,
+          "quality_evaluation": "not established by HTTP completion or action parsing",
+          "arrival_window_seconds": 30,
+          "drain_seconds": 0
+        },
+        "warmup_actions": 1,
+        "latency_individual_ms": [
+          225.3631,
+          131.963,
+          221.4445,
+          158.4466,
+          229.7512,
+          225.6343,
+          235.2542,
+          227.366,
+          222.3901,
+          217.5027
+        ],
+        "latency_mean_ms": 209.51157
+      },
+      "gguf_metadata": {
+        "general.name": "Meta Llama 3.1 8B Instruct",
+        "general.architecture": "llama",
+        "general.file_type": 15,
+        "general.quantization_version": 2
+      },
+      "server_version": "version: 0.7.0-dev (build 11731, commit 42b70032b)\nbuilt with Clang 20.1.8 for Windows x86_64",
+      "identity_verification": "Executable/weight hashes recorded before capture; GGUF metadata/version inspected afterward"
+    }
+  },
+  "configuration": {
+    "seconds_per_arrival_window": 30,
+    "requested_apm": 20,
+    "canvas_or_requested_output_tokens": 16,
+    "diffusion_steps": 4,
+    "repetitions_per_system": 2,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "target_fps": 60,
+    "scene": "/Game/ThirdPersonBP/Maps/ThirdPersonExampleMap",
+    "camera": "template initial camera, no scripted movement"
+  },
+  "render_only": {
+    "frames": {
+      "stream": [
+        "<unknown>",
+        "17768",
+        "0x000001EE28CBDF60"
+      ],
+      "total_csv_rows": 1799,
+      "selected_rows": 1799,
+      "valid_frames": 1799,
+      "duration_seconds": 29.9858033,
+      "interval_ms": {
+        "count": 1799,
+        "min": 15.8993,
+        "mean": 16.666774763757612,
+        "p50": 16.6655,
+        "p95": 17.0157,
+        "p99": 17.4772,
+        "max": 17.7788
+      },
+      "average_present_rate_fps": 59.99961085299654,
+      "p99_derived_fps": 57.21740324537111,
+      "target_fps": 60,
+      "budget_ms": 16.666666666666668,
+      "over_budget_percent": 49.80544747081712,
+      "over_1_5_budget_percent": 0,
+      "over_2_budget_percent": 0,
+      "dropped_presents": 0,
+      "worst_frames": [
+        {
+          "capture_seconds": 15.0195616,
+          "interval_ms": 17.7788
+        },
+        {
+          "capture_seconds": 3.9856704,
+          "interval_ms": 17.7229
+        },
+        {
+          "capture_seconds": 8.2023762,
+          "interval_ms": 17.7089
+        },
+        {
+          "capture_seconds": 2.3355746,
+          "interval_ms": 17.678
+        },
+        {
+          "capture_seconds": 18.969269,
+          "interval_ms": 17.6729
+        },
+        {
+          "capture_seconds": 28.9860774,
+          "interval_ms": 17.6714
+        },
+        {
+          "capture_seconds": 17.802647,
+          "interval_ms": 17.6562
+        },
+        {
+          "capture_seconds": 17.9860673,
+          "interval_ms": 17.5696
+        },
+        {
+          "capture_seconds": 21.9694114,
+          "interval_ms": 17.5667
+        },
+        {
+          "capture_seconds": 19.9692247,
+          "interval_ms": 17.5414
+        }
+      ]
+    },
+    "selected_stream_coverage": {
+      "stream": "17768:0x000001EE28CBDF60",
+      "start_gap_seconds": 0,
+      "end_gap_seconds": 0
+    },
+    "malformed_csv_records": 0
+  },
+  "paper_ready": false,
+  "limits": [
+    "Two 30-second repeats per system in fixed model order; one rendering control",
+    "Light static template scene; camera/input history not independently reconstructed",
+    "Ten requests per trial do not establish request latency tails",
+    "Presentation intervals are not GPU render durations or proof of display",
+    "No semantic response-quality or useful-throughput score",
+    "External unrestricted model servers; no renderer-controlled diffusion admission",
+    "Different models/tokenizers/backends/quantization: complete-system comparison only"
+  ]
+}

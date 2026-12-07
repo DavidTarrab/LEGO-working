@@ -1,0 +1,82 @@
+{
+  "worker_sha256": "98badd0a783ea449ecc423188908c973b7f438cf8238b1fa684fead1be557408",
+  "source_revision": "4c9f051e88841675b6c02be4e02434c9907312fd",
+  "primary_manifest_sha256": "5a31ea0dadcc3bb5446c276298d616d928272092b0627fa987d8be6d85bc8764",
+  "editor_source_inputs": {
+    "native-dream-editing/generate.py": "481cdb5460f522246ae234582311edf82ef8febed0d09a147199a93d49728e0e",
+    "native-dream-editing/DreamEditProtocolTest.cpp": "8e38dea0d3702968e382170a9ebfdd2c442936c76251ecfd994411fa30978807",
+    "native-dream-optimized/generate.py": "5771b456bf0ba12314a2e078bd0efd289d95b4202814fe711ab19bc5a60cd065",
+    "native-dream-editing/CMakeLists.txt": "8fc77134d020dd9bcb6581475d19d8c4f98df5aa2b3377d34d4b4b7f85568e87",
+    "native-dream-optimized/CudaPredictionTest.cpp": "b9aff6b1391f0e09108e05e3fb029f7ab5c0b3f1e76434a1baf253697912ff63",
+    "native-dream-optimized/DreamStepBudgets.h": "c4d6f160a07220f41f1308149c9478589d8c5b5e518b9cda76bbad1310a5c79e",
+    "native-dream-editing/EditingHooks.h": "941c05f71ee05c0d97e20297947a8da9faf4f36c6785d4d9b6fdfa562423eca5",
+    "native-dream-editing/CudaEditSampling.cu": "32f8c6e216e4aa1c3e5745438d30f59a6ff8b5942ab7d5b3e0f4c416ec956f87",
+    "native-dream-editing/DreamEditProtocol.h": "98de66cff8622382ac4248af79c5c0aadd96429b5b4a2b24db0a972e01fc29a3",
+    "native-dream-optimized/CompactHooks.h": "b2776e452151efaf052f1049c1f39c5b4a0d12d84f67321d11a06b8e4908e3da",
+    "native-dream-editing/CudaEditSampling.h": "cbb4446411d4f42c3576d400424e840ac2626756b788d10faf475879edc2dc0e",
+    "native-dream-optimized/CudaPrediction.h": "ab2b1ddea395af60498591240ff54a910590dd02b55cac56e4de498f88bcebcc",
+    "native-dream-optimized/DreamWorkPolicy.h": "15f386f8c50ffe47cd5f7685bf9a191585314876e1e1942a4dee10da5ad61af3",
+    "native-dream-optimized/CompactGuardTest.cpp": "377b45bab1e7eb12348a6233c91b4405672f4384f25eb370b6040f4af552a6ec",
+    "native-dream-editing/CudaEditSamplingTest.cpp": "879eb054c4c61a5823bd73f88d5e123aeff32db0c22f53441f07b5bee81fcc21",
+    "native-dream-optimized/CudaPrediction.cu": "d1b4c3b9829e02d114634167e2c8488654bc4f6409a6197fee180fc2774788ee",
+    "native-dream-optimized/CMakeLists.txt": "ea67db6f6bbe32d51131e4d4fbed6d1280eb0d795148c688ae939d9f9b73185d"
+  },
+  "builder_sha256": "1839d4cb5993cdfdb9aea3780765f04fd8a266af446786bae1b296101aad8175",
+  "primary_dll_sha256": {
+    "llama-common.dll": "72a2feb2d889378bdc7bacb24ecfffdc3c72c197c3a6697f060b25b06565daf1",
+    "ggml-cpu.dll": "5f54336e769dd661e5a37361e0d7a7ee5e06c346311aff309e6887e94e90207e",
+    "cublasLt64_12.dll": "b199d1ff892a81b7fd3d57ba1781549609b41500b36008fef326038393ad46c7",
+    "ggml-cuda.dll": "b84be9f2173018952df127057d778f50291c932fc9353e0878a805950d04e0e5",
+    "cudart64_12.dll": "c2c9a9c22a9bcba90e261825968836787b331038047a26770cffb7a583c28344",
+    "llama-quantize-impl.dll": "74de0060439ee73ea3ad72708007ad0c70be07274fceb0ee1e3fd9287bcdcf5c",
+    "llama-server-impl.dll": "fffa9afdae4ceb7e17f34a50496556f7615403dc7311f7d77ad9e5a7550a08d4",
+    "ggml.dll": "c4774b13825aef097b05bff05c71ba4837b99d9ee35e2d107680e8387734062d",
+    "llama.dll": "f4a4539cc84c0cd7877b270df3c1667a6e412748b609c2010523272e732e2189",
+    "ggml-base.dll": "a83b7a12e450b23d74b64328e69a7d4583a41f9b4367d6be6febd0d566f14be7",
+    "mtmd.dll": "bd91af924402b2f1d20ff9427b8c7addf8c12df9dfb8003080b1584b5c2c9c88",
+    "cublas64_12.dll": "9513540e4ec4c51ee9e7304138c2cc255c29a8c181f9e80c38efa25738becd99"
+  },
+  "generated_source": {
+    "files": {
+      "CompactGuardTest.cpp": "377b45bab1e7eb12348a6233c91b4405672f4384f25eb370b6040f4af552a6ec",
+      "CompactHooks.h": "b2776e452151efaf052f1049c1f39c5b4a0d12d84f67321d11a06b8e4908e3da",
+      "CudaEditSampling.cu": "32f8c6e216e4aa1c3e5745438d30f59a6ff8b5942ab7d5b3e0f4c416ec956f87",
+      "CudaEditSampling.h": "cbb4446411d4f42c3576d400424e840ac2626756b788d10faf475879edc2dc0e",
+      "CudaEditSamplingTest.cpp": "879eb054c4c61a5823bd73f88d5e123aeff32db0c22f53441f07b5bee81fcc21",
+      "CudaPrediction.cu": "d1b4c3b9829e02d114634167e2c8488654bc4f6409a6197fee180fc2774788ee",
+      "CudaPrediction.h": "ab2b1ddea395af60498591240ff54a910590dd02b55cac56e4de498f88bcebcc",
+      "CudaPredictionTest.cpp": "b9aff6b1391f0e09108e05e3fb029f7ab5c0b3f1e76434a1baf253697912ff63",
+      "DreamEditProtocol.h": "98de66cff8622382ac4248af79c5c0aadd96429b5b4a2b24db0a972e01fc29a3",
+      "DreamEditProtocolTest.cpp": "8e38dea0d3702968e382170a9ebfdd2c442936c76251ecfd994411fa30978807",
+      "DreamStepBudgets.h": "c4d6f160a07220f41f1308149c9478589d8c5b5e518b9cda76bbad1310a5c79e",
+      "DreamWorkPolicy.h": "15f386f8c50ffe47cd5f7685bf9a191585314876e1e1942a4dee10da5ad61af3",
+      "EditingHooks.h": "941c05f71ee05c0d97e20297947a8da9faf4f36c6785d4d9b6fdfa562423eca5",
+      "EncoderOutputApi.h": "3cb23b19dfe972b0873dfbc970349ef3f2bb7d7a503e5d150b73e3936f2f353e",
+      "LegoDiffusionWorker.cpp": "82e97e0ddca87fab17280319558ed92b172c7f15e3f1c92c437df7613d9faa14",
+      "ReferenceSampler.h": "4fbe0db73e7cd938711dccd47892c5fc067f8acbcd4b998614da3b77449fb9eb"
+    }
+  },
+  "unit_checks": {
+    "lego-compact-guard-test": {
+      "success": true,
+      "cpu_selection_guard_fixtures": 1005,
+      "step_budget_fixtures": 13,
+      "work_policy_fixtures": 6
+    },
+    "lego-compact-prediction-test": {
+      "success": true,
+      "actual_cuda_rows_checked": 12,
+      "invalid_inputs_rejected": 16,
+      "maximum_confidence_abs_error": 1.11022e-16
+    },
+    "lego-dream-edit-protocol-test": {
+      "success": true,
+      "editing_protocol_fixtures": 16
+    },
+    "lego-dream-edit-sampling-test": {
+      "success": true,
+      "gpu_sampling_fixtures": 76,
+      "maximum_probability_or_entropy_error": 1.11022e-16
+    }
+  }
+}

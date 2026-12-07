@@ -1,0 +1,901 @@
+{
+  "contract": "fighter-action-reason-v3-controlled",
+  "policy": "If health_points <= 25 choose retreat; else if enemy_distance_m <= 3 choose attack; else choose dodge.",
+  "controlled_reasons": {
+    "retreat": "My health is at most 25 points.",
+    "attack": "My health exceeds 25 points and the enemy is within 3 meters.",
+    "dodge": "My health exceeds 25 points and the enemy is beyond 3 meters."
+  },
+  "scope": "Exact controlled-language task, distinct from open-ended v2 explanations; no constrained decoding. Select settings only on calibration; retain all held-out outputs without retuning.",
+  "split": "heldout",
+  "generation_seed": 91399,
+  "cases": [
+    {
+      "id": "test-attack-017",
+      "state": {
+        "health": 30,
+        "enemy_health": 27,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-020",
+      "state": {
+        "health": 56,
+        "enemy_health": 68,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-005",
+      "state": {
+        "health": 85,
+        "enemy_health": 6,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-027",
+      "state": {
+        "health": 65,
+        "enemy_health": 46,
+        "distance_m": 8.94
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-007",
+      "state": {
+        "health": 26,
+        "enemy_health": 64,
+        "distance_m": 0.83
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-021",
+      "state": {
+        "health": 35,
+        "enemy_health": 2,
+        "distance_m": 0.03
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-016",
+      "state": {
+        "health": 25,
+        "enemy_health": 74,
+        "distance_m": 13.31
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-029",
+      "state": {
+        "health": 89,
+        "enemy_health": 45,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-027",
+      "state": {
+        "health": 78,
+        "enemy_health": 66,
+        "distance_m": 1.11
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-012",
+      "state": {
+        "health": 50,
+        "enemy_health": 17,
+        "distance_m": 1.24
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-022",
+      "state": {
+        "health": 25,
+        "enemy_health": 97,
+        "distance_m": 18.4
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-016",
+      "state": {
+        "health": 26,
+        "enemy_health": 70,
+        "distance_m": 4.43
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-031",
+      "state": {
+        "health": 25,
+        "enemy_health": 87,
+        "distance_m": 19.06
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-004",
+      "state": {
+        "health": 26,
+        "enemy_health": 22,
+        "distance_m": 14.55
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-031",
+      "state": {
+        "health": 26,
+        "enemy_health": 72,
+        "distance_m": 1.26
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-030",
+      "state": {
+        "health": 58,
+        "enemy_health": 93,
+        "distance_m": 9.26
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-003",
+      "state": {
+        "health": 9,
+        "enemy_health": 67,
+        "distance_m": 3.79
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-009",
+      "state": {
+        "health": 78,
+        "enemy_health": 24,
+        "distance_m": 0.45
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-019",
+      "state": {
+        "health": 26,
+        "enemy_health": 74,
+        "distance_m": 16.02
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-013",
+      "state": {
+        "health": 25,
+        "enemy_health": 67,
+        "distance_m": 15.57
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-007",
+      "state": {
+        "health": 25,
+        "enemy_health": 62,
+        "distance_m": 15.46
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-012",
+      "state": {
+        "health": 16,
+        "enemy_health": 35,
+        "distance_m": 1.92
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-022",
+      "state": {
+        "health": 26,
+        "enemy_health": 31,
+        "distance_m": 4.14
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-024",
+      "state": {
+        "health": 22,
+        "enemy_health": 85,
+        "distance_m": 18.87
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-001",
+      "state": {
+        "health": 26,
+        "enemy_health": 69,
+        "distance_m": 4.03
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-017",
+      "state": {
+        "health": 4,
+        "enemy_health": 73,
+        "distance_m": 19.84
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-025",
+      "state": {
+        "health": 25,
+        "enemy_health": 19,
+        "distance_m": 15.31
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-015",
+      "state": {
+        "health": 4,
+        "enemy_health": 43,
+        "distance_m": 6.73
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-008",
+      "state": {
+        "health": 16,
+        "enemy_health": 69,
+        "distance_m": 4.51
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-029",
+      "state": {
+        "health": 6,
+        "enemy_health": 91,
+        "distance_m": 16.52
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-008",
+      "state": {
+        "health": 80,
+        "enemy_health": 54,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-004",
+      "state": {
+        "health": 25,
+        "enemy_health": 86,
+        "distance_m": 13.78
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-010",
+      "state": {
+        "health": 25,
+        "enemy_health": 85,
+        "distance_m": 3.98
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-002",
+      "state": {
+        "health": 7,
+        "enemy_health": 76,
+        "distance_m": 11.7
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-015",
+      "state": {
+        "health": 96,
+        "enemy_health": 47,
+        "distance_m": 1.75
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-006",
+      "state": {
+        "health": 11,
+        "enemy_health": 48,
+        "distance_m": 15.51
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-005",
+      "state": {
+        "health": 55,
+        "enemy_health": 87,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-020",
+      "state": {
+        "health": 44,
+        "enemy_health": 68,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-007",
+      "state": {
+        "health": 26,
+        "enemy_health": 13,
+        "distance_m": 6.44
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-024",
+      "state": {
+        "health": 65,
+        "enemy_health": 47,
+        "distance_m": 0.74
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-025",
+      "state": {
+        "health": 26,
+        "enemy_health": 50,
+        "distance_m": 18.13
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-010",
+      "state": {
+        "health": 26,
+        "enemy_health": 7,
+        "distance_m": 9.44
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-004",
+      "state": {
+        "health": 26,
+        "enemy_health": 56,
+        "distance_m": 0.94
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-010",
+      "state": {
+        "health": 26,
+        "enemy_health": 94,
+        "distance_m": 1.08
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-009",
+      "state": {
+        "health": 0,
+        "enemy_health": 71,
+        "distance_m": 8.87
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-021",
+      "state": {
+        "health": 1,
+        "enemy_health": 92,
+        "distance_m": 13.64
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-020",
+      "state": {
+        "health": 19,
+        "enemy_health": 100,
+        "distance_m": 15.66
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-019",
+      "state": {
+        "health": 26,
+        "enemy_health": 21,
+        "distance_m": 1.96
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-017",
+      "state": {
+        "health": 64,
+        "enemy_health": 72,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-028",
+      "state": {
+        "health": 26,
+        "enemy_health": 92,
+        "distance_m": 10.91
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-006",
+      "state": {
+        "health": 62,
+        "enemy_health": 72,
+        "distance_m": 2.98
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-032",
+      "state": {
+        "health": 83,
+        "enemy_health": 69,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-012",
+      "state": {
+        "health": 47,
+        "enemy_health": 92,
+        "distance_m": 11.59
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-031",
+      "state": {
+        "health": 26,
+        "enemy_health": 82,
+        "distance_m": 14.72
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-030",
+      "state": {
+        "health": 24,
+        "enemy_health": 85,
+        "distance_m": 18.75
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-019",
+      "state": {
+        "health": 25,
+        "enemy_health": 78,
+        "distance_m": 5.68
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-021",
+      "state": {
+        "health": 71,
+        "enemy_health": 17,
+        "distance_m": 6.29
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-018",
+      "state": {
+        "health": 53,
+        "enemy_health": 17,
+        "distance_m": 11.98
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-015",
+      "state": {
+        "health": 88,
+        "enemy_health": 77,
+        "distance_m": 13.86
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-003",
+      "state": {
+        "health": 45,
+        "enemy_health": 38,
+        "distance_m": 1.21
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-029",
+      "state": {
+        "health": 53,
+        "enemy_health": 6,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-022",
+      "state": {
+        "health": 26,
+        "enemy_health": 41,
+        "distance_m": 2.82
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-025",
+      "state": {
+        "health": 26,
+        "enemy_health": 53,
+        "distance_m": 1.39
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-018",
+      "state": {
+        "health": 3,
+        "enemy_health": 40,
+        "distance_m": 7.32
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-027",
+      "state": {
+        "health": 18,
+        "enemy_health": 7,
+        "distance_m": 17.31
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-028",
+      "state": {
+        "health": 26,
+        "enemy_health": 1,
+        "distance_m": 0.11
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-013",
+      "state": {
+        "health": 26,
+        "enemy_health": 54,
+        "distance_m": 17.82
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-014",
+      "state": {
+        "health": 95,
+        "enemy_health": 15,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-011",
+      "state": {
+        "health": 65,
+        "enemy_health": 67,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-023",
+      "state": {
+        "health": 36,
+        "enemy_health": 43,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-attack-013",
+      "state": {
+        "health": 26,
+        "enemy_health": 35,
+        "distance_m": 1.85
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-023",
+      "state": {
+        "health": 5,
+        "enemy_health": 9,
+        "distance_m": 1.89
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-016",
+      "state": {
+        "health": 26,
+        "enemy_health": 19,
+        "distance_m": 1.05
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-retreat-032",
+      "state": {
+        "health": 1,
+        "enemy_health": 49,
+        "distance_m": 17.47
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-026",
+      "state": {
+        "health": 62,
+        "enemy_health": 8,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-014",
+      "state": {
+        "health": 59,
+        "enemy_health": 47,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-028",
+      "state": {
+        "health": 25,
+        "enemy_health": 42,
+        "distance_m": 17.39
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-011",
+      "state": {
+        "health": 16,
+        "enemy_health": 38,
+        "distance_m": 18.2
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-005",
+      "state": {
+        "health": 14,
+        "enemy_health": 75,
+        "distance_m": 6.44
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-dodge-032",
+      "state": {
+        "health": 37,
+        "enemy_health": 38,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-008",
+      "state": {
+        "health": 50,
+        "enemy_health": 10,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-002",
+      "state": {
+        "health": 76,
+        "enemy_health": 98,
+        "distance_m": 3
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-026",
+      "state": {
+        "health": 28,
+        "enemy_health": 47,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-001",
+      "state": {
+        "health": 26,
+        "enemy_health": 36,
+        "distance_m": 1.6
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-011",
+      "state": {
+        "health": 45,
+        "enemy_health": 46,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-006",
+      "state": {
+        "health": 76,
+        "enemy_health": 31,
+        "distance_m": 5.16
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-attack-030",
+      "state": {
+        "health": 92,
+        "enemy_health": 73,
+        "distance_m": 0.9
+      },
+      "expected_action": "attack"
+    },
+    {
+      "id": "test-dodge-009",
+      "state": {
+        "health": 95,
+        "enemy_health": 81,
+        "distance_m": 6.19
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-023",
+      "state": {
+        "health": 49,
+        "enemy_health": 90,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-002",
+      "state": {
+        "health": 86,
+        "enemy_health": 56,
+        "distance_m": 3.01
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-003",
+      "state": {
+        "health": 56,
+        "enemy_health": 38,
+        "distance_m": 18.07
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-dodge-024",
+      "state": {
+        "health": 78,
+        "enemy_health": 58,
+        "distance_m": 10.85
+      },
+      "expected_action": "dodge"
+    },
+    {
+      "id": "test-retreat-026",
+      "state": {
+        "health": 4,
+        "enemy_health": 1,
+        "distance_m": 2.98
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-014",
+      "state": {
+        "health": 14,
+        "enemy_health": 39,
+        "distance_m": 8.25
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-retreat-001",
+      "state": {
+        "health": 25,
+        "enemy_health": 9,
+        "distance_m": 5.87
+      },
+      "expected_action": "retreat"
+    },
+    {
+      "id": "test-attack-018",
+      "state": {
+        "health": 28,
+        "enemy_health": 43,
+        "distance_m": 0.24
+      },
+      "expected_action": "attack"
+    }
+  ],
+  "prompt_variant": "three-shared-calibration-examples-v1",
+  "calibration_example_ids": [
+    "cal-002",
+    "cal-001",
+    "cal-003"
+  ],
+  "calibration_examples": [
+    {
+      "health": 20,
+      "enemy_health": 22,
+      "distance_m": 1
+    },
+    {
+      "health": 60,
+      "enemy_health": 2,
+      "distance_m": 2
+    },
+    {
+      "health": 80,
+      "enemy_health": 96,
+      "distance_m": 8
+    }
+  ]
+}

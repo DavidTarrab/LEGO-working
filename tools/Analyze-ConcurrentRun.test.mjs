@@ -3,7 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseCsv, stats, gpuTimestamp, envelope, loadFrames, analyze, writeReport } from './Analyze-ConcurrentRun.mjs';
+import { parseCsv, stats, gpuTimestamp, envelope, loadFrames, loadLlm, analyze, writeReport } from './Analyze-ConcurrentRun.mjs';
+
+test('valid on-time rate excludes incomplete replies and preserves all HTTP completions',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'lego-response-quality-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ fs.writeFileSync(path.join(dir,'config.json'),JSON.stringify({workload_contract:'fighter-action-reason-v1'}));
+ fs.writeFileSync(path.join(dir,'llm.csv'),'start_utc,latency_ms,deadline_ms,response_valid\n2026-12-01T12:00:00Z,100,1000,True\n2026-12-01T12:00:01Z,100,1000,False\n');
+ const summary={actions:2,elapsed_seconds:2,offered_arrivals:3,valid_responses:1,invalid_responses:1};
+ fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify(summary));
+ const result=loadLlm(dir,[]);
+ assert.equal(result.metrics.achieved_apm,60);
+ assert.equal(result.metrics.valid_on_time_apm,30);
+ assert.equal(result.metrics.valid_on_time_offered_fraction,1/3);
+ fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify({...summary,valid_responses:2,invalid_responses:0}));
+ assert.throws(()=>loadLlm(dir,[]),/validity summary differs/);
+});
 
 test('CSV handles BOM, CRLF, escaped quotes and embedded commas/newlines', () => {
   assert.deepEqual(parseCsv('\uFEFFa,b\r\n"hello, ""world""","two\nlines"\r\n'), [{ a: 'hello, "world"', b: 'two\nlines' }]);
@@ -113,4 +128,35 @@ test('integrated timings preserve token accounting, measurement provenance and s
   const mismatched = analyze({run:root,fps:60,gpuUtcOffset:'-04:00'});
   assert.equal(mismatched.metrics.inputs.shared_measurement_window,false);
   assert.ok(mismatched.metrics.warnings.some(w=>w.includes('provenance does not match')));
+});
+
+test('diffusion reports generation and actual output counts without autoregressive decode claims', t => {
+  const root = fixture(t), dir = path.join(root, 'llm', 'timestamp');
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({timing_source:'diffusion-host-wall-v1',latency_origin:'scheduled-arrival'}));
+  fs.writeFileSync(path.join(dir, 'summary.json'), JSON.stringify({actions:2,elapsed_seconds:1,offered_arrivals:4,on_time_offered_fraction:.25}));
+  const data = analyze({run:root,fps:60,gpuUtcOffset:'-04:00'});
+  assert.equal(data.metrics.llm.decode_ms.mean,null);
+  assert.equal(data.metrics.llm.generation_wall_ms.mean,200);
+  assert.equal(data.metrics.llm.tokenization_ms.mean,15);
+  assert.equal(data.metrics.llm.weighted_decode_tokens_per_second,null);
+  assert.equal(data.metrics.llm.output_tokens_per_generation_second,80);
+  assert.equal(data.metrics.llm.on_time_offered_fraction,.25);
+  assert.match(data.metrics.methodology.decode_rate,/Not applicable/);
+  writeReport(data,path.join(root,'analysis'));
+  const html = fs.readFileSync(path.join(root,'analysis/report.html'),'utf8');
+  assert.match(html,/Diffusion generation/);
+  assert.doesNotMatch(html,/Server-reported decode rate/);
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({timing_source:'diffusion-host-wall-v1',diffusion_steps:4,model_revision:'a',quantization:'nf4'}));
+  const baseline = fs.mkdtempSync(path.join(os.tmpdir(),'lego-diffusion-baseline-'));
+  t.after(()=>fs.rmSync(baseline,{recursive:true,force:true}));
+  fs.copyFileSync(path.join(dir,'llm.csv'),path.join(baseline,'llm.csv'));
+  fs.copyFileSync(path.join(dir,'summary.json'),path.join(baseline,'summary.json'));
+  fs.writeFileSync(path.join(baseline,'config.json'),JSON.stringify({timing_source:'diffusion-host-wall-v1',diffusion_steps:8,model_revision:'b',quantization:'bf16'}));
+  const mismatch = analyze({run:root,fps:60,gpuUtcOffset:'-04:00',llmBaseline:baseline});
+  assert.ok(mismatch.metrics.warnings.some(w=>w.includes('diffusion_steps')&&w.includes('model_revision')&&w.includes('quantization')));
+  const common={timing_source:'diffusion-host-wall-v1',diffusion_steps:4,model_revision:'a',quantization:'nf4'};
+  fs.writeFileSync(path.join(dir,'config.json'),JSON.stringify({...common,backend_variant:'cpu-route-plan-v1'}));
+  fs.writeFileSync(path.join(baseline,'config.json'),JSON.stringify({...common,backend_variant:'publisher-eager'}));
+  const backendMismatch=analyze({run:root,fps:60,gpuUtcOffset:'-04:00',llmBaseline:baseline});
+  assert.ok(backendMismatch.metrics.warnings.some(w=>w.includes('baseline settings differ: backend_variant')));
 });

@@ -1,0 +1,61 @@
+{
+    "schema_version":  1,
+    "scope":  "Portable selected evidence; raw/private logs and weights excluded",
+    "files":  [
+                  {
+                      "sha256":  "6dd250eb81a0dbc4d4f2518e97392d0ada7c586dc0bec173a6581a84248168ca",
+                      "name":  "activation.json",
+                      "bytes":  676
+                  },
+                  {
+                      "sha256":  "9ebbfcd8ee598076d792f78947cb8bc9444407c0f3acd1b8131d27fa0b6d7bd1",
+                      "name":  "dream-compute.json",
+                      "bytes":  27577
+                  },
+                  {
+                      "sha256":  "a57a6ec8c1f857baa4f0ca238bc3f43f6eefd4579fdb5f54089155d571c6d184",
+                      "name":  "dream-compute-reduction.png",
+                      "bytes":  72298
+                  },
+                  {
+                      "sha256":  "c169393ee2a0dc3d33d5f5afd7c7a73e5bb5d0a8b0339f04d661c37c617462f1",
+                      "name":  "dream-compute-reduction.svg",
+                      "bytes":  29068
+                  },
+                  {
+                      "sha256":  "00c3251e13ef3537b7644e7cc2388c28863630ace37daa65e34b6fc4dffb8bc1",
+                      "name":  "failures.json",
+                      "bytes":  1530
+                  },
+                  {
+                      "sha256":  "8a26c46e6e6bc8454943abb9f4d46f82baa06aaa60641e81b90a5c7d107ee311",
+                      "name":  "independent-audit.json",
+                      "bytes":  4300
+                  },
+                  {
+                      "sha256":  "750c724a1d6fa6081871c6b1c180490201a96a43cce1c35c9cab042e1ffb6f30",
+                      "name":  "regression-cases.json",
+                      "bytes":  428907
+                  },
+                  {
+                      "sha256":  "6dc01642141bbfc84258287f2394fb7846d0b4bbff64e91dae97d6cc0d82c0f6",
+                      "name":  "rounds.csv",
+                      "bytes":  1323
+                  },
+                  {
+                      "sha256":  "7968a7cbaacb4a2a5c1e178127b6eb5984c35f9624ecef2393706515033e4e3b",
+                      "name":  "serve-smoke-config.json",
+                      "bytes":  10332
+                  },
+                  {
+                      "sha256":  "967ec304458360d6bf35c55de1bd5bd671ed452ca9d10789d9e4b0036a44cde4",
+                      "name":  "serve-smoke-status.json",
+                      "bytes":  134
+                  },
+                  {
+                      "sha256":  "79edcfa47a22d3e9d3ba21f2141db714c9c6f6516a777bc95907e0b1db15de74",
+                      "name":  "serve-work-audit.json",
+                      "bytes":  633
+                  }
+              ]
+}

@@ -1,0 +1,121 @@
+{
+  "success": true,
+  "study_sha256": "a4fa923d457496bdfd92ebb73aea935f55b7d71e1407c3a385bd97b4d8fdcfbc",
+  "auditor_sha256": "2487f060abc3dfaf2ee6eeb6919f37a3c80667fb86236c719f92ddc691731826",
+  "qualification_rows_checked": {
+    "cpu-preserve": 18,
+    "gpu-verify-elide": 72,
+    "gpu-elide": 168,
+    "mixed-elide": 72,
+    "diagnostic24-cpu": 18,
+    "diagnostic24-verify": 18,
+    "diagnostic24-elide": 18
+  },
+  "independent_actual_logit_probes": 3,
+  "timing_cells": 18,
+  "timing_responses": 108,
+  "cells": [
+    {
+      "round": 1,
+      "condition": "baseline-v2",
+      "rows_sha256": "31792ae3aa169adcb05ff48e032914043a3fd7e79f5ac07dfd92716dd6c08cef"
+    },
+    {
+      "round": 1,
+      "condition": "new-preserve",
+      "rows_sha256": "955bf326a45eaff445d2f97882907275595a4d106defd66d04e2d24c9bc9f5a7"
+    },
+    {
+      "round": 1,
+      "condition": "new-elide",
+      "rows_sha256": "83fcc72ca09f9ae1f782f14afabdf3b798d27691dbb1ff8a1222c1737a492b93"
+    },
+    {
+      "round": 2,
+      "condition": "baseline-v2",
+      "rows_sha256": "9756fa66dbf37a86783faf1198a796908617969380c3794837e3138c19ccfb2f"
+    },
+    {
+      "round": 2,
+      "condition": "new-elide",
+      "rows_sha256": "916901d14d60574e91389335d86d1c00f7c36b250eb451ea385a57d5a0827171"
+    },
+    {
+      "round": 2,
+      "condition": "new-preserve",
+      "rows_sha256": "3edde884776e7f52c43d5ae636670ce1c65a921d65e5b00b9a78ef7a3965a474"
+    },
+    {
+      "round": 3,
+      "condition": "new-preserve",
+      "rows_sha256": "f5ceb0e3b5ecc66015683698d54032681b4c792369f4a60a17e3e22072fb40df"
+    },
+    {
+      "round": 3,
+      "condition": "baseline-v2",
+      "rows_sha256": "0994110556c35686ab0750222326c3bd373c3bc5b26f021598826a699ca34853"
+    },
+    {
+      "round": 3,
+      "condition": "new-elide",
+      "rows_sha256": "cac094f14606bd4c8b74d683b8523d1054760c9a5d7ea8e1c7c943bd5d2fe251"
+    },
+    {
+      "round": 4,
+      "condition": "new-preserve",
+      "rows_sha256": "188c62816f11b434520b254217f6bbe4e919ec214e30c9997e78d003e2a3ffe9"
+    },
+    {
+      "round": 4,
+      "condition": "new-elide",
+      "rows_sha256": "b834c4904ac1dd508504839df9ea2f9f8cd1e9c412f85a3d1cff99dabf4af266"
+    },
+    {
+      "round": 4,
+      "condition": "baseline-v2",
+      "rows_sha256": "b31188bfbe8a6bca5d55353da37a7d1b99be93b05293c407af8fcc5632eab027"
+    },
+    {
+      "round": 5,
+      "condition": "new-elide",
+      "rows_sha256": "3c3228538fba0816887a399ddfee5f79f457690c097452f55221ad73bdf16c6a"
+    },
+    {
+      "round": 5,
+      "condition": "baseline-v2",
+      "rows_sha256": "382fe3db6043180205e7ac01c623ffa05e6d62409183c608e6bf0a986d9a8ab9"
+    },
+    {
+      "round": 5,
+      "condition": "new-preserve",
+      "rows_sha256": "1d157df3ecb044afcdc2a2cc02ee356cb4d86ebfab73de81680e4088be598483"
+    },
+    {
+      "round": 6,
+      "condition": "new-elide",
+      "rows_sha256": "a0d159ef0fc9177ae6ae8ea94d394eed169e632c035fc3d6fd3abcab3307d21d"
+    },
+    {
+      "round": 6,
+      "condition": "new-preserve",
+      "rows_sha256": "2ed4f828c7b837cbd4f6a6b150024a105c59577052f5411b2e9250c27868e14f"
+    },
+    {
+      "round": 6,
+      "condition": "baseline-v2",
+      "rows_sha256": "8dec33d39d2d7b715dcdb62159a1028019a2c89c32c63b717c08e4a3cbd0c6c0"
+    }
+  ],
+  "retained_files": {
+    "cpu-preserve": "37cb08558e0dd5a2228f500b6c86fd7f635dace3786b7e4b22f911d75a610e3d",
+    "gpu-verify-elide": "6fd7a94dd77374c7dce40763f9c2e851fec110eebe93359596978db028daddb9",
+    "gpu-elide": "75f9bc1d5f79000d3e3a5dea01dec3493e845ec4e5aacf8a8763ba5a61bdbb1d",
+    "diagnostic24-cpu": "73e96c461ab9ce96b9a5d90528e40b7b25bdc97cca93c6bd6a56a1265aa6ec31",
+    "diagnostic24-verify": "3414877bbbb9a194d510e2796fb9f9750072bde40d78095a1f68f2cec03924e3",
+    "diagnostic24-elide": "45bf2d0aaf5362528f7e66cd0ca27eb4b640e68e74d3a0797f1d2cbc865c48ea"
+  },
+  "protected_runtime_models_rehashed": true,
+  "old_evaluation_reused_for_numerical_regression_only": true,
+  "paper_ready": false,
+  "scope": "Actual-forward accounting, complete canvases/visible IDs/content, saved quality, controls, input IDs, actual logits, and ordinary QPC/worker CPU; no APM/game or universal numerical claim"
+}

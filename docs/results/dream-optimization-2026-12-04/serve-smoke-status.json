@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "phase": "complete",
+  "dream_requests": 5,
+  "qwen_requests": 1,
+  "static_positions_rejected": true
+}

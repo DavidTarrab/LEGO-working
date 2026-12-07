@@ -1,0 +1,166 @@
+{
+  "success": true,
+  "scope": "Post-run retained-response audit; no new model calls",
+  "completed_by_architecture": {
+    "ar": 3240,
+    "native": 1249
+  },
+  "all_ar_cache_n_zero_and_output_ids_retained": true,
+  "all_native_35_positions_35_forwards_masked_readback": true,
+  "all_naturally_ended_complete": true,
+  "per_system_case_distinct_id_and_text_outputs": [
+    {
+      "architecture": "ar",
+      "case_id": "test-attack-006",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-attack-016",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-attack-020",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-attack-024",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-dodge-002",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-dodge-012",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-dodge-021",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-dodge-027",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-retreat-021",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-retreat-026",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-retreat-030",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "ar",
+      "case_id": "test-retreat-032",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-attack-006",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-attack-016",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-attack-020",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-attack-024",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-dodge-002",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-dodge-012",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-dodge-021",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-dodge-027",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-retreat-021",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-retreat-026",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-retreat-030",
+      "distinct_outputs": 1
+    },
+    {
+      "architecture": "native",
+      "case_id": "test-retreat-032",
+      "distinct_outputs": 1
+    }
+  ],
+  "all_repeated_case_ids_and_texts_identical": true,
+  "response_file_sha256": {
+    "round-01-apm-0048-ar": "84ef1e30f05eebba425b9c08d8ec3ac12dc88b8c2542f4d6a1ecd507685d09e6",
+    "round-01-apm-0048-native": "daa7f0c9acf2559b020358b5da879e0cf898ab513947bf57a0f4a5c8a42a43d6",
+    "round-01-apm-0096-native": "c51d3006876ed495a60ca105f16f549f310c0fa6ab3e2ec403a2e12a2a61b59e",
+    "round-01-apm-0096-ar": "e130b00c2e08b10b634087fb0ed716212b924c5b3fdbf6958985d96863f35d6b",
+    "round-01-apm-0384-native": "bfc846a6091fad42c3d13b6cf119a63c5531fdc87734bea39889c7f71d0da105",
+    "round-01-apm-0384-ar": "0dc51920f05f0be66f0437fca95aea77f8254ba698a476cbfb4414dd71f7fd61",
+    "round-01-apm-0012-native": "e3d68e16321c6ba9225b82819be5434a3e6915f9c3eb40cef3b5730856b26794",
+    "round-01-apm-0012-ar": "0bece04231fb0f1aa54df09ada08e5ea92045ea2aef23ec0775f040d34a5dcc5",
+    "round-01-apm-0192-ar": "557d71edec91549976c5e61a8ffd3981414dab48d59d916d20f54e6c18b390a0",
+    "round-01-apm-0192-native": "8e169254680170bcfdc5b8721cfc8ba3ad7d212096f33578374775db7a2191be",
+    "round-02-apm-0012-ar": "116efd18af72d82fc141568b29ddbcabc70c6e0cfa32567910fb7d2e2bb772ab",
+    "round-02-apm-0012-native": "0cfe88c85edde038522e8a25b215809922901450add385b025e8a77cbb6bd280",
+    "round-02-apm-0192-native": "7fa482abf649cd95c6d6c11db1398c0a1cec6abae8406d10a57b9b43e68b5ec6",
+    "round-02-apm-0192-ar": "9d4f452f8994c5b45fd67eae0e1a50cff655921661bd7ce8af8e52d72cc10fa7",
+    "round-02-apm-0384-ar": "7f1e58bf467f1528868f5304f0a87554a49f6f9653f7968ca9019273d4f8b08e",
+    "round-02-apm-0384-native": "b0b5d5c880f687f7012868d9a02dce1a745f3514bdff0770d891dc391db57909",
+    "round-02-apm-0048-native": "84b6918b8904d43ac80de834b139a73e21ab17ff57add859ed6ea0f647da9d1c",
+    "round-02-apm-0048-ar": "066561af2dc2579e08b6e0cebf963619f6e118201279a614f0a06a93da9a5776",
+    "round-02-apm-0096-ar": "c1438f3570e9c3c0ce49798567733faa80b283c032ce487b0c5c9ee8e04d714e",
+    "round-02-apm-0096-native": "32252c3f2eb271b7734ed9f85b7a4a9410f8432b91685797e4f281c3a93e1f36",
+    "round-03-apm-0048-ar": "dd5fa117100d23a33ff9ab20e93e1bd260d311c07e8a53f5fd4799dd84a277ac",
+    "round-03-apm-0048-native": "d22b7eb70726a5fea06a6de53a07ae75128169f1694afc02007f7057dfc919b4",
+    "round-03-apm-0192-ar": "f3e30d54f02aee013ede6b2815c496bbe0a008a42875a10542569f188f8e254c",
+    "round-03-apm-0192-native": "0cf30596a78d8abe70cafd30d0730496ef383a792c399d9e9f4589834986c297",
+    "round-03-apm-0012-native": "c2cd8f638ad0ccd8dd102a59563df41dcf7906331b76ccc3c8973fee39c97d98",
+    "round-03-apm-0012-ar": "14544c9053c2b5e53a8bbc0b916155f5625b342421f9cdcae50a97b947a35c2b",
+    "round-03-apm-0384-native": "2724e00507bbd77d7de368bed45dc09540a7d22de79f790bd7d3085a86459813",
+    "round-03-apm-0384-ar": "bb3fcbe64d81193882b63f984369194f8b7afb1f2f71f7330b1ddf4825c0d6d5",
+    "round-03-apm-0096-native": "2701b11b8fc89b75fb662efa278e459bf7733aa144ef349c54c5348ab044460e",
+    "round-03-apm-0096-ar": "f2dc2cf0ec21955afc5758774cc4ea25aea0a6e8bef51306ec701ddac618503f"
+  }
+}

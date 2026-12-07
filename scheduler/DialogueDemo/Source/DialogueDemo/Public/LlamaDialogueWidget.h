@@ -22,6 +22,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="LEGO") float GetAverageFPS();
     UFUNCTION(BlueprintCallable, Category="LEGO") float GetInferenceTime();
     UFUNCTION(BlueprintCallable, Category="LEGO") float GetTotalInferenceTime();
+    bool IsInferenceRunning() const;
 protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct() override;
@@ -30,4 +31,5 @@ private:
     UPROPERTY() UTextBlock* OutputText = nullptr;
     int32 OperationPolicy = 2;
     bool bPolicyOverridden = false, bAPMOverridden = false, bOwnsExperiment = false;
+    bool bDream = false;
 };

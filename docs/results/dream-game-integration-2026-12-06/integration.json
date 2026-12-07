@@ -1,0 +1,228 @@
+{
+  "success": true,
+  "implementation_revision": "3276f2d",
+  "case_id": "oot-saria-0876-angry",
+  "one_fixed_example": true,
+  "worker_sha256": "6661886e968ae0d6eef39277e2cdd0e0f6904bc5eb69a921978b11def31565b8",
+  "game_sha256": "6121f69f763b8ae3953fbf8ce4feda434ddce9217f290fa451b73449efb9b6e8",
+  "primary_manifest_sha256": "5a31ea0dadcc3bb5446c276298d616d928272092b0627fa987d8be6d85bc8764",
+  "model_revision": "05334cb9faaf763692dcf9d8737c642be2b2a6ae",
+  "model_quantization": "Q4_K_M",
+  "device": "RTX 5070 Ti",
+  "driver": "610.88",
+  "mode": "idle-state-whole-forward-v1",
+  "runtime_dll_sha256": {
+    "llama-common.dll": "72a2feb2d889378bdc7bacb24ecfffdc3c72c197c3a6697f060b25b06565daf1",
+    "ggml-cpu.dll": "5f54336e769dd661e5a37361e0d7a7ee5e06c346311aff309e6887e94e90207e",
+    "cublasLt64_12.dll": "b199d1ff892a81b7fd3d57ba1781549609b41500b36008fef326038393ad46c7",
+    "ggml-cuda.dll": "b84be9f2173018952df127057d778f50291c932fc9353e0878a805950d04e0e5",
+    "cudart64_12.dll": "c2c9a9c22a9bcba90e261825968836787b331038047a26770cffb7a583c28344",
+    "llama-quantize-impl.dll": "74de0060439ee73ea3ad72708007ad0c70be07274fceb0ee1e3fd9287bcdcf5c",
+    "llama-server-impl.dll": "fffa9afdae4ceb7e17f34a50496556f7615403dc7311f7d77ad9e5a7550a08d4",
+    "ggml.dll": "c4774b13825aef097b05bff05c71ba4837b99d9ee35e2d107680e8387734062d",
+    "llama.dll": "f4a4539cc84c0cd7877b270df3c1667a6e412748b609c2010523272e732e2189",
+    "ggml-base.dll": "a83b7a12e450b23d74b64328e69a7d4583a41f9b4367d6be6febd0d566f14be7",
+    "mtmd.dll": "bd91af924402b2f1d20ff9427b8c7addf8c12df9dfb8003080b1584b5c2c9c88",
+    "cublas64_12.dll": "9513540e4ec4c51ee9e7304138c2cc255c29a8c181f9e80c38efa25738becd99"
+  },
+  "protocol_sha256": "4892ef62ccc230c25264197cbd4fcd9d8cda3eed66079a0c8c76a02b5a786a7c",
+  "native_unit_checks": {
+    "lego-compact-guard-test": {
+      "success": true,
+      "cpu_selection_guard_fixtures": 1005,
+      "step_budget_fixtures": 13,
+      "work_policy_fixtures": 6
+    },
+    "lego-compact-prediction-test": {
+      "success": true,
+      "actual_cuda_rows_checked": 12,
+      "invalid_inputs_rejected": 16,
+      "maximum_confidence_abs_error": 1.11022e-16
+    },
+    "lego-dream-edit-protocol-test": {
+      "success": true,
+      "editing_protocol_fixtures": 16
+    },
+    "lego-dream-edit-sampling-test": {
+      "success": true,
+      "gpu_sampling_fixtures": 76,
+      "maximum_probability_or_entropy_error": 1.11022e-16
+    }
+  },
+  "trials": [
+    {
+      "run": "game-04",
+      "policy": 0,
+      "game_pid": 32936,
+      "scheduled_passes": 24,
+      "actual_forwards": 22,
+      "positions": 96,
+      "admitted_forwards": 22,
+      "reference_canvas_match": true,
+      "flags_busy_at_admit": 0,
+      "in_frame_at_admit": 0,
+      "minimum_observed_frames": 521,
+      "minimum_observed_gpu_submissions": 3903,
+      "game_admission_wait_ms": 42.867200000000004,
+      "generation_wall_ms": 2023.3814,
+      "controller_wall_ms": 2044.0584011375904,
+      "output_sha256": "091928089ca86ea2b989819c2fb194149b76486c9521e9c32df719b5c6716a3d",
+      "canvas_sha256": "265441396b52c4e0da333e5575d647ac8bff08d1687fe054370df6df143cd5a9",
+      "files": {
+        "game-response.json": "bb556622c97607e78ad6145c3494f7380053c37375d825465817360420e8c4e1",
+        "game.log": "7622f8793595e15c7df5cab16bd172e8cfefe672f6bbed9856d4acd9f5541ab2",
+        "server/server-launch.json": "0e997165f9621917daaccd58881b5a033a6aa11df6cc95a48d7fad9ad7f39519",
+        "server/status.json": "924af48abdffd885d09044d9010b984a69774367a51b08be8989c94760c44115",
+        "server/health.json": "6b59a9e3fdf604989956aebf2645766f21689d46f1a8864bfc15da965fd45bb1",
+        "server/native-config.json": "254cd70426d318e83c89f7e11f09dd752a91cd1badacbc8a1b6a960fc34feab2"
+      }
+    },
+    {
+      "run": "game-05",
+      "policy": 1,
+      "game_pid": 17684,
+      "scheduled_passes": 24,
+      "actual_forwards": 22,
+      "positions": 96,
+      "admitted_forwards": 22,
+      "reference_canvas_match": true,
+      "flags_busy_at_admit": 0,
+      "in_frame_at_admit": 0,
+      "minimum_observed_frames": 521,
+      "minimum_observed_gpu_submissions": 3867,
+      "game_admission_wait_ms": 58.4127,
+      "generation_wall_ms": 2065.4806,
+      "controller_wall_ms": 2093.5649015009403,
+      "output_sha256": "091928089ca86ea2b989819c2fb194149b76486c9521e9c32df719b5c6716a3d",
+      "canvas_sha256": "265441396b52c4e0da333e5575d647ac8bff08d1687fe054370df6df143cd5a9",
+      "files": {
+        "game-response.json": "c133ad2868caebf6e98cbd0cba2416d056e50785087b79165b98f6baeca02161",
+        "game.log": "bb39c9f5ac87d84d5d15f1834197f658d1d9422a5585d27eef1624cb8e2e2538",
+        "server/server-launch.json": "b81d2451eadb4749ddc74571f91a20fb3d5ddbe557e73217dbca94b6b8624278",
+        "server/status.json": "a4c1432c9b8906b6811590074ff527406a25503342dfa2986d2d344f50998005",
+        "server/health.json": "da15f486bdfe7a194b9b2e6de1a187cc442d49ae324fc9f5b2dc8494f7aa8183",
+        "server/native-config.json": "696ccfac8eb3b4ee754b8ca4bda3463e8ba66dfa55d2e4b19d697d290737ce26"
+      }
+    },
+    {
+      "run": "game-06",
+      "policy": 2,
+      "game_pid": 14756,
+      "scheduled_passes": 24,
+      "actual_forwards": 22,
+      "positions": 96,
+      "admitted_forwards": 22,
+      "reference_canvas_match": true,
+      "flags_busy_at_admit": 12,
+      "in_frame_at_admit": 2,
+      "minimum_observed_frames": 523,
+      "minimum_observed_gpu_submissions": 3877,
+      "game_admission_wait_ms": 0.0411,
+      "generation_wall_ms": 1999.3812,
+      "controller_wall_ms": 2043.876301497221,
+      "output_sha256": "091928089ca86ea2b989819c2fb194149b76486c9521e9c32df719b5c6716a3d",
+      "canvas_sha256": "265441396b52c4e0da333e5575d647ac8bff08d1687fe054370df6df143cd5a9",
+      "files": {
+        "game-response.json": "932adcd600f193614458d5f2f0705dbbbf4dbee730d6d327f2f6560d2e067578",
+        "game.log": "e62105b1315779104421255e676f9b1f7679fc50202d95894d6c335ef5feaef8",
+        "server/server-launch.json": "71ced2c8c93194461600f1353fdbb911e86516e70b6d08f9e96509b07ce18988",
+        "server/status.json": "c3b2ff11587ef9b1ca59db334199f9038124f9ce85bf722c4b7767758b7d2e9f",
+        "server/health.json": "9ee29a0e0c1a25150c4507942d1f0f0656bfc726165e5efeea1f02a25190421e",
+        "server/native-config.json": "e6b8f6dc5aeba14180dac8d2f219caffa66dcba61d751dd1c7eee99ac762893a"
+      }
+    },
+    {
+      "run": "game-07",
+      "policy": 0,
+      "game_pid": 20000,
+      "scheduled_passes": 24,
+      "actual_forwards": 22,
+      "positions": 96,
+      "admitted_forwards": 22,
+      "reference_canvas_match": true,
+      "flags_busy_at_admit": 0,
+      "in_frame_at_admit": 1,
+      "minimum_observed_frames": 518,
+      "minimum_observed_gpu_submissions": 3811,
+      "game_admission_wait_ms": 44.23389999999999,
+      "generation_wall_ms": 2047.6126,
+      "controller_wall_ms": 2077.4675011634827,
+      "output_sha256": "091928089ca86ea2b989819c2fb194149b76486c9521e9c32df719b5c6716a3d",
+      "canvas_sha256": "265441396b52c4e0da333e5575d647ac8bff08d1687fe054370df6df143cd5a9",
+      "files": {
+        "game-response.json": "52b1ba63dbecbf0bbb32955068ad9869830aee346fafaa1d5931009601298484",
+        "game.log": "e5967e018ef139251e68a316e84b26e58a1115b0343a8d29039a51b355fe589b",
+        "server/server-launch.json": "a800b966db3f9d556e4179329534f24737b043102a1bb0f3691a91cb3326ee9d",
+        "server/status.json": "6bfc59b856fa7e23914c618447614d7cd9a295b238c1ae8f437f8054af638946",
+        "server/health.json": "fbdba7f4a6e11a9fbd80d878e5c265423e7bd8f8015b23509f8d7a02ac1d5946",
+        "server/native-config.json": "a56abc7ad3ebbc51d8b3da8917368bc38fd165e8c32061918c9c4526005165c9"
+      }
+    }
+  ],
+  "controls": {
+    "success": true,
+    "wrong_session_rejected_http": 400,
+    "stop_http": 409,
+    "pause": {
+      "chunk_unit": "scheduled-denoising-step",
+      "completed_chunks": 0,
+      "pause_requested": true,
+      "paused": true,
+      "running": true,
+      "stop_requested": false
+    },
+    "held": {
+      "chunk_unit": "scheduled-denoising-step",
+      "completed_chunks": 0,
+      "pause_requested": true,
+      "paused": true,
+      "running": true,
+      "stop_requested": false
+    },
+    "stop_response_ms": 15.089199994690716,
+    "recovered_in_real_game": true,
+    "reference_canvas_match": true,
+    "admitted_forwards": 22,
+    "game_pid": 20000
+  },
+  "closed_game_refusals": {
+    "game-05": {
+      "success": true,
+      "http_status": 500,
+      "error": {
+        "error": "Game controller closed or heartbeat is stale"
+      },
+      "elapsed_ms": 356.1892000143416
+    },
+    "game-06": {
+      "success": true,
+      "http_status": 500,
+      "error": {
+        "error": "Game controller closed or heartbeat is stale"
+      },
+      "elapsed_ms": 302.79490002430975
+    }
+  },
+  "foreground_qualified": false,
+  "presentation_capture": false,
+  "frame_performance_claim": false,
+  "latency_benchmark": false,
+  "semantic_quality_scored": false,
+  "headroom_prediction": false,
+  "adaptive_passes": false,
+  "early_output": false,
+  "excluded_attempts": [
+    {
+      "run": "game-01",
+      "reason": "Startup temporary-world cleanup closed publisher; admission timeout"
+    },
+    {
+      "run": "game-02",
+      "reason": "Private observer import failure before model launch"
+    },
+    {
+      "run": "game-03",
+      "reason": "Observer confirmed early publisher closure; state/event attach failed"
+    }
+  ]
+}

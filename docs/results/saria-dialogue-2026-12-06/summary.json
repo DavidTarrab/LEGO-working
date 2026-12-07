@@ -1,0 +1,45 @@
+{
+  "script_messages": 2159,
+  "selected_dialogues": 25,
+  "edit_requests": 50,
+  "target_tones": [
+    "angry",
+    "sad"
+  ],
+  "source_dialogue_words": {
+    "n": 25,
+    "min": 3,
+    "mean": 13.28,
+    "sd": 9.825646713236404,
+    "max": 47
+  },
+  "source_dialogue_characters": {
+    "n": 25,
+    "min": 16,
+    "mean": 69.68,
+    "sd": 50.76393076453661,
+    "max": 250
+  },
+  "tokenizer_measured": true,
+  "inference_executed": false,
+  "semantic_quality_scored": false,
+  "paper_ready": false,
+  "prompt_tokens": {
+    "n": 50,
+    "min": 124,
+    "mean": 137.84,
+    "sd": 11.990404326725907,
+    "max": 182
+  },
+  "source_dialogue_tokens": {
+    "n": 25,
+    "min": 6,
+    "mean": 18.12,
+    "sd": 11.913997370040558,
+    "max": 62
+  },
+  "dialogues_with_original_over_active_32_positions": 2,
+  "cases_with_original_over_active_32_positions": 4,
+  "output_canvas_selected": false,
+  "note": "Original token lengths are input sizing, not measured edited output lengths."
+}

@@ -1,2 +1,7 @@
 #include "Modules/ModuleManager.h"
-IMPLEMENT_MODULE(FDefaultModuleImpl, TaskDetector);
+#include "TaskDetector.h"
+class FLegoTaskDetectorModule : public FDefaultModuleImpl
+{
+    void ShutdownModule() override { FTaskDetector::GetInstance().CloseGameAdmission(); }
+};
+IMPLEMENT_MODULE(FLegoTaskDetectorModule, TaskDetector);

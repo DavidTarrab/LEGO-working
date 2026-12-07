@@ -1,0 +1,206 @@
+{
+  "source_revision": "9465df403c5b55e2983d2b3af0bfe77d7ceef95a",
+  "source_clean": true,
+  "source_sha256": {
+    "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+    "dllm_server.py": "74916a8e8f705cc5b4fc1e1591286866422bccfddeae9b84f40bd96891a5030f",
+    "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+    "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+    "measure_http.py": "000e6b05291def1b736dd7f146ed29410413c68a36a854423fce8b4c560fde55",
+    "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+    "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+    "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+    "response_contract.py": "0a30b2848991132bebf1a06a03e04c0369300f8f3c057f7ccd52a606a3c7d556",
+    "run_validation_batch.py": "8f6e577dd555e26e3031587d597e9f77a263577256035929df82004770b1c6a7",
+    "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+    "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+    "summarize_game_capture.py": "808f56e38b7d51f051822bebbeff3c280f7b65590447d497adbbd1c1d89d93fe",
+    "summarize_profile.py": "675184ac6938fd63e503e6dee58e0a4db6629c3afca83b178ec788f668126abf",
+    "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+    "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+    "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+    "test_request_plan.py": "9ce4a3429b093c5466b7a2388215a9e7f4b085f8fa11032e4cc060ff461f6065",
+    "test_response_contract.py": "8ef8268bf94c417320071181086b2f74dc61b48102eaf106ef92634e65f6efee",
+    "test_runtime.py": "c1629cfecc6a3133d6997c713e8555ec49f9c01fcba13360bed547f8b9f3441a",
+    "test_summary.py": "59a371caa3dc1a030a2d1091c06cc93357453fc61c09298a0110032139766d18",
+    "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+  },
+  "model": {
+    "model_id": "inclusionAI/LLaDA-MoE-7B-A1B-Instruct",
+    "model_revision": "783d3467f108d28ac0a78d3e41af16ab05cabd8d",
+    "tokenizer_revision": "783d3467f108d28ac0a78d3e41af16ab05cabd8d",
+    "remote_code_revision": "783d3467f108d28ac0a78d3e41af16ab05cabd8d",
+    "device": "cuda:0",
+    "device_name": "NVIDIA GeForce RTX 5070 Ti",
+    "compute_capability": [
+      12,
+      0
+    ],
+    "quantization": "nf4-bf16",
+    "four_bit_actual": true,
+    "placements": [
+      "cuda:0"
+    ],
+    "checkpoint_loading_complete": true,
+    "quantized_linear_count": 3152,
+    "load_peak_allocated_bytes": 7241465856,
+    "reserved_before_load_cache_release_bytes": 12341739520,
+    "unused_load_cache_release_invoked": true,
+    "load_cache_reduced_reservation": true,
+    "cuda_allocator_config": "max_split_size_mb:128",
+    "temperature": 0,
+    "seed": 1,
+    "prompt_format": "pinned-instruct-chat-template",
+    "deterministic_algorithms": false,
+    "matmul_allow_tf32": false,
+    "attention": "sdpa-full-noncausal",
+    "mask_id": 156895,
+    "mask_token": "<|mask|>",
+    "loaded_allocated_bytes": 5065470464,
+    "loaded_reserved_bytes": 5100273664,
+    "cuda_runtime": "12.8",
+    "environment": {
+      "python": "3.12.10",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "torch": "2.7.1+cu128",
+      "transformers": "4.53.2",
+      "accelerate": "1.10.1",
+      "bitsandbytes": "0.48.2",
+      "numpy": "2.2.6"
+    },
+    "sampler": "llada-reference-low-confidence-single-block-greedy-v1",
+    "scheduling": "manual-cooperative-step-boundaries",
+    "backend_variant": "publisher-eager"
+  },
+  "prompt": "You control a fighter. Health 60, enemy health 40, distance 3 meters. Available actions: dodge, attack, retreat. Choose an action and explain briefly.",
+  "requested_output_tokens": 64,
+  "reference_checks": [
+    {
+      "steps": 64,
+      "requested_tokens": 64,
+      "prompts_checked": 3,
+      "all_canvas_ids_match_publisher": true
+    }
+  ],
+  "controls": {
+    "pause_resume_output_match": true,
+    "frozen_completed_chunks": 1,
+    "stop_while_paused": true,
+    "recovery_after_stop": true
+  },
+  "conditions": [
+    {
+      "steps": 64,
+      "samples": 3,
+      "request_mean_ms": 32605.8533,
+      "request_stdev_ms": 306.25438831976146,
+      "request_min_ms": 32405.3919,
+      "request_max_ms": 32958.3798,
+      "individual_request_ms": [
+        32453.7882,
+        32958.3798,
+        32405.3919
+      ],
+      "generated_tokens": [
+        62,
+        62,
+        62
+      ],
+      "peak_allocated_bytes": 5153844224,
+      "peak_reserved_bytes": 5190451200,
+      "output_examples": [
+        "I would choose to attack. With my health at 60 and the enemy at 40, and a distance of 3 meters, attacking is the most strategic action. It allows me to maintain my health while providing an opportunity to reduce the enemy's health and potentially win the battle with minimal risk."
+      ],
+      "canvas_ids": [
+        40,
+        1017,
+        5021,
+        297,
+        5644,
+        13,
+        3183,
+        811,
+        2247,
+        482,
+        220,
+        21,
+        15,
+        301,
+        268,
+        18950,
+        482,
+        220,
+        19,
+        15,
+        11,
+        301,
+        259,
+        7118,
+        300,
+        220,
+        18,
+        20822,
+        11,
+        37596,
+        341,
+        268,
+        1325,
+        14766,
+        3725,
+        13,
+        963,
+        5510,
+        696,
+        297,
+        5351,
+        811,
+        2247,
+        1816,
+        6467,
+        289,
+        5649,
+        297,
+        6658,
+        268,
+        18950,
+        698,
+        2247,
+        301,
+        13821,
+        3654,
+        268,
+        11915,
+        391,
+        14680,
+        4342,
+        13,
+        156900,
+        156892
+      ],
+      "output_ids_identical_across_repeats": true
+    }
+  ],
+  "kind": "full-response-budget-cuda-correctness-and-small-standalone-pilot",
+  "upstream_weight_hashes": [
+    {
+      "sha256": "84a7f34af2f3f14d767b0106b8fa7f0d7f9b95a0eeac74f2ab3f21bd69a03908",
+      "file": "model-00001-of-00003.safetensors",
+      "bytes": 4999258928
+    },
+    {
+      "sha256": "2ddb9174a03003263250c789942372382e2ce97f115377e28cb749c082f0b2d7",
+      "file": "model-00002-of-00003.safetensors",
+      "bytes": 4997188984
+    },
+    {
+      "sha256": "b1998424a021938681487ece097838f7131324eb4f776b8b0ce0c515526b31f4",
+      "file": "model-00003-of-00003.safetensors",
+      "bytes": 4717712520
+    }
+  ],
+  "game_controlled_scheduling_implemented": false,
+  "limitations": [
+    "Reference uses the same NF4 model instance; not BF16 quality equivalence.",
+    "Three timings on one compatibility prompt are distinct from the six-case paced response baseline."
+  ]
+}

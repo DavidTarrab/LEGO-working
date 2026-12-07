@@ -1,0 +1,8 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "LEGO reproducible capture controller",
+  "CanContainContent": false,
+  "Modules": [{"Name": "LegoBenchmark", "Type": "Runtime", "LoadingPhase": "Default"}]
+}

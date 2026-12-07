@@ -1,0 +1,13 @@
+{
+  "contract": "fighter-action-reason-v2",
+  "policy": "If health_points <= 25 choose retreat; else if enemy_distance_m <= 3 choose attack; else choose dodge.",
+  "scope": "Policy-calibration workload. Explicit point/distance variables and ordered instructions. Line whitespace is normalized; action correctness is independent of explanation format. Not a gameplay-optimality score.",
+  "cases": [
+    {"id":"healthy-near","state":{"health":60,"enemy_health":40,"distance_m":2},"expected_action":"attack"},
+    {"id":"low-health-near","state":{"health":20,"enemy_health":80,"distance_m":1},"expected_action":"retreat"},
+    {"id":"healthy-far","state":{"health":80,"enemy_health":50,"distance_m":8},"expected_action":"dodge"},
+    {"id":"health-boundary","state":{"health":25,"enemy_health":20,"distance_m":2},"expected_action":"retreat"},
+    {"id":"range-boundary","state":{"health":26,"enemy_health":50,"distance_m":3},"expected_action":"attack"},
+    {"id":"outside-range","state":{"health":70,"enemy_health":50,"distance_m":4},"expected_action":"dodge"}
+  ]
+}

@@ -9,6 +9,7 @@ public class LegoUpstreamModel : ModuleRules
         if (Target.Platform != UnrealTargetPlatform.Win64) throw new BuildException("LEGO upstream integration requires Win64.");
         PublicDependencyModuleNames.Add("Core");
         PrivateDependencyModuleNames.AddRange(new[] { "CoreUObject", "Engine", "Json", "TaskScheduler", "TaskDetector", "PerformanceDetector" });
+        PublicDependencyModuleNames.Add("HTTP");
         string Backend = Environment.GetEnvironmentVariable("LEGO_UPSTREAM_BACKEND_DIR");
         if (String.IsNullOrWhiteSpace(Backend)) throw new BuildException("Load tools/Enter-LegoEnvironment.ps1 and build tools/Build-LegoInference.ps1 first.");
         Backend = Path.GetFullPath(Backend);

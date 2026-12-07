@@ -1,0 +1,550 @@
+{
+  "schema_version": 1,
+  "kind": "native-focus-and-real-model-orchestration-validation",
+  "paper_ready": false,
+  "native_and_protocol_cases": [
+    {
+      "name": "foreground-success",
+      "success": true,
+      "evidence": "live-native-window",
+      "game_sha256": "67044ec7ebc4d9cff82ae5d7fcb0d15708adf4d41c377a0be0fd1429703d5963",
+      "source": {
+        "git_revision": "d8c6adf24036a10f651699f9b9e3fdb7107026df",
+        "dirty": false,
+        "source_sha256": {
+          "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+          "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+          "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+          "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+          "measure_http.py": "7e5e4f31ab3ddfdbad4248ca680e83c9e357a03762d219666911fcbfb4dba979",
+          "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+          "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+          "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+          "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+          "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+          "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+          "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+          "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+          "test_measurement.py": "42300818f3adc7e0ce6ffa77358c3662047863b2cef0f33dc6331dfdf97882fa",
+          "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+          "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+          "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+        }
+      },
+      "harness_sha256": "c2c74a00220157193428f4862b39e5691dde0f2b6f4fd3faa785ba1b7ac85565",
+      "focus_loss_count": 0,
+      "measurement_complete": true,
+      "elapsed_seconds": 5.0000988,
+      "readiness_state": "measuring"
+    },
+    {
+      "name": "focus-loss-detection",
+      "success": true,
+      "evidence": "live-native-window",
+      "game_sha256": "67044ec7ebc4d9cff82ae5d7fcb0d15708adf4d41c377a0be0fd1429703d5963",
+      "source": {
+        "git_revision": "d8c6adf24036a10f651699f9b9e3fdb7107026df",
+        "dirty": false,
+        "source_sha256": {
+          "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+          "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+          "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+          "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+          "measure_http.py": "7e5e4f31ab3ddfdbad4248ca680e83c9e357a03762d219666911fcbfb4dba979",
+          "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+          "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+          "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+          "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+          "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+          "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+          "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+          "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+          "test_measurement.py": "42300818f3adc7e0ce6ffa77358c3662047863b2cef0f33dc6331dfdf97882fa",
+          "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+          "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+          "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+        }
+      },
+      "harness_sha256": "c2c74a00220157193428f4862b39e5691dde0f2b6f4fd3faa785ba1b7ac85565",
+      "focus_loss_count": 1,
+      "measurement_complete": true,
+      "elapsed_seconds": 5.02776,
+      "readiness_state": "measuring"
+    },
+    {
+      "name": "background-timeout",
+      "success": true,
+      "evidence": "live-native-window",
+      "game_sha256": "67044ec7ebc4d9cff82ae5d7fcb0d15708adf4d41c377a0be0fd1429703d5963",
+      "source": {
+        "git_revision": "d8c6adf24036a10f651699f9b9e3fdb7107026df",
+        "dirty": false,
+        "source_sha256": {
+          "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+          "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+          "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+          "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+          "measure_http.py": "7e5e4f31ab3ddfdbad4248ca680e83c9e357a03762d219666911fcbfb4dba979",
+          "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+          "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+          "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+          "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+          "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+          "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+          "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+          "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+          "test_measurement.py": "42300818f3adc7e0ce6ffa77358c3662047863b2cef0f33dc6331dfdf97882fa",
+          "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+          "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+          "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+        }
+      },
+      "harness_sha256": "c2c74a00220157193428f4862b39e5691dde0f2b6f4fd3faa785ba1b7ac85565",
+      "focus_loss_count": null,
+      "measurement_complete": false,
+      "elapsed_seconds": null,
+      "readiness_state": "failed-focus-timeout"
+    },
+    {
+      "name": "schema2-package-rejection",
+      "success": true,
+      "evidence": "strict-client-rejection-of-retained-real-window",
+      "schema_version": 2,
+      "window_sha256": "e65cd1b46ffa19d0e01d2b2e9db940d15157ccbfbb47f80129380cca0fb18662"
+    },
+    {
+      "name": "legacy-package-rejection",
+      "success": true,
+      "evidence": "strict-client-rejection-of-retained-real-window",
+      "schema_version": 0,
+      "window_sha256": "41b5d270052d3a312e44347b08f1293c12f953bab4ed05898546f2b4c9fbaec9"
+    }
+  ],
+  "external_trials": [
+    {
+      "architecture": "diffusion",
+      "summary": {
+        "success": true,
+        "actions": 3,
+        "elapsed_seconds": 7.628389,
+        "achieved_apm": 23.59606989103466,
+        "offered_arrivals": 3,
+        "skipped_arrivals": 0,
+        "deadline_misses": 0,
+        "on_time_offered_fraction": 1.0,
+        "quality_evaluation": "not established by HTTP completion or action parsing",
+        "arrival_window_seconds": 7,
+        "drain_seconds": 0.6283890000000003
+      },
+      "warmup_actions": 1,
+      "backend_variant": "cpu-route-plan-v1",
+      "sampled_focus_valid": true,
+      "baseline_settings_mismatches": [],
+      "source": {
+        "git_revision": "b915af6a10613187af8bceba9a56523c4409bd94",
+        "dirty": false,
+        "source_sha256": {
+          "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+          "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+          "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+          "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+          "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+          "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+          "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+          "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+          "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+          "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+          "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+          "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+          "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+          "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+          "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+          "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+          "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+        }
+      },
+      "client_warmup_actions": 0,
+      "external_warmup_actions": 1,
+      "external_warmup_record_sha256": "ca2ec055646c626f89eb5455341d808db5e0809ae8a3ce23bc065618f479d632",
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 7,
+        "bad_lead_in_samples": 0,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1013,
+        "eligible": true,
+        "reasons": [],
+        "native_gate_satisfied": true,
+        "native_focus_loss_count": 0
+      },
+      "capture_collected": false,
+      "valid_for_frame_comparison": false,
+      "responses": [
+        {
+          "content": "Iodge. I need to avoid incoming attacks to reduce incoming damage.",
+          "timings": {
+            "prompt_n": 63,
+            "prompt_ms": 1.0525,
+            "predicted_n": 14,
+            "predicted_ms": 1733.7508,
+            "predicted_per_second": 8.0749782494693
+          },
+          "diffusion": {
+            "content": "Iodge. I need to avoid incoming attacks to reduce incoming damage.",
+            "output_ids": [
+              40,
+              17177,
+              13,
+              331,
+              1050,
+              297,
+              5447,
+              28936,
+              13884,
+              297,
+              6658,
+              28936,
+              7340,
+              13
+            ],
+            "canvas_ids": [
+              40,
+              17177,
+              13,
+              331,
+              1050,
+              297,
+              5447,
+              28936,
+              13884,
+              297,
+              6658,
+              28936,
+              7340,
+              13,
+              156900,
+              156892
+            ],
+            "prompt_tokens": 63,
+            "requested_tokens": 16,
+            "steps_requested": 4,
+            "step_wall_ms": [
+              501.3891,
+              415.4398,
+              407.8396,
+              404.6245
+            ],
+            "transfer_counts": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "generation_wall_ms": 1733.7508,
+            "tokenization_ms": 1.0525,
+            "admission_wait_ms": 0.006200000000000001,
+            "unresolved_masks": 0,
+            "stop_reason": "eos",
+            "backend_variant": "cpu-route-plan-v1",
+            "generated_tokens": 14,
+            "executed_forwards": 4,
+            "timing_source": "diffusion-host-wall-v1",
+            "action": null
+          },
+          "timing_source": "diffusion-host-wall-v1"
+        },
+        {
+          "content": "Iodge. I need to avoid incoming attacks to reduce incoming damage.",
+          "timings": {
+            "prompt_n": 63,
+            "prompt_ms": 1.0516,
+            "predicted_n": 14,
+            "predicted_ms": 1796.4864,
+            "predicted_per_second": 7.792989693659802
+          },
+          "diffusion": {
+            "content": "Iodge. I need to avoid incoming attacks to reduce incoming damage.",
+            "output_ids": [
+              40,
+              17177,
+              13,
+              331,
+              1050,
+              297,
+              5447,
+              28936,
+              13884,
+              297,
+              6658,
+              28936,
+              7340,
+              13
+            ],
+            "canvas_ids": [
+              40,
+              17177,
+              13,
+              331,
+              1050,
+              297,
+              5447,
+              28936,
+              13884,
+              297,
+              6658,
+              28936,
+              7340,
+              13,
+              156900,
+              156892
+            ],
+            "prompt_tokens": 63,
+            "requested_tokens": 16,
+            "steps_requested": 4,
+            "step_wall_ms": [
+              402.4326,
+              525.7169,
+              436.0716,
+              427.3011
+            ],
+            "transfer_counts": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "generation_wall_ms": 1796.4864,
+            "tokenization_ms": 1.0516,
+            "admission_wait_ms": 0.006000000000000001,
+            "unresolved_masks": 0,
+            "stop_reason": "eos",
+            "backend_variant": "cpu-route-plan-v1",
+            "generated_tokens": 14,
+            "executed_forwards": 4,
+            "timing_source": "diffusion-host-wall-v1",
+            "action": null
+          },
+          "timing_source": "diffusion-host-wall-v1"
+        },
+        {
+          "content": "Iodge. I need to avoid incoming attacks to reduce incoming damage.",
+          "timings": {
+            "prompt_n": 63,
+            "prompt_ms": 0.8947,
+            "predicted_n": 14,
+            "predicted_ms": 1625.4012,
+            "predicted_per_second": 8.613258068223402
+          },
+          "diffusion": {
+            "content": "Iodge. I need to avoid incoming attacks to reduce incoming damage.",
+            "output_ids": [
+              40,
+              17177,
+              13,
+              331,
+              1050,
+              297,
+              5447,
+              28936,
+              13884,
+              297,
+              6658,
+              28936,
+              7340,
+              13
+            ],
+            "canvas_ids": [
+              40,
+              17177,
+              13,
+              331,
+              1050,
+              297,
+              5447,
+              28936,
+              13884,
+              297,
+              6658,
+              28936,
+              7340,
+              13,
+              156900,
+              156892
+            ],
+            "prompt_tokens": 63,
+            "requested_tokens": 16,
+            "steps_requested": 4,
+            "step_wall_ms": [
+              402.2585,
+              416.0307,
+              399.8878,
+              402.7925
+            ],
+            "transfer_counts": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "generation_wall_ms": 1625.4012,
+            "tokenization_ms": 0.8947,
+            "admission_wait_ms": 0.0052,
+            "unresolved_masks": 0,
+            "stop_reason": "eos",
+            "backend_variant": "cpu-route-plan-v1",
+            "generated_tokens": 14,
+            "executed_forwards": 4,
+            "timing_source": "diffusion-host-wall-v1",
+            "action": null
+          },
+          "timing_source": "diffusion-host-wall-v1"
+        }
+      ]
+    },
+    {
+      "architecture": "autoregressive",
+      "summary": {
+        "success": true,
+        "actions": 3,
+        "elapsed_seconds": 7.0,
+        "achieved_apm": 25.714285714285715,
+        "offered_arrivals": 3,
+        "skipped_arrivals": 0,
+        "deadline_misses": 0,
+        "on_time_offered_fraction": 1.0,
+        "quality_evaluation": "not established by HTTP completion or action parsing",
+        "arrival_window_seconds": 7,
+        "drain_seconds": 0
+      },
+      "warmup_actions": 1,
+      "backend_variant": null,
+      "sampled_focus_valid": true,
+      "baseline_settings_mismatches": [],
+      "source": {
+        "git_revision": "b915af6a10613187af8bceba9a56523c4409bd94",
+        "dirty": false,
+        "source_sha256": {
+          "compare_backends.py": "d71bef12bdd65c93d6da198fe6f8dfe2e8fa7bcf5d0122462592adc1152a7ae6",
+          "dllm_server.py": "ff8592ca4aa3070a75e02e539fe4170755766764642685ede830531ed5881754",
+          "environment_check.py": "f02f24bceeba2c2963999ed9d82489e0cded4e7a3173ff1c9093db45ffdb57e9",
+          "fetch_model.py": "46361a9397755f69ce60f997a5fb887d378b6311a651d3238b12fd8e17af222e",
+          "measure_http.py": "c0770724a7dda37c2e48bb233da539ad49514f4306998bebbd27701b284d5950",
+          "moe_routing.py": "d174dd5877c12f95b149615b502832679c2961c724f999ba657676ddcde5135c",
+          "profile_backend.py": "8a9f916204a75759d4eb80f450981ea8bb45f13bb5d01339850930f972b14e74",
+          "profile_dllm.py": "8c722db3432964a7a184c715e5b4821c821552d4543b4c29f6271551e85be277",
+          "run_validation_batch.py": "b34310574202a2ddcc39fb38d7236e4c6f7bc42a9bf86d2df0aa6e5e41d1ab8d",
+          "runtime.py": "0f3625e47f36395a4258b39605182bf3a7e6311017b0ac96ee3f92553d7581eb",
+          "summarize_backend_comparison.py": "75e7308876d8ce50430dd2279c32a22fd8de79713cceb24ff52b377d67e7fb25",
+          "summarize_profile.py": "a9935b4db9f3dc26a87ca8c79c5f71ca263996970fe30b390cd050e86fbfd507",
+          "test_backend_summary.py": "8f36f456a32d6c876a0dd0e559591ecd4809b070fa75fa0d497be6cfc9399e78",
+          "test_measurement.py": "84e03b2ea7d4954a15225b8143872b6f7bf0416b5a035b2ecd8168527d26ed00",
+          "test_moe_routing.py": "9859eb3c545fc01feb612bf58c3df6e923042c7d6837b614843edb42286081ff",
+          "test_runtime.py": "b2ca3c33884332a520b11696a8bcede59e9284a25be666bf8e1da10bd0a32879",
+          "validate_cuda.py": "38c0af43113d7bc83e728e68d1544527fd0e3d9d40c89d2f9be7f2cc4d39818a"
+        }
+      },
+      "client_warmup_actions": 0,
+      "external_warmup_actions": 1,
+      "external_warmup_record_sha256": "a2eb03fc667bbe6495caa44153e5ff9b835c5c2f94a53411ef58f7ba9f94a0e7",
+      "focus": {
+        "lead_in_samples": 2,
+        "measurement_samples": 7,
+        "bad_lead_in_samples": 0,
+        "bad_measurement_samples": 0,
+        "coverage_complete": true,
+        "max_observed_gap_ms": 1014,
+        "eligible": true,
+        "reasons": [],
+        "native_gate_satisfied": true,
+        "native_focus_loss_count": 0
+      },
+      "capture_collected": false,
+      "valid_for_frame_comparison": false,
+      "responses": [
+        {
+          "content": " \n\n---\n\n## Step 1: Assess the situation\nThe fighter has 60",
+          "tokens": [],
+          "tokens_evaluated": 36,
+          "tokens_predicted": 16,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 36,
+            "prompt_ms": 157.347,
+            "prompt_per_token_ms": 4.37075,
+            "prompt_per_second": 228.79368529428586,
+            "predicted_n": 16,
+            "predicted_ms": 113.488,
+            "predicted_per_token_ms": 7.5658666666666665,
+            "predicted_per_second": 132.17256450021148
+          },
+          "stop_type": "limit"
+        },
+        {
+          "content": " \n\n---\n\n## Step 1: Assess the situation\nThe fighter has 60",
+          "tokens": [],
+          "tokens_evaluated": 36,
+          "tokens_predicted": 16,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 36,
+            "prompt_ms": 20.872,
+            "prompt_per_token_ms": 0.5797777777777777,
+            "prompt_per_second": 1724.7987734764276,
+            "predicted_n": 16,
+            "predicted_ms": 137.587,
+            "predicted_per_token_ms": 9.172466666666667,
+            "predicted_per_second": 109.02192794377378
+          },
+          "stop_type": "limit"
+        },
+        {
+          "content": " \n\n---\n\n## Step 1: Assess the situation\nThe fighter has 60",
+          "tokens": [],
+          "tokens_evaluated": 36,
+          "tokens_predicted": 16,
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 36,
+            "prompt_ms": 20.302,
+            "prompt_per_token_ms": 0.5639444444444445,
+            "prompt_per_second": 1773.2243128755788,
+            "predicted_n": 16,
+            "predicted_ms": 142.674,
+            "predicted_per_token_ms": 9.5116,
+            "predicted_per_second": 105.13478279153875
+          },
+          "stop_type": "limit"
+        }
+      ]
+    }
+  ],
+  "failed_checks_retained": [
+    {
+      "run": "focus-package-validation-01",
+      "reason": "Real schema-2 minimized-window admission defect"
+    },
+    {
+      "run": "focus-package-validation-02",
+      "reason": "Harness demanded a different foreground handle despite minimization"
+    },
+    {
+      "run": "focus-package-validation-03",
+      "reason": "Positive case timed out under foreground activation restrictions"
+    },
+    {
+      "run": "focus-package-validation-04",
+      "reason": "Three native cases passed; compatibility stage hit transient file sharing conflict"
+    },
+    {
+      "run": "external-smoke-launch-status",
+      "reason": "First launcher correctly refused incomplete native bundle before starting models"
+    }
+  ],
+  "limits": [
+    "Three live native cases and two retained real-window compatibility replays",
+    "External runs use SkipPresentMon: no FPS or frame comparison",
+    "Three responses per model; no latency-tail or semantic quality claim",
+    "Unrestricted execution; no renderer-controlled diffusion admission"
+  ]
+}

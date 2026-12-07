@@ -1,5 +1,50 @@
 # LEGO: Windows scheduling experiments
 
+The current workload direction is **deadline-sensitive NPC dialogue editing**,
+with Dream compared against its own unrestricted execution. The initial
+[Saria workload](docs/SARIA_DIALOGUE_WORKLOAD_2026-12-06.md) prepares25 original
+N64-attributed dialogue entries and50 angry/sad edit requests. Source text stays
+private; public metadata records provenance and input sizing. The opt-in
+[GPU editor](docs/DREAM_EDITOR_RESULTS_2026-12-06.md) now supports length buckets,
+fixed tokens, publisher-style stochastic sampling and qualified pause/resume.
+Longer rewrites work in development examples, with remaining grammar/fact issues.
+An initial [game-aware integration](docs/DREAM_GAME_INTEGRATION_2026-12-06.md)
+now routes survival-game dialogue requests to Dream and admits whole forwards
+using actual rendering state. Headroom prediction, adaptive passes and deadline
+finalization remain future work. No frame-performance improvement is established. Semantic
+evaluation is deferred during this initial performance work; APM/AR experiments
+below remain historical controls.
+
+The primary model pair is now **dense Dream 7B Instruct / Qwen2.5-7B-Instruct**,
+selected to remove MoE routing from the main game-scheduling experiment.
+[Migration, exact settings and qualification](docs/DREAM_QWEN_MIGRATION.md).
+The new pair activates only after its own correctness checks; historical
+Llama/LLaDA-MoE results and game plans do not qualify it.
+
+[The 5 December compute study](docs/DREAM_COMPUTE_REDUCTION_RESULTS_2026-12-05.md)
+keeps 32 fixed positions and 32 scheduled default passes, while omitting one
+unused model call. Actual default forwards fall from 32 to 31; mean standalone
+generation falls 1,916 to 1,855 ms (3.18%) across six balanced rounds. All 168 known
+responses match exactly. Pass count remains a scheduling knob. This adds no new
+game-frame or achieved-APM result; selective vocabulary projection remains a
+separate compute candidate.
+
+[The 4 December fixed-canvas study](docs/DREAM_STATIC_CANVAS_RESULTS_2026-12-04.md)
+activates Dream with 32 static positions, compact GPU predictions, and 32 passes
+as the reference default. Qualified 4/8/16/32-pass schedules can be selected
+between requests. At unchanged pass count, generation takes 19.7% less time,
+worker CPU work falls 89.9%, and accounted output transfers fall 99.0%.
+Actual throughput at 48 offered APM remains 24 completed / 21 useful on-time APM.
+All 96 fresh replies finish; Dream scores 87/96 correct and Qwen 85/96, below
+the separate 95% target. No new game or renderer-admission result is claimed.
+
+[Earlier Dream 64/32 CPU execution measurements](docs/DREAM_EXECUTION_MEASUREMENTS_2026-12-02.md)
+report 216 timed requests, GPU kernel/range traces, checkpoint costs, input-length
+scaling and 210 pause trials. Layer checkpoints add about 2.6% generation time
+in this study, but a roughly 5 ms projection unit and control-path tails remain.
+These characterize that earlier service; Dream renderer admission and matched
+game/AR comparisons are still subsequent milestones.
+
 This repository contains the research artifact for **LEGO: Supporting
 LLM-Enhanced Games with One Gaming GPU** (HPCA 2026), plus a working Windows
 experiment harness using Unreal Engine 4.27.2 and upstream llama.cpp.
@@ -9,6 +54,17 @@ experiment harness using Unreal Engine 4.27.2 and upstream llama.cpp.
 [Diffusion LLM project status and implementation plan](docs/DLLM_PROJECT_STATUS_2026-11-23.md)
 reviews the merged diffusion harness, current issues, and the remaining work for
 a controlled game co-scheduling comparison with autoregressive inference.
+
+Implementation progress and reproducible commands are recorded in
+[the implementation log](docs/IMPLEMENTATION_LOG.md),
+[the checked diffusion runtime guide](dllm/README.md), and
+[the paper experiment protocol](docs/EXPERIMENT_PROTOCOL.md).
+
+[The historical Llama/LLaDA-MoE controlled baseline results](docs/CONTROLLED_BASELINE_RESULTS_2026-12-02.md)
+report the selected 35-position diffusion budget and thirty standalone trials.
+All 4,489 completions were fully formed; both systems failed the frozen 95%
+held-out correctness target. These results do not establish equal quality or
+renderer-controlled diffusion scheduling.
 
 The supported experiment runs a real Unreal scene and a full LLM on one GPU,
 comparing unrestricted inference with inter-frame and intra-frame admission.
@@ -56,6 +112,12 @@ the paper's results. A portable numeric record is in
 Raw runs, licensed engine files, models and machine-specific logs are excluded.
 
 ## Requirements
+
+The historical table above predates the corrected completion-fence ownership and
+does not monitor window focus. Rebuild and collect fresh matched baselines before
+using those numbers for a performance conclusion. Current CUDA diffusion
+correctness, pilot measurements, and remaining issues are described in
+[the implementation results](docs/DLLM_IMPLEMENTATION_RESULTS_2026-11-23.md).
 
 - Windows, a CUDA-capable NVIDIA GPU and compatible driver. The validated GPU
   has 16 GB VRAM; other hardware needs its own validation.
