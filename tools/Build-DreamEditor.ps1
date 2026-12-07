@@ -12,6 +12,7 @@ if(Get-Process -Name SurvivalGame,lego-diffusion-worker,lego-dream-measurements,
 $build=[IO.Path]::GetFullPath($BuildDirectory)
 if(Test-Path -LiteralPath $build){throw 'Preserve earlier editor build; choose a new directory'}
 $null=New-Item -ItemType Directory $build
+Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $build 'build-script.ps1')
 $generated=Join-Path $build 'source';$bin=Join-Path $build 'bin';$reference=Join-Path $build 'reference-source'
 $null=New-Item -ItemType Directory $bin;$null=New-Item -ItemType Directory $reference
 $status=Join-Path $build 'status.json'
@@ -50,7 +51,7 @@ try{
  $original|Add-Member -NotePropertyName optimization -NotePropertyValue @{independent_dream_pass_budget=$true;forward_policies=@('preserve','skip-no-transfer')} -Force
  $original|Add-Member -NotePropertyName editor -NotePropertyValue @{source_inputs=$inputs;builder_sha256=(Get-FileHash $PSCommandPath).Hash.ToLowerInvariant();generated_source=(Get-Content (Join-Path $generated 'source-manifest.json') -Raw|ConvertFrom-Json);primary_dll_sha256=$dlls;constrained_editing=$true;gpu_nucleus_sampling=$true;publisher_masked_padding=$true;deadline_finalization=$false;qualified=$false} -Force
  $protocol=Join-Path $PSScriptRoot '../scheduler/UnrealEngine/Engine/Source/Runtime/SchedulingSystem/TaskDetector/Public/LegoGameAdmissionState.h'
- $original.editor|Add-Member -NotePropertyName game_admission_protocol_sha256 -NotePropertyValue (Get-FileHash $protocol).Hash.ToLowerInvariant()
+ $original.editor['game_admission_protocol_sha256']=(Get-FileHash $protocol).Hash.ToLowerInvariant()
  $original|ConvertTo-Json -Depth 12|Set-Content (Join-Path $bin 'build-info.json') -Encoding UTF8
  @{success=$null;phase='unit-tests'}|ConvertTo-Json|Set-Content $status
  foreach($test in @('lego-dream-edit-protocol-test','lego-compact-guard-test','lego-compact-prediction-test','lego-dream-edit-sampling-test')){

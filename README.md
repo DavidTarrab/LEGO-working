@@ -8,7 +8,10 @@ private; public metadata records provenance and input sizing. The opt-in
 [GPU editor](docs/DREAM_EDITOR_RESULTS_2026-12-06.md) now supports length buckets,
 fixed tokens, publisher-style stochastic sampling and qualified pause/resume.
 Longer rewrites work in development examples, with remaining grammar/fact issues.
-Deadline finalization and game-controlled admission remain future work. Semantic
+An initial [game-aware integration](docs/DREAM_GAME_INTEGRATION_2026-12-06.md)
+now routes survival-game dialogue requests to Dream and admits whole forwards
+using actual rendering state. Headroom prediction, adaptive passes and deadline
+finalization remain future work. No frame-performance improvement is established. Semantic
 evaluation is deferred during this initial performance work; APM/AR experiments
 below remain historical controls.
 

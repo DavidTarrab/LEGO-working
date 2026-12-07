@@ -184,13 +184,16 @@ def verify_editor_build(binary, manifest, *, source_revision=None):
             candidates.append(blob.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
         return any(hashlib.sha256(data).hexdigest() == expected for data in candidates)
     if not source_matches('tools/Build-DreamEditor.ps1', feature['builder_sha256']):
-        raise ValueError('Editor builder changed after compilation')
+        archived_builder=binary.parent.parent/'build-script.ps1'
+        if source_revision is not None or not archived_builder.exists() or sha(archived_builder)!=feature['builder_sha256']:
+            raise ValueError('Editor builder changed after compilation without its matching archive')
     for name, digest in feature['source_inputs'].items():
         if not source_matches('tools/' + name, digest):
             raise ValueError('Editor source changed after build: ' + name)
-    if feature.get('game_admission_protocol_sha256') and not source_matches(
+    protocol_sha = feature.get('game_admission_protocol_sha256') or feature['generated_source']['files'].get('LegoGameAdmissionState.h')
+    if protocol_sha and not source_matches(
             'scheduler/UnrealEngine/Engine/Source/Runtime/SchedulingSystem/TaskDetector/Public/LegoGameAdmissionState.h',
-            feature['game_admission_protocol_sha256']):
+            protocol_sha):
         raise ValueError('Game admission protocol changed after build')
     for name, digest in feature['generated_source']['files'].items():
         if sha(binary.parent.parent / 'source' / name) != digest:

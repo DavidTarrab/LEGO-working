@@ -10,7 +10,7 @@ game rendering and timely useful inference. The current workload is deadline-bas
 NPC dialogue editing; AR is secondary and semantic evaluation is deferred during
 the initial performance work, as directed by the user.
 The latest session checkpoint and exact resume order are in
-`docs/HANDOFF_2026-12-06_EDITOR.md`; read it before launching new experiments.
+`docs/HANDOFF_2026-12-06_GAME.md`; read it before launching new experiments.
 Routine editor development should use the GPU-only publisher-style dialogue
 helper. The user explicitly prefers avoiding expensive CPU model-confidence
 references; use those only when a numerical change requires them. Small independent

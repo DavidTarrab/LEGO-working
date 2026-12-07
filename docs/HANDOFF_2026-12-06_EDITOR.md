@@ -1,5 +1,9 @@
 # Resume checkpoint: corrected GPU Dream dialogue editor
 
+Superseded checkpoint: actual naive game integration now works. Read
+[the current game handoff](HANDOFF_2026-12-06_GAME.md) before new experiments.
+The disconnected-game statements below describe the earlier state.
+
 Latest scheduling investigation: read
 [game headroom prediction review](LEGO_GAME_GPU_PREDICTION_2026-12-06.md).
 Original LEGO forecasts aggregate post-frame headroom for adaptive layer skipping;

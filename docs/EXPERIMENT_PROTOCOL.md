@@ -17,8 +17,13 @@ top_p0.95 and a fully masked growth tail; greedy fixed-EOS v1 results are
 historical controls. Pass count stays selectable. Log actual forwards separately
 from scheduled passes, including seeded zero-transfer steps. Empty outputs must
 be rejected as usable even if all masks are filled. Deadline finalization and
-renderer-controlled admission remain unimplemented; manual controls do not
-establish them. GPU-only routine development follows the user's preference;
+fine-grained renderer grants remain unimplemented. An initial
+[game-aware prototype](DREAM_GAME_INTEGRATION_2026-12-06.md) now admits Dream
+whole forwards using actual frame/RHI/fence state and game policy. Four functional
+game checks match one standalone example exactly, with no foreground/capture
+qualification, frame-performance result or deadline guarantee. Its idle-state
+gate has no duration-fit/headroom prediction. Manual controls alone still do not
+establish game admission. GPU-only routine development follows the user's preference;
 synthetic independent scalar references validate new sampler arithmetic.
 
 The action/AR protocols below remain applicable to their archived experiments

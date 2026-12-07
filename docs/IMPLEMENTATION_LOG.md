@@ -1,5 +1,35 @@
 # Diffusion implementation record
 
+### 6 December: actual Dream dialogue controller and naive game-aware admission
+
+Connected the persistent native Dream editor to the survival-game controller
+through async loopback editing requests. Existing frame/RHI/GPU-fence observations
+are published to a per-game mapping/event; scheduler policy controls a whole-
+forward worker gate. Actual zero-transfer steps require no admission. No new
+forecast, duration-fit rule, adaptive pass selection or early edited output.
+
+Four live-game checks complete one fixed 24-pass/96-position example, with 22
+actual forwards each, all exactly matching standalone canvases/IDs/text. Idle 0
+and inter-frame 1 observe clear game GPU/RHI state; unrestricted 2 admits 12/22
+while busy. No intra-frame benefit, frame-time result or deadline success follows.
+Wrong-session 400, pause/hold/stop 409 during admission wait, same-worker real-game
+recovery and post-game refusal pass. Full source/model/DLL settings remain intact.
+
+Fixed a real integration bug: startup-world cleanup closed the publisher before
+the landscape loaded. Publisher ownership now follows the engine module.
+Compile/API failures and failed game01/02/03 remain preserved. Native build01
+passes existing fixtures; Unreal editor/game builds and staging succeed. Duplicate
+debug-symbol copying exhausted disk, so staging omitted debug files/archive copy;
+original symbols/models/raw data/old packages remain intact. Tight storage and
+mutable staged-game artifact are documented. Builder archive/protocol provenance
+is checked without rewriting the measured manifests.
+
+See [guide/results](DREAM_GAME_INTEGRATION_2026-12-06.md) and
+[current handoff](HANDOFF_2026-12-06_GAME.md). Existing 102 Python, 29 JavaScript,
+two trace tests, 25 PowerShell parses and native fixtures pass. No new test
+framework was added. Public evidence is metadata-only; all dialogue/raw logs stay
+private. This is a naive functional scheduling milestone, not a paper benchmark.
+
 ### 6 December: source review of game headroom prediction and admission
 
 Traced original public LEGO7f99039 and maintained Windows3ae733b. The original
