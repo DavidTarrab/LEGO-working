@@ -188,6 +188,10 @@ def verify_editor_build(binary, manifest, *, source_revision=None):
     for name, digest in feature['source_inputs'].items():
         if not source_matches('tools/' + name, digest):
             raise ValueError('Editor source changed after build: ' + name)
+    if feature.get('game_admission_protocol_sha256') and not source_matches(
+            'scheduler/UnrealEngine/Engine/Source/Runtime/SchedulingSystem/TaskDetector/Public/LegoGameAdmissionState.h',
+            feature['game_admission_protocol_sha256']):
+        raise ValueError('Game admission protocol changed after build')
     for name, digest in feature['generated_source']['files'].items():
         if sha(binary.parent.parent / 'source' / name) != digest:
             raise ValueError('Generated editor source changed: ' + name)
@@ -203,7 +207,7 @@ def verify_editor_build(binary, manifest, *, source_revision=None):
 
 @contextmanager
 def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=False, port=8089,
-                  terminal_eos=None):
+                  terminal_eos=None, game_admission_mapping=None):
     with socket.socket() as check:
         if check.connect_ex(('127.0.0.1', port)) == 0:
             raise RuntimeError('Port occupied; refusing unrelated server')
@@ -220,6 +224,8 @@ def editor_server(binary, manifest, directory, *, backend='cuda-f64', verify=Fal
                   editor_terminal_eos=terminal_eos,
                   editor_origin_transfer_probabilities=origin_probabilities(),
                   editor_transfer_schedules=transfer_tables())
+    if game_admission_mapping:
+        config.update(game_admission_mapping=game_admission_mapping, game_admission_timeout_ms=10000)
     atomic_json(directory / 'native-config.json', config)
     launch = read(directory / 'server-launch.json')
     launch.update(configuration=config, editor_implementation=build['editor'])

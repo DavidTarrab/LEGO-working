@@ -1,6 +1,7 @@
 #include "LegoExperimentGameMode.h"
 #include "LlamaDialogueWidget.h"
 #include "LegoUpstreamModel.h"
+#include "TaskDetector.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 #include "HAL/FileManager.h"
@@ -77,7 +78,7 @@ void ALegoExperimentGameMode::StartExperiment()
 {
     Widget = CreateWidget<ULlamaDialogueWidget>(GetWorld(), ULlamaDialogueWidget::StaticClass());
     if (Widget) { Widget->AddToViewport(); Widget->GetNextPrompt(); Widget->LlamaInference(); }
-    bExperimentStarted = FLegoUpstreamModel::GetInstance().IsRunning();
+    bExperimentStarted = Widget && Widget->IsInferenceRunning();
     if (!bExperimentStarted && bQuitAfterRun) FPlatformMisc::RequestExit(false);
 }
 void ALegoExperimentGameMode::Tick(float DeltaSeconds)
@@ -89,7 +90,7 @@ void ALegoExperimentGameMode::Tick(float DeltaSeconds)
         if (!Foreground && bLastForeground) FocusLossQPCs.Add(FPlatformTime::Cycles64());
         bLastForeground = Foreground;
     }
-    if (bExperimentStarted && bQuitAfterRun && !FLegoUpstreamModel::GetInstance().IsRunning())
+    if (bExperimentStarted && bQuitAfterRun && Widget && !Widget->IsInferenceRunning())
     {
         bExperimentStarted = false;
         FPlatformMisc::RequestExit(false);
@@ -168,5 +169,6 @@ void ALegoExperimentGameMode::EndPlay(const EEndPlayReason::Type Reason)
     GetWorldTimerManager().ClearTimer(StartTimer);
     GetWorldTimerManager().ClearTimer(EndTimer);
     if (Widget) { Widget->StopInference(); Widget->RemoveFromParent(); Widget = nullptr; }
+    FTaskDetector::GetInstance().CloseGameAdmission();
     Super::EndPlay(Reason);
 }

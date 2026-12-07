@@ -48,6 +48,7 @@ void FTaskScheduler::SetOpPolicy(const int Policy)
 {
     if (Policy < 0 || Policy > 2) { CancelExperiment(); return; }
     OpPolicy = Policy;
+    FTaskDetector::GetInstance().SetGameAdmissionPolicy(Policy);
 }
 // Keep full depth until supported adaptors and calibration are recovered.
 void FTaskScheduler::UpdateSkipDepth1() { SkipDepth = 0; }

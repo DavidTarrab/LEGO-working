@@ -1,5 +1,8 @@
 #include "LlamaDialogueWidget.h"
 #include "LegoUpstreamModel.h"
+#include "LegoDreamController.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "TaskScheduler.h"
 #include "PerformanceDetector.h"
 #include "Blueprint/WidgetTree.h"
@@ -25,6 +28,23 @@ bool ULlamaDialogueWidget::GetNextPrompt()
 }
 void ULlamaDialogueWidget::LlamaInference()
 {
+    FString DreamFile;
+    if (FParse::Value(FCommandLine::Get(), TEXT("LegoDreamRequest="), DreamFile))
+    {
+        bDream = true;
+        const TWeakObjectPtr<ULlamaDialogueWidget> WeakThis(this);
+        bOwnsExperiment = FLegoDreamController::GetInstance().Start(DreamFile, [WeakThis](const FString& Text)
+        {
+            if (auto* Widget = WeakThis.Get())
+            {
+                Widget->Content = Text; ++Widget->Order;
+                if (Widget->OutputText) Widget->OutputText->SetText(FText::FromString(Text));
+            }
+        });
+        Content = bOwnsExperiment ? TEXT("Editing dialogue...") : TEXT("Cannot start Dream edit. See log.");
+        if (OutputText) OutputText->SetText(FText::FromString(Content));
+        return;
+    }
     auto& Model = FLegoUpstreamModel::GetInstance();
     if (Model.IsRunning() || !Model.Init()) { Content = TEXT("Cannot start: model unavailable or another experiment is running. See log."); return; }
     const auto& Config = Model.GetConfig();
@@ -55,8 +75,9 @@ void ULlamaDialogueWidget::LlamaInference()
 }
 void ULlamaDialogueWidget::StopInference()
 {
-    if (bOwnsExperiment) { FLegoUpstreamModel::GetInstance().StopInference(); bOwnsExperiment = false; }
+    if (bOwnsExperiment) { if (bDream) FLegoDreamController::GetInstance().Stop(); else FLegoUpstreamModel::GetInstance().StopInference(); bOwnsExperiment = false; }
 }
+bool ULlamaDialogueWidget::IsInferenceRunning() const { return bDream ? FLegoDreamController::GetInstance().IsRunning() : FLegoUpstreamModel::GetInstance().IsRunning(); }
 void ULlamaDialogueWidget::NativeDestruct() { StopInference(); Super::NativeDestruct(); }
 void ULlamaDialogueWidget::SetAPM(int32 Value) { if (Value > 0 && Value <= 6000) { APM = Value; bAPMOverridden = true; } }
 void ULlamaDialogueWidget::SetOpPolicy(int32 Value) { if (Value >= 0 && Value <= 2) { OperationPolicy = Value; bPolicyOverridden = true; } }

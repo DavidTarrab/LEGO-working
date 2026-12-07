@@ -48,10 +48,13 @@ public:
 	void SetIsInGraphComputing(const bool State);
 	void SetActionCount(const int State);
     FLegoStateSignal AdmissionSignal;
-    void BeginGPUWork() { PendingGPUWork.Increment(); TotalGPUWork.Increment(); AdmissionSignal.Notify(); }
-    void EndGPUWork() { const int32 Remaining = PendingGPUWork.Decrement(); check(Remaining >= 0); AdmissionSignal.Notify(); }
-    void BeginRHIWork() { PendingRHIWork.Increment(); AdmissionSignal.Notify(); }
-    void EndRHIWork() { const int32 Remaining = PendingRHIWork.Decrement(); check(Remaining >= 0); AdmissionSignal.Notify(); }
+    void PublishGameState();
+    void SetGameAdmissionPolicy(int Policy);
+    void CloseGameAdmission();
+    void BeginGPUWork() { PendingGPUWork.Increment(); TotalGPUWork.Increment(); AdmissionSignal.Notify(); PublishGameState(); }
+    void EndGPUWork() { const int32 Remaining = PendingGPUWork.Decrement(); check(Remaining >= 0); AdmissionSignal.Notify(); PublishGameState(); }
+    void BeginRHIWork() { PendingRHIWork.Increment(); AdmissionSignal.Notify(); PublishGameState(); }
+    void EndRHIWork() { const int32 Remaining = PendingRHIWork.Decrement(); check(Remaining >= 0); AdmissionSignal.Notify(); PublishGameState(); }
     bool IsRHIWorkPending() const { return PendingRHIWork.GetValue() > 0 || bRHITaskIsRunning.Load(); }
     int64 GetGPUWorkCount() const { return TotalGPUWork.GetValue(); }
     int64 GetFrameCount() const { return TotalFrames.GetValue(); }

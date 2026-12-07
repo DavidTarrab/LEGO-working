@@ -5,6 +5,6 @@ public class LegoBenchmark : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
-        PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Json" });
+        PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Json", "LegoUpstreamModel", "TaskDetector" });
     }
 }
