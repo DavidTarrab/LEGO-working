@@ -30,7 +30,8 @@ def main():
     from transformers import AutoTokenizer
     tokenizer=AutoTokenizer.from_pretrained(str(Path(manifest['sources_root'])/'dream'),trust_remote_code=True,local_files_only=True)
     case=next(case for case in read(a.dataset/'editing-workload.json')['cases'] if case['id']==a.case_id)
-    prompt=(case['prompt']+'\nMake Saria sound clearly irritated and scolding toward Link. '
+    emotion='irritated and scolding' if case['target_tone']=='angry' else 'sad and disappointed'
+    prompt=(case['prompt']+'\nMake Saria sound clearly '+emotion+' toward Link. '
             'Keep the locations, important information and gameplay instructions. '
             'Write a complete passage of approximately the original length.')
     request=make_dialogue_edit_request(tokenizer,case['original_dialogue'],prompt,steps=a.steps)

@@ -1,7 +1,6 @@
 #include "LegoExperimentGameMode.h"
 #include "LlamaDialogueWidget.h"
 #include "LegoUpstreamModel.h"
-#include "TaskDetector.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 #include "HAL/FileManager.h"
@@ -169,6 +168,5 @@ void ALegoExperimentGameMode::EndPlay(const EEndPlayReason::Type Reason)
     GetWorldTimerManager().ClearTimer(StartTimer);
     GetWorldTimerManager().ClearTimer(EndTimer);
     if (Widget) { Widget->StopInference(); Widget->RemoveFromParent(); Widget = nullptr; }
-    FTaskDetector::GetInstance().CloseGameAdmission();
     Super::EndPlay(Reason);
 }

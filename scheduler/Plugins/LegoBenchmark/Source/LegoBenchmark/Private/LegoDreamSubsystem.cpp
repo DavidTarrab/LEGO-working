@@ -1,6 +1,5 @@
 #include "LegoDreamSubsystem.h"
 #include "LegoDreamController.h"
-#include "TaskDetector.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "HAL/PlatformTime.h"
@@ -49,7 +48,6 @@ void ULegoDreamSubsystem::Tick(float DeltaTime)
 }
 void ULegoDreamSubsystem::Deinitialize()
 {
-    FLegoDreamController::GetInstance().Stop();
-    FTaskDetector::GetInstance().CloseGameAdmission();
+    if (bStarted) FLegoDreamController::GetInstance().Stop();
     Super::Deinitialize();
 }
