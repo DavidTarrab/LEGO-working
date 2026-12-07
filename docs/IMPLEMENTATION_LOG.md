@@ -1,5 +1,17 @@
 # Diffusion implementation record
 
+### 6 December: consolidated scheduler handoff and pause-granularity clarification
+
+Created [scheduler implementation handoff](HANDOFF_2026-12-06_SCHEDULER.md),
+covering user priorities, tooling/environment, source map, artifacts, known build
+limits and focused implementation/measurement order. Updated the agent entrypoint.
+The earlier diagnostic worker already pauses within a forward at synchronized
+layer/eight-node boundaries with graphs disabled. Those hooks have not been
+composed with the current GPU editing callback and game gate, which still admit
+whole forwards. Porting that mechanism is the first recommended scheduler step;
+newly submitted rendering can currently overlap a forward already admitted.
+No source behavior change, new experiment or performance claim in this update.
+
 ### 6 December: actual Dream dialogue controller and naive game-aware admission
 
 Connected the persistent native Dream editor to the survival-game controller

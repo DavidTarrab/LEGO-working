@@ -1,5 +1,10 @@
 # Resume checkpoint: initial game-aware Dream integration
 
+For the next implementation task, start with the consolidated
+[scheduler handoff](HANDOFF_2026-12-06_SCHEDULER.md). It includes the user's latest
+pause/resume clarification, source map, tooling and ordered implementation work.
+This document remains the integration artifact/lifecycle checkpoint.
+
 Read [integration guide/results](DREAM_GAME_INTEGRATION_2026-12-06.md), the
 implementation log and experiment protocol. Maintained checkout remains
 `local/github-publication/LEGO`, branch `implementation/dllm-correctness`.
