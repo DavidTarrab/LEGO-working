@@ -1,0 +1,2439 @@
+{
+  "schema_version": 1,
+  "experiment": "Foreground Unreal Survival dialogue scheduler sweep",
+  "selection": {
+    "accepted_capture_cells": 46,
+    "dream_matrix_primary_cells": 30,
+    "render_only_controls_in_dream_matrix": 6,
+    "llada_moe_primary_cells": 8,
+    "dream_exploratory_cells": 8,
+    "replay_and_foreground_qualified": true,
+    "paper_ready": false,
+    "semantic_quality_scored": false,
+    "autoregressive_model_evaluated": false,
+    "eligibility": [
+      "Complete native measurement with a stable foreground gate and independent foreground and non-minimized observations.",
+      "Complete game-process presentation-window coverage and complete offered-arrival accounting where dialogue was enabled.",
+      "Prior failed or excluded attempts are outside this accepted selection."
+    ]
+  },
+  "capture_configuration": {
+    "scene": "Landscape_Map",
+    "graphics_api": "D3D12",
+    "resolution": {
+      "width": 1920,
+      "height": 1080
+    },
+    "frame_cap_hz": 60,
+    "scene_warmup_seconds": 20,
+    "capture_window_seconds": 120,
+    "arrival_count_per_dialogue_capture": 18,
+    "arrival_first_offset_ms": 5000,
+    "arrival_interval_ms": 6000,
+    "offered_burst_window_ms": 2000,
+    "scheduled_drain_tail_ms": 10000,
+    "frame_budget_ms": 16.666666666666668
+  },
+  "metric_scope": {
+    "frames": "Per-trial PresentMon presentation intervals. Each offered-burst window begins at a scripted arrival and lasts two seconds. Render-only controls use the same planned offsets. The two frame scopes count observed intervals and report within-trial percentiles. The over-frame-budget fraction uses intervals strictly above 1000/60 ms. These intervals do not measure pure GPU render time or confirm display.",
+    "deadline": "Before-target means game-thread UI staging strictly before the target time from the scheduled arrival. Only adaptive conditions enforce a controller deadline. Fixed inter-frame diagnostics had no configured target; the exported 2000 ms evaluation is a post hoc primary-target reference.",
+    "outcome_counts": "Raw controller or offered-arrival classifications are mutually exclusive and sum to all offers. A normal or forced controller outcome whose selected text used the original does not count as a changed edit.",
+    "ui_staging_counts": "Changed normal, changed forced, and original counts by target timing partition dispatched events. Worker-error original counts are subsets of original counts. A changed edit is a structural comparison with original text and does not establish semantic quality.",
+    "work_coverage": "Forward totals are omitted because successful replies and worker-error fallback records provide different coverage of attempted or aborted work.",
+    "comparison": "This is one scripted dialogue workload on two Survival render scales. Dream primary conditions have three repetitions. LLaDA-MoE and exploratory settings each have one capture per cell."
+  },
+  "provenance": {
+    "game_executable_sha256": "134dbf08b3761be4db14f1cc8c3fe43c6d621acbba4e21cc6935ece032d28214",
+    "presentmon_sha256": "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af",
+    "capture_launcher_sha256": "dd478a8d6fe6f928d5d8e47b1a8dda7d731cecdf66a1e97ea9b08c73e7d724d5",
+    "analysis_harness_sha256": "b5ade55a30892e8337f3eb77b5de2193dc960cea9149ab35a77fa54d6424c3d7",
+    "source_head": "40ddc89930bd6339b5ad39272e9bcbb07086dffa",
+    "source_dirty_at_capture": true,
+    "worker_executable_sha256": "55da18a88b97fcb27f53ef54784a0ef78ee4b82589955cb3a762339f63ba1d23",
+    "model_manifest_sha256": "5a31ea0dadcc3bb5446c276298d616d928272092b0627fa987d8be6d85bc8764",
+    "accepted_selection_audit_sha256": "f691d9ee3fcb633e4843e5bef68af8f0cee6da55ce6d80192732f69692ca3615"
+  },
+  "cells": [
+    {
+      "cell": "dream-s100-r1-render-only",
+      "role": "primary",
+      "matrix": "dream",
+      "model": null,
+      "condition": "render-only",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": null,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": null,
+      "target_scope": null,
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "75182836bee6c990d2896733fcf45c67a177e5b2bc5eeed9e72b97c66cee4d5d",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6531,
+          "p95_ms": 17.0809,
+          "p99_ms": 17.4479,
+          "over_frame_budget": 0.476038338658147
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6524,
+          "p95_ms": 17.0763,
+          "p99_ms": 17.4243,
+          "over_frame_budget": 0.47453703703703703
+        }
+      },
+      "dialogue": null
+    },
+    {
+      "cell": "dream-s100-r1-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "unrestricted",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "ac59e6401d0e81e8887c1efc43da6cb7ae21631c772cb75ef39839cef4a9c981",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.655,
+          "p95_ms": 17.0292,
+          "p99_ms": 17.518,
+          "over_frame_budget": 0.4708987359355466
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6528,
+          "p95_ms": 17.0705,
+          "p99_ms": 17.518,
+          "over_frame_budget": 0.46944444444444444
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r1-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "47a26ecf3ad5d0b9274ff1403e3f68b84b618a653343015fb7617a88f84fb1a9",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6553,
+          "p95_ms": 17.0244,
+          "p99_ms": 17.5128,
+          "over_frame_budget": 0.4738158077510765
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6537,
+          "p95_ms": 17.0684,
+          "p99_ms": 17.4938,
+          "over_frame_budget": 0.47175925925925927
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r1-fixed",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "c9383eee45ddcb9af73c61f7d0fc561a5bfa6bca9e07822869ee8018bc7f44f3",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6532,
+          "p95_ms": 17.034,
+          "p99_ms": 17.4921,
+          "over_frame_budget": 0.4706209195721628
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6536,
+          "p95_ms": 17.0478,
+          "p99_ms": 17.4385,
+          "over_frame_budget": 0.47685185185185186
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r1-adaptive",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "abf0de558eb45b57ab73c1f9942e197d65e65a0ea80650d430f56e6b7eed2284",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6573,
+          "p95_ms": 17.0245,
+          "p99_ms": 17.4644,
+          "over_frame_budget": 0.4775663286567579
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6576,
+          "p95_ms": 17.0301,
+          "p99_ms": 17.4644,
+          "over_frame_budget": 0.4810185185185185
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "original-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r2-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "unrestricted",
+      "repetition": 2,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "0e10f53017279477eecb9a05d359dbf233fd8dc1684a79f30140d4b7e193bde1",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6559,
+          "p95_ms": 17.0189,
+          "p99_ms": 17.4889,
+          "over_frame_budget": 0.47659397138491455
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6545,
+          "p95_ms": 17.0577,
+          "p99_ms": 17.4851,
+          "over_frame_budget": 0.47453703703703703
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r2-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 2,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "b6b8dd44907a830e163bbd9c3dd41f8ef8abe68c4453ebe91e7d05a49c4dcce5",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6555,
+          "p95_ms": 17.0559,
+          "p99_ms": 17.5258,
+          "over_frame_budget": 0.47270454229754133
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6581,
+          "p95_ms": 17.0801,
+          "p99_ms": 17.52,
+          "over_frame_budget": 0.48055555555555557
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r2-fixed",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 2,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "79eb7b946f39ce1770476c36dea43de46fa54c4f0d9bab27d21de5493d5efdc7",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6559,
+          "p95_ms": 17.0447,
+          "p99_ms": 17.5055,
+          "over_frame_budget": 0.476038338658147
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6544,
+          "p95_ms": 17.0593,
+          "p99_ms": 17.52,
+          "over_frame_budget": 0.47129629629629627
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r2-adaptive",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 2,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "a5f5164b288cb19c776dd8b8265c67c05e75a8cafd16bfa2ba7a2568d4bf98eb",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.656,
+          "p95_ms": 17.0311,
+          "p99_ms": 17.4485,
+          "over_frame_budget": 0.4785386859286012
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6577,
+          "p95_ms": 17.0698,
+          "p99_ms": 17.4522,
+          "over_frame_budget": 0.4828703703703704
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "original-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r2-render-only",
+      "role": "primary",
+      "matrix": "dream",
+      "model": null,
+      "condition": "render-only",
+      "repetition": 2,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": null,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": null,
+      "target_scope": null,
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "1d042804c18190b780e8726da037bf728a798f18b43c6b92da36f372aab7ed68",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6555,
+          "p95_ms": 17.003,
+          "p99_ms": 17.5176,
+          "over_frame_budget": 0.4721489095707737
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6553,
+          "p95_ms": 16.9775,
+          "p99_ms": 17.5361,
+          "over_frame_budget": 0.4703703703703704
+        }
+      },
+      "dialogue": null
+    },
+    {
+      "cell": "dream-s100-r3-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 3,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "33d413c3865bb7b68ef1fe6e78eb13c0d0e57074097288ab6865c7c0a2974502",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6563,
+          "p95_ms": 17.0174,
+          "p99_ms": 17.5136,
+          "over_frame_budget": 0.47617724683983886
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6487,
+          "p95_ms": 17.083,
+          "p99_ms": 17.5496,
+          "over_frame_budget": 0.4671296296296296
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r3-fixed",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 3,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "4c9b1f090b30992f99d2501090be8825ac35d1bd51a7531d6d35f232a5446b4e",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6558,
+          "p95_ms": 17.0267,
+          "p99_ms": 17.4735,
+          "over_frame_budget": 0.47326017502430895
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6561,
+          "p95_ms": 17.0454,
+          "p99_ms": 17.4839,
+          "over_frame_budget": 0.475
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r3-adaptive",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 3,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "b6d2846a43551c99092bc1171d1d41263fc43bdb07d8e40b7138248fb276eb1a",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6558,
+          "p95_ms": 17.0245,
+          "p99_ms": 17.4459,
+          "over_frame_budget": 0.4695096541186276
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6547,
+          "p95_ms": 17.0499,
+          "p99_ms": 17.4301,
+          "over_frame_budget": 0.46435185185185185
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "original-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-r3-render-only",
+      "role": "primary",
+      "matrix": "dream",
+      "model": null,
+      "condition": "render-only",
+      "repetition": 3,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": null,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": null,
+      "target_scope": null,
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "096d5b8da0dec031690150592b844a4c404d8c1dadfe1cc4662d6a5a394ae7ad",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6583,
+          "p95_ms": 17.0042,
+          "p99_ms": 17.4229,
+          "over_frame_budget": 0.47687178774829836
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.658,
+          "p95_ms": 17.0041,
+          "p99_ms": 17.3732,
+          "over_frame_budget": 0.4787037037037037
+        }
+      },
+      "dialogue": null
+    },
+    {
+      "cell": "dream-s100-r3-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "unrestricted",
+      "repetition": 3,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "fa8c95de1df90a4e3571ed9570634f5a6991ed4a84ccf70d256df8571e9fde48",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.654,
+          "p95_ms": 17.0449,
+          "p99_ms": 17.5128,
+          "over_frame_budget": 0.47103764411723853
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6511,
+          "p95_ms": 17.0821,
+          "p99_ms": 17.6591,
+          "over_frame_budget": 0.4638888888888889
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r1-render-only",
+      "role": "primary",
+      "matrix": "dream",
+      "model": null,
+      "condition": "render-only",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": null,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": null,
+      "target_scope": null,
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "806c2d681428a7a75ddfd1eb86e17b55e8ad89b31bdba0e61f9c21a14eae170a",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6556,
+          "p95_ms": 16.99,
+          "p99_ms": 17.4661,
+          "over_frame_budget": 0.4707598277538547
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6569,
+          "p95_ms": 16.9951,
+          "p99_ms": 17.4124,
+          "over_frame_budget": 0.475
+        }
+      },
+      "dialogue": null
+    },
+    {
+      "cell": "dream-s200-r1-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "unrestricted",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "e432f5cd6f8812bdd2890623f82d648bcf85640900e81e9dd0732597c05185f1",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6582,
+          "p95_ms": 17.0085,
+          "p99_ms": 17.4975,
+          "over_frame_budget": 0.4782608695652174
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6582,
+          "p95_ms": 17.0692,
+          "p99_ms": 17.5396,
+          "over_frame_budget": 0.47824074074074074
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r1-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "b43f82b37a1d4574ea473358d7c955a359f0edf9237a6bf556a5436c427a3569",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.656,
+          "p95_ms": 17.0271,
+          "p99_ms": 17.4986,
+          "over_frame_budget": 0.4713154604806223
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6568,
+          "p95_ms": 17.0543,
+          "p99_ms": 17.4345,
+          "over_frame_budget": 0.4699074074074074
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 15,
+          "changed_normal_at_or_after_target": 2,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r1-fixed",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "b612a207f7158b562f71a74526b587e4e9e1a21312e23d59bee906216a841022",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6565,
+          "p95_ms": 17.017,
+          "p99_ms": 17.5,
+          "over_frame_budget": 0.47423253229615225
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6591,
+          "p95_ms": 17.0048,
+          "p99_ms": 17.4857,
+          "over_frame_budget": 0.48194444444444445
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 14,
+        "outcome_counts": {
+          "normal": 11,
+          "skipped-busy": 4,
+          "worker-error-fallback": 3
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 8,
+          "changed_normal_at_or_after_target": 3,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 3,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 3
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r1-adaptive",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "322ac6819dfcf6d9c13b576dd4153150e99f1318c2a883af01d64af790238e63",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6535,
+          "p95_ms": 17.0308,
+          "p99_ms": 17.4705,
+          "over_frame_budget": 0.46589804139463814
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6535,
+          "p95_ms": 17.033,
+          "p99_ms": 17.4001,
+          "over_frame_budget": 0.4638888888888889
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 9,
+          "original-fallback": 9
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 9,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 9,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r2-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "unrestricted",
+      "repetition": 2,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "82afba1d10ab4a8bb4fcc85c86d21a2c49d3cca7202af8a7b1527e30206aecb6",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6547,
+          "p95_ms": 17.0547,
+          "p99_ms": 17.6167,
+          "over_frame_budget": 0.4650645923044867
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.649,
+          "p95_ms": 17.1569,
+          "p99_ms": 18.2519,
+          "over_frame_budget": 0.4587962962962963
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r2-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 2,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "7f671430a089e4ba7f6e6739d18898ee34b59c6269678f906629d8fb73bac6df",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6547,
+          "p95_ms": 17.0373,
+          "p99_ms": 17.4993,
+          "over_frame_budget": 0.4679816641200167
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.654,
+          "p95_ms": 17.0556,
+          "p99_ms": 17.4568,
+          "over_frame_budget": 0.4685185185185185
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 15,
+          "changed_normal_at_or_after_target": 2,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r2-fixed",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 2,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "1b6673022b0fe47c5e9fad5c10faf112f7203dd0c97b3ba9a88850bfad3eb884",
+      "frames": {
+        "capture_window": {
+          "count": 7197,
+          "p50_ms": 16.6566,
+          "p95_ms": 17.017,
+          "p99_ms": 17.5037,
+          "over_frame_budget": 0.4733916909823538
+        },
+        "offered_burst_windows": {
+          "count": 2158,
+          "p50_ms": 16.6547,
+          "p95_ms": 17.02,
+          "p99_ms": 17.4276,
+          "over_frame_budget": 0.4684893419833179
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 15,
+        "outcome_counts": {
+          "normal": 12,
+          "skipped-busy": 3,
+          "worker-error-fallback": 3
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 9,
+          "changed_normal_at_or_after_target": 3,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 3,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 3
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r2-adaptive",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 2,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "cbae7726e385960735f4aa69ef1f2b4259967bd0c2eae6a6843cdf9a3af388c5",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6582,
+          "p95_ms": 17.0119,
+          "p99_ms": 17.452,
+          "over_frame_budget": 0.47464925684122794
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6592,
+          "p95_ms": 17.0335,
+          "p99_ms": 17.4581,
+          "over_frame_budget": 0.4810185185185185
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 10,
+          "original-fallback": 8
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 10,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 8,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r2-render-only",
+      "role": "primary",
+      "matrix": "dream",
+      "model": null,
+      "condition": "render-only",
+      "repetition": 2,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": null,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": null,
+      "target_scope": null,
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "5903654a6e11f6ec9d74b3a90762adc3a4c781ef89110466cf6f18de4f77fc6e",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6565,
+          "p95_ms": 17.0001,
+          "p99_ms": 17.4999,
+          "over_frame_budget": 0.4725656341158494
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6547,
+          "p95_ms": 16.9871,
+          "p99_ms": 17.4288,
+          "over_frame_budget": 0.4736111111111111
+        }
+      },
+      "dialogue": null
+    },
+    {
+      "cell": "dream-s200-r3-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 3,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "7cd6ecd3bfab6bd9a59ed4b97cdec20b422870868cb34afb6b02950ab71158b0",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6572,
+          "p95_ms": 17.0118,
+          "p99_ms": 17.4582,
+          "over_frame_budget": 0.47437144047784413
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6594,
+          "p95_ms": 17.0508,
+          "p99_ms": 17.4648,
+          "over_frame_budget": 0.47962962962962963
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 15,
+          "changed_normal_at_or_after_target": 2,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r3-fixed",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 3,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "119af395a4e5ad1fdea244d43b9e2e35b0f8cea8d20df6c72aa922bde722f14b",
+      "frames": {
+        "capture_window": {
+          "count": 7198,
+          "p50_ms": 16.6549,
+          "p95_ms": 17.0267,
+          "p99_ms": 17.4849,
+          "over_frame_budget": 0.4712420116699083
+        },
+        "offered_burst_windows": {
+          "count": 2159,
+          "p50_ms": 16.6513,
+          "p95_ms": 17.0474,
+          "p99_ms": 17.4349,
+          "over_frame_budget": 0.4673459935155164
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 15,
+        "outcome_counts": {
+          "normal": 12,
+          "skipped-busy": 3,
+          "worker-error-fallback": 3
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 9,
+          "changed_normal_at_or_after_target": 3,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 3,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 3
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r3-adaptive",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 3,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "c4d6c8b8db7fd3b920a429164a020ed405ef99d285c897ea16583c99d2fa1a4b",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6547,
+          "p95_ms": 17.0209,
+          "p99_ms": 17.4438,
+          "over_frame_budget": 0.4708987359355466
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6568,
+          "p95_ms": 17.0296,
+          "p99_ms": 17.4006,
+          "over_frame_budget": 0.47685185185185186
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 9,
+          "original-fallback": 9
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 9,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 9,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-r3-render-only",
+      "role": "primary",
+      "matrix": "dream",
+      "model": null,
+      "condition": "render-only",
+      "repetition": 3,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": null,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": null,
+      "target_scope": null,
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "57245ff60021c062bb173b2be57110712f7aa974280efcc8e3add5efa7d66520",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6542,
+          "p95_ms": 17.002,
+          "p99_ms": 17.4901,
+          "over_frame_budget": 0.4670093068481734
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.655,
+          "p95_ms": 16.9936,
+          "p99_ms": 17.4343,
+          "over_frame_budget": 0.4634259259259259
+        }
+      },
+      "dialogue": null
+    },
+    {
+      "cell": "dream-s200-r3-unrestricted",
+      "role": "primary",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "unrestricted",
+      "repetition": 3,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "4b2c5035284560405a98239c80592728c103e01d02f5be06eb17f98005cd71eb",
+      "frames": {
+        "capture_window": {
+          "count": 7198,
+          "p50_ms": 16.6549,
+          "p95_ms": 17.0395,
+          "p99_ms": 17.6935,
+          "over_frame_budget": 0.4691580994720756
+        },
+        "offered_burst_windows": {
+          "count": 2159,
+          "p50_ms": 16.6581,
+          "p95_ms": 17.1418,
+          "p99_ms": 26.2653,
+          "over_frame_budget": 0.47336729967577584
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-pred-last-frame",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "last-frame",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "26540cac63cf74f77692d61604d012ad75784481efc7f233cfa3aa942f197a84",
+      "frames": {
+        "capture_window": {
+          "count": 7193,
+          "p50_ms": 16.6545,
+          "p95_ms": 17.0304,
+          "p99_ms": 17.5264,
+          "over_frame_budget": 0.4712915334352843
+        },
+        "offered_burst_windows": {
+          "count": 2153,
+          "p50_ms": 16.6508,
+          "p95_ms": 17.0863,
+          "p99_ms": 17.6686,
+          "over_frame_budget": 0.4644681839294008
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 9,
+          "original-fallback": 9
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 9,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 9,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-pred-rolling-mean",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rolling-mean",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "77c6d4215ef68b539c1d66e33ee7d6baadfbb8a3bb67af64d08d65528552916c",
+      "frames": {
+        "capture_window": {
+          "count": 7192,
+          "p50_ms": 16.654,
+          "p95_ms": 17.0344,
+          "p99_ms": 17.5477,
+          "over_frame_budget": 0.4721913236929922
+        },
+        "offered_burst_windows": {
+          "count": 2153,
+          "p50_ms": 16.653,
+          "p95_ms": 17.0803,
+          "p99_ms": 17.6535,
+          "over_frame_budget": 0.47236414305620067
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 11,
+          "original-fallback": 7
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 11,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 7,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-fixed-p1",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "inter_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "post_hoc_primary_reference",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "c0624c43bb93616e186b31d03619f958b1a2c6a872778900e3f25af5df17fcc6",
+      "frames": {
+        "capture_window": {
+          "count": 7162,
+          "p50_ms": 16.6553,
+          "p95_ms": 17.0485,
+          "p99_ms": 17.5035,
+          "over_frame_budget": 0.47277296844456856
+        },
+        "offered_burst_windows": {
+          "count": 2131,
+          "p50_ms": 16.6513,
+          "p95_ms": 17.0847,
+          "p99_ms": 17.6964,
+          "over_frame_budget": 0.45940872829657436
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 15,
+        "outcome_counts": {
+          "normal": 12,
+          "skipped-busy": 3,
+          "worker-error-fallback": 3
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 9,
+          "changed_normal_at_or_after_target": 3,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 3,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 3
+        }
+      }
+    },
+    {
+      "cell": "dream-s200-adaptive-d1000-skip",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "skip-late-layers",
+      "controller_deadline_ms": 1000,
+      "evaluated_target_ms": 1000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "18d98adf28b8c5400d8790a80ae53b8fc80619d9a980a50f0d6a522a1c7871aa",
+      "frames": {
+        "capture_window": {
+          "count": 7197,
+          "p50_ms": 16.6548,
+          "p95_ms": 17.0205,
+          "p99_ms": 17.5036,
+          "over_frame_budget": 0.46797276643045715
+        },
+        "offered_burst_windows": {
+          "count": 2158,
+          "p50_ms": 16.656,
+          "p95_ms": 17.026,
+          "p99_ms": 17.4143,
+          "over_frame_budget": 0.4735866543095459
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "forced-edit": 4,
+          "normal": 6,
+          "original-fallback": 8
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 6,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 4,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 8,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-pred-last-frame",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "last-frame",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "1d6af4a677385dc1b20864022c40d2b5370277da5e22485147a8a406a88c862f",
+      "frames": {
+        "capture_window": {
+          "count": 7179,
+          "p50_ms": 16.6547,
+          "p95_ms": 17.0242,
+          "p99_ms": 17.571,
+          "over_frame_budget": 0.4734642707898036
+        },
+        "offered_burst_windows": {
+          "count": 2140,
+          "p50_ms": 16.6516,
+          "p95_ms": 17.0962,
+          "p99_ms": 17.9362,
+          "over_frame_budget": 0.4663551401869159
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "original-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-pred-rolling-mean",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rolling-mean",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "f229259cfbacd8a8fc2349fc73df6eff146c6fe5fe0304f4372a5bc8bc004dc1",
+      "frames": {
+        "capture_window": {
+          "count": 7179,
+          "p50_ms": 16.6564,
+          "p95_ms": 17.0427,
+          "p99_ms": 17.5571,
+          "over_frame_budget": 0.47569299345312716
+        },
+        "offered_burst_windows": {
+          "count": 2139,
+          "p50_ms": 16.6539,
+          "p95_ms": 17.1174,
+          "p99_ms": 17.7908,
+          "over_frame_budget": 0.4735857877512856
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "original-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-fixed-p1",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "fixed",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "inter_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "post_hoc_primary_reference",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "2afc69aedec29d956436375d87cfc17782625ad077aa0e5d17a0fbe9ff52ebd2",
+      "frames": {
+        "capture_window": {
+          "count": 7148,
+          "p50_ms": 16.6522,
+          "p95_ms": 17.0424,
+          "p99_ms": 17.5698,
+          "over_frame_budget": 0.4641857862339116
+        },
+        "offered_burst_windows": {
+          "count": 2109,
+          "p50_ms": 16.6485,
+          "p95_ms": 17.088,
+          "p99_ms": 17.8859,
+          "over_frame_budget": 0.4485538169748696
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 17,
+          "worker-error-fallback": 1
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 17,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 1,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 1,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "dream-s100-adaptive-d1000-skip",
+      "role": "exploratory",
+      "matrix": "dream",
+      "model": "dream",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": true,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "skip-late-layers",
+      "controller_deadline_ms": 1000,
+      "evaluated_target_ms": 1000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "7a8c917e84081a5ea66b85937dd3abe7cca7a6827c7262cd8edf276ea3af3d61",
+      "frames": {
+        "capture_window": {
+          "count": 7195,
+          "p50_ms": 16.6596,
+          "p95_ms": 17.0271,
+          "p99_ms": 17.537,
+          "over_frame_budget": 0.479638637943016
+        },
+        "offered_burst_windows": {
+          "count": 2155,
+          "p50_ms": 16.6547,
+          "p95_ms": 17.0926,
+          "p99_ms": 17.6611,
+          "over_frame_budget": 0.46867749419953597
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 18
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 18,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "llada-s100-r1-unrestricted",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "unrestricted",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "b257abf6f54f81ff2deadc001c1d3998b8bd88b91a4cd449398a65d24403b0c1",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6552,
+          "p95_ms": 17.0289,
+          "p99_ms": 17.4939,
+          "over_frame_budget": 0.4724267259341575
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6522,
+          "p95_ms": 17.057,
+          "p99_ms": 17.5007,
+          "over_frame_budget": 0.4675925925925926
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 18
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 18,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "llada-s100-r1-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "5e9e586493d94345bb7d9412fd5dba2915610a49ecf00310d39bc1c77e9a8811",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6593,
+          "p95_ms": 17.0923,
+          "p99_ms": 17.4701,
+          "over_frame_budget": 0.4874288095568829
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.66,
+          "p95_ms": 17.1179,
+          "p99_ms": 17.3906,
+          "over_frame_budget": 0.4898148148148148
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 18
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 18,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "llada-s100-r1-fixed",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "fixed",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "b2bb55e38788975e2211cc8f4116cb3e9f70faca32832d26c86995927b53da76",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6544,
+          "p95_ms": 17.0796,
+          "p99_ms": 17.4641,
+          "over_frame_budget": 0.4747881650229199
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6546,
+          "p95_ms": 17.0839,
+          "p99_ms": 17.4588,
+          "over_frame_budget": 0.47638888888888886
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 18
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 18,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "llada-s100-r1-adaptive",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 100,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "e08ec3382a1b61c72ccdc24c40daf985556f22134782e64033ca2196874cf7ac",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6582,
+          "p95_ms": 17.0668,
+          "p99_ms": 17.3788,
+          "over_frame_budget": 0.4857619113765801
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6644,
+          "p95_ms": 17.1156,
+          "p99_ms": 17.4125,
+          "over_frame_budget": 0.49583333333333335
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 18
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 18,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "llada-s200-r1-unrestricted",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "unrestricted",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": false,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "6670c9cde50041d18df104e8499e5cd06c9f650d523199890a5891c3cd39c8ab",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6576,
+          "p95_ms": 17.0815,
+          "p99_ms": 17.4801,
+          "over_frame_budget": 0.4803444922905959
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6525,
+          "p95_ms": 17.1176,
+          "p99_ms": 17.5088,
+          "over_frame_budget": 0.4699074074074074
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 18
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 18,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "llada-s200-r1-checkpointed-unrestricted",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "checkpointed-unrestricted",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "unrestricted",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "76251c6515677c463afd74c5d23808651749dbf0c31c23ac278e28819599591e",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.653,
+          "p95_ms": 17.0838,
+          "p99_ms": 17.4704,
+          "over_frame_budget": 0.47451034865953606
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6552,
+          "p95_ms": 17.0908,
+          "p99_ms": 17.4405,
+          "over_frame_budget": 0.48148148148148145
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 18
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 18,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    },
+    {
+      "cell": "llada-s200-r1-fixed",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "fixed",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": null,
+      "deadline_fallback": null,
+      "controller_deadline_ms": null,
+      "evaluated_target_ms": 2000,
+      "target_scope": "configured_for_analysis",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "a9aa434770c379d08f82781cf38c394b33cf394ba789c796e51d3727aafa2975",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6516,
+          "p95_ms": 17.0764,
+          "p99_ms": 17.5089,
+          "over_frame_budget": 0.4707598277538547
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6485,
+          "p95_ms": 17.0759,
+          "p99_ms": 17.4829,
+          "over_frame_budget": 0.4652777777777778
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 15,
+        "outcome_counts": {
+          "normal": 13,
+          "skipped-busy": 3,
+          "worker-error-fallback": 2
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 9,
+          "changed_normal_at_or_after_target": 4,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 0,
+          "original_at_or_after_target": 2,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 2
+        }
+      }
+    },
+    {
+      "cell": "llada-s200-r1-adaptive",
+      "role": "primary",
+      "matrix": "llada-moe",
+      "model": "llada-moe",
+      "condition": "adaptive",
+      "repetition": 1,
+      "screen_percentage": 200,
+      "game_admission_policy": "intra_frame",
+      "worker_range_checkpoints": true,
+      "diagnostic_tracing_enabled": false,
+      "fixed_passes_or_adaptive_pass_cap": 24,
+      "headroom_predictor": "rls",
+      "deadline_fallback": "original",
+      "controller_deadline_ms": 2000,
+      "evaluated_target_ms": 2000,
+      "target_scope": "controller_enforced",
+      "foreground_capture_eligible": true,
+      "capture_audit_sha256": "07410caa39ce80df262d3bdfdaf8d71ad462b61cddeab75e896c482d87426484",
+      "frames": {
+        "capture_window": {
+          "count": 7199,
+          "p50_ms": 16.6586,
+          "p95_ms": 17.0687,
+          "p99_ms": 17.4519,
+          "over_frame_budget": 0.484511737741353
+        },
+        "offered_burst_windows": {
+          "count": 2160,
+          "p50_ms": 16.6588,
+          "p95_ms": 17.0854,
+          "p99_ms": 17.3787,
+          "over_frame_budget": 0.48842592592592593
+        }
+      },
+      "dialogue": {
+        "offered": 18,
+        "dispatched": 18,
+        "outcome_counts": {
+          "normal": 10,
+          "original-fallback": 8
+        },
+        "ui_staging_counts": {
+          "changed_normal_before_target": 10,
+          "changed_normal_at_or_after_target": 0,
+          "changed_forced_before_target": 0,
+          "changed_forced_at_or_after_target": 0,
+          "original_before_target": 8,
+          "original_at_or_after_target": 0,
+          "worker_error_original_before_target": 0,
+          "worker_error_original_at_or_after_target": 0
+        }
+      }
+    }
+  ]
+}
